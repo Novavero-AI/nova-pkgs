@@ -1,6 +1,6 @@
 # nova-pkgs
 
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 Nix packages for Windows, built from source with [nova-nix]. The set builds a
 toolchain from [stage0-pe32]'s seed, through GNU Mes, TinyCC and GCC 4.6.4,
@@ -18,7 +18,7 @@ rather than in a public issue.
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+MIT. See [LICENSE](LICENSE).
 
 [nova-nix]: https://github.com/Novavero-AI/nova-nix
 [stage0-pe32]: https://github.com/Novavero-AI/stage0-pe32
