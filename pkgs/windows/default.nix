@@ -40,7 +40,7 @@ let
   # as an attribute.
   byName =
     let
-      root = ./by-name;
+      root = ../by-name;
       # readDir answers name -> type, and every entry at both levels is a
       # directory by construction.  Reading the type it already returned is
       # what keeps a stray file from being taken for a shard or a package:

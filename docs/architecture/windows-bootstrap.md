@@ -217,7 +217,7 @@ reads and `$out`.
 ## How a rung is written
 
 A rung is a `derivation` call, or a function that makes one: in a
-`package.nix` under [`pkgs/windows/by-name`][by-name], or for two of
+`package.nix` under [`pkgs/by-name`][by-name], or for two of
 them, the seed stdenv's applets and the stdenv's wrappers, in
 [`seed-stdenv`][seed-stdenv] and [`stdenv`][stdenv-nix]. Its inputs are
 earlier rungs' outputs, named by interpolating them into its
@@ -606,23 +606,23 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [stage0-pe32]: https://github.com/Novavero-AI/stage0-pe32
 [`pkgs/windows`]: ../../pkgs/windows
 [audit]: ../../.github/bootstrap/process-audit.sh
-[bash]: ../../pkgs/windows/by-name/ba/bash/package.nix
+[bash]: ../../pkgs/by-name/ba/bash/package.nix
 [builddir]: ../../src/Nix/Builder/BuildDir.hs
 [builder]: ../../src/Nix/Builder.hs
-[by-name]: ../../pkgs/windows/by-name
+[by-name]: ../../pkgs/by-name
 [ci]: ../../.github/workflows/ci.yml
 [compare-hashes]: ../../.github/cache/compare-rung-hashes.sh
 [fetchurl]: ../../pkgs/windows/fetchurl.nix
 [fetchzip]: ../../pkgs/windows/fetchzip.nix
 [fetchzip-builtin]: ../../src/Nix/Builder.hs
-[gcc10]: ../../pkgs/windows/by-name/gc/gcc10/package.nix
-[gmp-patch]: ../../pkgs/windows/by-name/gc/gcc-core/gmp-bases-digits.patch
+[gcc10]: ../../pkgs/by-name/gc/gcc10/package.nix
+[gmp-patch]: ../../pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch
 [handoff]: ../../.github/cache/handoff-serve.sh
 [job]: ../../src/Nix/Builder/Job.hs
 [ladder]: ../../.github/workflows/ladder.yml
 [ladder-mode]: ../../.github/cache/ladder-mode.sh
 [ladder-sources]: ../../pkgs/windows/ladder-sources.nix
-[mes]: ../../pkgs/windows/by-name/me/mes/package.nix
+[mes]: ../../pkgs/by-name/me/mes/package.nix
 [no-build-path]: ../../.github/bootstrap/no-build-path.sh
 [pkgs-test]: ../../test/Test/Pkgs.hs
 [prebuilt-code]: ../../.github/bootstrap/prebuilt-code.sh
@@ -634,16 +634,16 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [seed-stdenv]: ../../pkgs/windows/seed-stdenv/default.nix
 [seed-yml]: ../../.github/workflows/seed.yml
 [sources]: ../../pkgs/windows/sources.nix
-[stage0]: ../../pkgs/windows/by-name/st/stage0-pe32/package.nix
-[stage0-sources]: ../../pkgs/windows/by-name/st/stage0-pe32/sources.nix
+[stage0]: ../../pkgs/by-name/st/stage0-pe32/package.nix
+[stage0-sources]: ../../pkgs/by-name/st/stage0-pe32/sources.nix
 [stdenv]: ../../pkgs/windows/stdenv
 [stdenv-nix]: ../../pkgs/windows/stdenv/default.nix
 [substitute]: ../../.github/cache/substitute-rungs.sh
 [test-data]: ../../test/data
-[tinycc]: ../../pkgs/windows/by-name/ti/tinycc/package.nix
-[tinycc-common]: ../../pkgs/windows/by-name/ti/tinycc/common.nix
-[tinycc-mes]: ../../pkgs/windows/by-name/ti/tinycc-mes/package.nix
-[tinycc-native]: ../../pkgs/windows/by-name/ti/tinycc-native/package.nix
+[tinycc]: ../../pkgs/by-name/ti/tinycc/package.nix
+[tinycc-common]: ../../pkgs/by-name/ti/tinycc/common.nix
+[tinycc-mes]: ../../pkgs/by-name/ti/tinycc-mes/package.nix
+[tinycc-native]: ../../pkgs/by-name/ti/tinycc-native/package.nix
 [trust]: ../../src/Nix/Trust.hs
 [unpack]: ../../src/Nix/Builder/Unpack.hs
 [unused]: ../../pkgs/windows/unused-prebuilt.json

@@ -31,7 +31,7 @@
 # gcc10 holds v8.0.3's in its own prefix, which the driver reads after
 # these.  The program prints the release and the msvcrt.dll version the
 # headers name, and calls the three functions whose builtins GCC 4.6.4
-# lacks (see pkgs/windows/by-name/mi/mingw-w64-crt-latest), each compiled
+# lacks (see pkgs/by-name/mi/mingw-w64-crt-latest), each compiled
 # into the runtime's libraries and not imported: gettimeofday, which it
 # compares with msvcrt.dll's time; _recalloc, which keeps two values and
 # zeroes what it adds, and returns NULL for a size whose product

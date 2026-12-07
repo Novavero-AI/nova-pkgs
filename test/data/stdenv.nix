@@ -15,9 +15,9 @@ let
     mkDerivation = attrs: pkgs.stdenv.mkDerivation (attrs // { allowSubstitutes = false; });
   };
 
-  # A package of pkgs/windows/by-name called with the stdenv, and with
+  # A package of pkgs/by-name called with the stdenv, and with
   # what else it takes from the builds here.
-  withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs/windows/by-name + path) ({ stdenv = building; } // args);
+  withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs/by-name + path) ({ stdenv = building; } // args);
 
   zlib = withStdenv "/zl/zlib/package.nix" { };
   libgreet = withStdenv "/li/libgreet/package.nix" { };

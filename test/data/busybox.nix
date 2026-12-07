@@ -5,7 +5,7 @@
 # printf) and writes a line of what each did to its output, which CI
 # compares with the lines it expects.  A line whose test fails is left out:
 # one of them is printf's exit status for an argument of 200 bytes, past
-# the 128 its formatting tries first (see pkgs/windows/by-name/bu/
+# the 128 its formatting tries first (see pkgs/by-name/bu/
 # busybox-w32).
 let
   inherit (import ../../pkgs/windows) stage0-pe32 busybox-w32;

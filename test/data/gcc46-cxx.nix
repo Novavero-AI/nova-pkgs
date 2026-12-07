@@ -34,7 +34,7 @@
 # 0x3C (Microsoft's PE format specification, "MS-DOS Stub (Image Only)",
 # "Signature (Image Only)" and "COFF File Header (Object and Image)").
 # ld and strip each write the time there unless the build asks them not
-# to (see pkgs/windows/by-name/gc/gcc46-cxx), so a program that carries
+# to (see pkgs/by-name/gc/gcc46-cxx), so a program that carries
 # it makes two builds of gcc46-cxx differ.  A file with no PE signature
 # at that offset says so in place of its stamp.  CI compares the lines
 # with test/data/gcc46-cxx-stamps-answer.txt, which lists the programs
