@@ -7,7 +7,8 @@ toolchain from [stage0-pe32]'s seed, through GNU Mes, TinyCC and GCC 4.6.4,
 10 and 16, to the native x86_64 GCC its stdenv wraps, on x64 Windows and,
 under emulation, on ARM64 Windows. Its packages build on that stdenv.
 
-Until the set moves here, it lives in nova-nix's [`pkgs/windows`].
+Build a package with `nova-nix build . -A hello`. The root `default.nix` is a
+function of `config` and `overlays`, which nova-nix calls with their defaults.
 
 ## Contributing
 
@@ -22,5 +23,4 @@ MIT. See [LICENSE](LICENSE).
 
 [nova-nix]: https://github.com/Novavero-AI/nova-nix
 [stage0-pe32]: https://github.com/Novavero-AI/stage0-pe32
-[`pkgs/windows`]: https://github.com/Novavero-AI/nova-nix/tree/main/pkgs/windows
 [roadmap]: https://github.com/orgs/Novavero-AI/projects/1
