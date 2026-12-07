@@ -5,7 +5,7 @@
 # in which a program MesCC compiles and links makes files with open and
 # chmod.
 let
-  inherit (import ../../pkgs/windows) mes stage0-pe32;
+  inherit (import ../..) mes stage0-pe32;
   inherit (stage0-pe32) writeText;
   kaem = import ./check.nix stage0-pe32.kaem;
 

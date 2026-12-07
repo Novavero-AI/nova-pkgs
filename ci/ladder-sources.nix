@@ -4,7 +4,7 @@
 # store on to the next, so listing them would carry them through every stage
 # for builds that use none.
 let
-  pkgs = import ../pkgs/windows/default.nix;
+  pkgs = import ../default.nix;
 
   rustSources = map (source: source.drvPath) pkgs.rustPlatform.srcs;
 in

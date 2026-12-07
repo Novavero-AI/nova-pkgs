@@ -1,22 +1,26 @@
 # The Windows package set.
 #
-# Layout follows nixpkgs:
+# Layout follows nixpkgs, from the repository root:
 #
-#   by-name/<shard>/<pname>/package.nix   one package per directory, shard =
+#   default.nix                           the entry, which imports this file
+#   lib/                                  callPackage and friends
+#   pkgs/by-name/<shard>/<pname>/package.nix
+#                                         one package per directory, shard =
 #                                         the first two characters of <pname>
-#   seed-stdenv/                          the seed ladder's stdenv, on tools
+#   pkgs/stdenv/windows/seed/             the seed ladder's stdenv, on tools
 #                                         built from the seed: mkDerivation,
 #                                         setup.sh
-#   stdenv/                               the package set's stdenv: the
+#   pkgs/stdenv/windows/                  the package set's stdenv: the
 #                                         seed stdenv's tools with the
 #                                         ladder's native x86_64 toolchain,
 #                                         through compiler and linker
 #                                         wrappers
-#   rust/                                 rustPlatform: upstream's Rust
+#   pkgs/build-support/rust/              rustPlatform: upstream's Rust
 #                                         toolchain, linked by the ladder's
 #                                         GCC, and buildRustPackage
-#   lib.nix                               callPackage and friends
-#   unused-prebuilt.json                  the prebuilt files in the source
+#   pkgs/build-support/fetchurl/, fetchzip/
+#                                         the fetchers
+#   ci/unused-prebuilt.json               the prebuilt files in the source
 #                                         archives that no build uses, each
 #                                         with why: the builds that unpack
 #                                         an archive remove its files, and
@@ -28,6 +32,7 @@
 # dependencies -- { stdenv, zlib }: ... -- rather than reaching across the tree
 # with a relative import.  Nothing enumerates packages; adding one is adding a
 # directory.
+
 let
   lib = import ../../lib;
 

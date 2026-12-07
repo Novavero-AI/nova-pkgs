@@ -6,7 +6,7 @@
 # substitutes, as the checks kaem builds do (see check.nix), so CI builds
 # them on every run.
 let
-  pkgs = import ../../pkgs/windows;
+  pkgs = import ../..;
   inherit (pkgs) bash busybox-w32;
 
   probe = pkgs.stdenv.mkDerivation {

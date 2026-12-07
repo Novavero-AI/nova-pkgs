@@ -8,7 +8,7 @@
 # begin with one of its own commands; so the recipe is a program from the
 # store, and no program from outside it runs.
 let
-  inherit (import ../../pkgs/windows) stage0-pe32 gnumake;
+  inherit (import ../..) stage0-pe32 gnumake;
   inherit (stage0-pe32) writeText mescc-tools-extra;
   kaem = import ./check.nix stage0-pe32.kaem;
 

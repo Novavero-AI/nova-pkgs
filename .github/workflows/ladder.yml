@@ -185,7 +185,7 @@ jobs:
           set -euo pipefail
           for attr in stage0-pe32.kaem stage0-pe32.mescc-tools stage0-pe32.mescc-tools-extra mes.nyacc mes.srcPost; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "$attr"
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
             echo "== $attr built in $((SECONDS - start)) s"
           done
 
@@ -211,7 +211,7 @@ jobs:
           set -euo pipefail
           for attr in mes.libs mes.compiler; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "$attr"
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
             echo "== $attr built in $((SECONDS - start)) s"
           done
 
@@ -276,7 +276,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          out=$("$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A mes.libc | tail -n 1)
+          out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A mes.libc | tail -n 1)
           libc=$(cygpath -u "$out")
           status=0
           for file in libc.c crt1.c libtcc1.c libgetopt.c; do
@@ -483,7 +483,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A tinycc.boot-mes.compiler
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A tinycc.boot-mes.compiler
           echo "== tinycc.boot-mes.compiler built in $((SECONDS - start)) s"
 
       # kaem runs the script strict, so a tcc that exits nonzero fails the
@@ -509,7 +509,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          out=$("$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A tinycc.boot-mes.libs | tail -n 1)
+          out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A tinycc.boot-mes.libs | tail -n 1)
           echo "== tinycc.boot-mes.libs built in $((SECONDS - start)) s"
           libs=$(cygpath -u "$out")
           status=0
@@ -565,7 +565,7 @@ jobs:
           set -euo pipefail
           for round in boot0 boot1 boot2 boot3 bootstrappable; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "tinycc.$round.libs"
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "tinycc.$round.libs"
             echo "== tinycc.$round built in $((SECONDS - start)) s"
           done
 
@@ -630,7 +630,7 @@ jobs:
           set -euo pipefail
           for round in tinycc-mes.prev tinycc-mes; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "$round.libs"
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$round.libs"
             echo "== $round built in $((SECONDS - start)) s"
           done
 
@@ -699,7 +699,7 @@ jobs:
           set -euo pipefail
           for round in tinycc-native.prev tinycc-native; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "$round.libs"
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$round.libs"
             echo "== $round built in $((SECONDS - start)) s"
           done
 
@@ -716,8 +716,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! prev=$("$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A tinycc-native.prev.compiler | tail -n 1) ||
-            ! final=$("$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A tinycc-native.compiler | tail -n 1); then
+          if ! prev=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A tinycc-native.prev.compiler | tail -n 1) ||
+            ! final=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A tinycc-native.compiler | tail -n 1); then
             echo "::error::tinycc-native.prev or tinycc-native did not build"
             exit 1
           fi
@@ -748,7 +748,7 @@ jobs:
           if [ "$code" != 0 ]; then echo "::error::tinycc-native -version failed its build"; exit 1; fi
           if ! grep -Fqx "$want" "$log"; then echo "::error::tinycc-native -version did not print $want"; exit 1; fi
           echo "ok    tinycc-native -version"
-          if ! libs=$("$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A tinycc-native.libs | tail -n 1); then
+          if ! libs=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A tinycc-native.libs | tail -n 1); then
             echo "::error::tinycc-native.libs did not build"
             exit 1
           fi
@@ -841,7 +841,7 @@ jobs:
           set -euo pipefail
           status=0
           for round in tinycc.boot-mes tinycc.boot0 tinycc.boot1 tinycc.boot2 tinycc.boot3 tinycc.bootstrappable tinycc-mes.prev tinycc-mes tinycc-native.prev tinycc-native; do
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "$round.compiler" | tail -n 1); then
+            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$round.compiler" | tail -n 1); then
               echo "::error::$round.compiler did not build"
               status=1
               continue
@@ -856,7 +856,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A gnumake
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gnumake
           echo "== gnumake built in $((SECONDS - start)) s"
 
       # make --version prints its version line, and make builds greeting.txt
@@ -894,7 +894,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A busybox-w32
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A busybox-w32
           echo "== busybox-w32 built in $((SECONDS - start)) s"
 
       # busybox --version prints its version line, and busybox's sh runs
@@ -961,7 +961,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A seedStdenv.applets
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A seedStdenv.applets
           echo "== seedStdenv.applets built in $((SECONDS - start)) s"
           start=$SECONDS
           "$RUNNER_TEMP/bin/nova-nix.exe" build test/data/seed-stdenv.nix -A hello
@@ -1224,7 +1224,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A binutils
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A binutils
           echo "== binutils built in $((SECONDS - start)) s"
 
       # ld --version prints its version line.  Then busybox's sh runs
@@ -1279,7 +1279,7 @@ jobs:
           set -euo pipefail
           for attr in mingw-w64-headers mingw-w64-dirent gcc-core; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "$attr"
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
             echo "== $attr built in $((SECONDS - start)) s"
           done
 
@@ -1330,7 +1330,7 @@ jobs:
           set -euo pipefail
           for attr in mingw-w64-crt gcc46; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "$attr"
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
             echo "== $attr built in $((SECONDS - start)) s"
           done
 
@@ -1563,7 +1563,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A gcc46-cxx
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gcc46-cxx
           echo "== gcc46-cxx built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/gcc46-cxx.nix's script, in which g++
@@ -1818,7 +1818,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A gcc10
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gcc10
           echo "== gcc10 built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/gcc10.nix's two hello scripts, in which
@@ -1886,7 +1886,7 @@ jobs:
           set -euo pipefail
           for attr in mingw-w64-headers-latest mingw-w64-crt-latest; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A "$attr"
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
             echo "== $attr built in $((SECONDS - start)) s"
           done
 
@@ -2122,7 +2122,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A gcc-latest
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gcc-latest
           echo "== gcc-latest built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/gcc-latest.nix's two hello scripts, in
@@ -2388,7 +2388,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A binutils-x86_64
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A binutils-x86_64
           echo "== binutils-x86_64 built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/binutils-x86_64.nix's two scripts.  link
@@ -2435,7 +2435,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A gcc-core-x86_64
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gcc-core-x86_64
           echo "== gcc-core-x86_64 built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/gcc-core-x86_64.nix's two scripts.  link
@@ -2481,7 +2481,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A mingw-w64-crt-x86_64
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A mingw-w64-crt-x86_64
           echo "== mingw-w64-crt-x86_64 built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/mingw-w64-x86_64.nix's two scripts.  crt
@@ -2718,7 +2718,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A gcc-x86_64
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gcc-x86_64
           echo "== gcc-x86_64 built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/gcc-x86_64.nix's three scripts.  The two
@@ -2961,7 +2961,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A binutils-native-x86_64
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A binutils-native-x86_64
           echo "== binutils-native-x86_64 built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/binutils-native-x86_64.nix's two
@@ -3009,7 +3009,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A gcc-native-x86_64
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gcc-native-x86_64
           echo "== gcc-native-x86_64 built in $((SECONDS - start)) s"
 
       # busybox's sh runs test/data/gcc-native-x86_64.nix's three scripts.
@@ -3263,7 +3263,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A stdenv.cc
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A stdenv.cc
           echo "== stdenv.cc built in $((SECONDS - start)) s"
           start=$SECONDS
           "$RUNNER_TEMP/bin/nova-nix.exe" build test/data/stdenv.nix -A hello
@@ -3339,8 +3339,8 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/bootstrap/prebuilt-code-cases.sh
-          seed=$("$RUNNER_TEMP/bin/nova-nix.exe" eval --expr '(import ./pkgs/windows/default.nix).stage0-pe32.seed.outPath' | tr -d '"\r')
-          "$RUNNER_TEMP/bin/nova-nix.exe" trust pkgs/windows/hello.nix --json --no-pretty > "$RUNNER_TEMP/trust.json"
+          seed=$("$RUNNER_TEMP/bin/nova-nix.exe" eval --expr '(import ./default.nix).stage0-pe32.seed.outPath' | tr -d '"\r')
+          "$RUNNER_TEMP/bin/nova-nix.exe" trust . -A hello --json --no-pretty > "$RUNNER_TEMP/trust.json"
           bash .github/bootstrap/prebuilt-code.sh "$RUNNER_TEMP/trust.json" ci/unused-prebuilt.json "$seed"
 
       # test/data/stdenv.nix's flags has busybox's sh run
@@ -3705,7 +3705,7 @@ jobs:
         run: |
           set -euo pipefail
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A bash
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A bash
           echo "== bash built in $((SECONDS - start)) s"
 
       # The first line of --version, with the carriage return a console
@@ -3714,7 +3714,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build pkgs/windows/default.nix -A bash | tail -n 1); then
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A bash | tail -n 1); then
             echo "::error::bash did not build"
             exit 1
           fi

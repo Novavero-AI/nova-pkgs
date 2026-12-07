@@ -59,7 +59,7 @@ case $lacking in
     ;;
 esac
 
-readonly PACKAGES='import ./pkgs/windows/default.nix'
+readonly PACKAGES='import ./default.nix'
 readonly RUNGS="(import ./ci/rungs.nix).$stage"
 # The hash part of a store path: 32 characters of Nix's base-32 alphabet,
 # which has no e, o, t or u.
@@ -89,7 +89,7 @@ trap 'rm -f "$log"' EXIT
 # how it was realised: shown as it comes, and kept to be read.
 realise() {
   local attr=$1 start=$SECONDS
-  "$nova_nix" build pkgs/windows/default.nix -A "$attr" 2>&1 > /dev/null | tee "$log" >&2
+  "$nova_nix" build . -A "$attr" 2>&1 > /dev/null | tee "$log" >&2
   if grep -q -F '[build]' "$log"; then
     realised=built
   elif grep -q -F '[subst]' "$log"; then
