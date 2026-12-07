@@ -26,7 +26,7 @@
 # after this one too, so what is checked is the configuration those steps
 # run under.  They find each rung valid and build none.
 #
-# pkgs/windows/rungs.nix lists each stage's rungs.
+# ci/rungs.nix lists each stage's rungs.
 #
 # Usage: substitute-rungs.sh NOVA_NIX STAGE LACKING
 #   NOVA_NIX   the nova-nix executable
@@ -60,7 +60,7 @@ case $lacking in
 esac
 
 readonly PACKAGES='import ./pkgs/windows/default.nix'
-readonly RUNGS="(import ./pkgs/windows/rungs.nix).$stage"
+readonly RUNGS="(import ./ci/rungs.nix).$stage"
 # The hash part of a store path: 32 characters of Nix's base-32 alphabet,
 # which has no e, o, t or u.
 readonly HASH_PATTERN='^[0-9a-df-np-sv-z]{32}$'

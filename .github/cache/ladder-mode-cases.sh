@@ -87,7 +87,7 @@ expect substitute pull_request "$PULL" 'pkgs/windows/a file.nix'
 # One file that is not light decides, whatever comes with it.
 expect substitute pull_request "$PULL" src/Nix/Eval.hs src/Nix/Builder.hs
 expect substitute pull_request "$PULL" README.md src/Nix/Builder.hs
-expect substitute pull_request "$PULL" README.md pkgs/windows/rungs.nix
+expect substitute pull_request "$PULL" README.md ci/rungs.nix
 expect substitute pull_request "$PULL" changelog.d/seed-stdenv.md nova-nix.cabal
 
 # A name that only resembles a document.

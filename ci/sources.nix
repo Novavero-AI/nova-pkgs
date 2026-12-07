@@ -7,7 +7,7 @@
 # this list against the fetches in the closure of every derivation in the
 # set.  CI realises the list to publish each source to the public cache.
 let
-  pkgs = import ./default.nix;
+  pkgs = import ../pkgs/windows/default.nix;
 
   srcsOf =
     name:

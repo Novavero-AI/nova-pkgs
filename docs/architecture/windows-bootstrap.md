@@ -57,7 +57,7 @@ binutils releases carry zlib's MASM objects, test-suite inputs and Go
 test data, and stage0-pe32's archive holds
 `x86/Development/hex0_32-original.exe`, a 2,048-byte PE that is not the
 seed, besides a copy of the seed itself.
-[`pkgs/windows/unused-prebuilt.json`][unused] lists each such file with
+[`ci/unused-prebuilt.json`][unused] lists each such file with
 why no build uses it, and every build that unpacks its archive removes
 it: the stdenvs' unpack phase removes the files its `unusedPrebuilt`
 names, and `builtin:unpack` leaves out those its derivation's `omit`
@@ -88,7 +88,7 @@ rung](windows-bootstrap-ladder.svg)
 The ladder follows nixpkgs' minimal bootstrap rung for rung where it has
 one, and a rung's comment names the nixpkgs recipe it follows, where
 there is one, and says where it differs. Its stages are the eleven
-lists of [`pkgs/windows/rungs.nix`][rungs], one CI job each:
+lists of [`ci/rungs.nix`][rungs], one CI job each:
 
 1. **Mes.** [stage0-pe32][stage0]: the seed assembles hex0
    ([below](#the-seed-and-hex0)), then come hex1, hex2, catm, M0, cc_x86,
@@ -296,7 +296,7 @@ binary cache instead is held to the cache's narinfo
 `builtin:fetchurl` runs no shell, and hands a plain single URL to the
 bundled `<nix/fetchurl.nix>`, so that derivation is upstream's. Either
 way the builder is `builtin:fetchurl`. Each package lists its fetches in
-`srcs`, [`pkgs/windows/sources.nix`][sources] collects them, and the
+`srcs`, [`ci/sources.nix`][sources] collects them, and the
 test suite checks that list against every fetch in the set's closure.
 
 A package outside the ladder that wants the tree an archive unpacks to,
@@ -621,19 +621,19 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [job]: ../../src/Nix/Builder/Job.hs
 [ladder]: ../../.github/workflows/ladder.yml
 [ladder-mode]: ../../.github/cache/ladder-mode.sh
-[ladder-sources]: ../../pkgs/windows/ladder-sources.nix
+[ladder-sources]: ../../ci/ladder-sources.nix
 [mes]: ../../pkgs/by-name/me/mes/package.nix
 [no-build-path]: ../../.github/bootstrap/no-build-path.sh
 [pkgs-test]: ../../test/Test/Pkgs.hs
 [prebuilt-code]: ../../.github/bootstrap/prebuilt-code.sh
 [realise]: ../../.github/cache/realise-sources.sh
 [rung-hashes]: ../../.github/cache/rung-hashes.sh
-[rungs]: ../../pkgs/windows/rungs.nix
+[rungs]: ../../ci/rungs.nix
 [rust]: ../../pkgs/build-support/rust
 [seed-ladder]: ../../.github/workflows/seed-ladder.yml
 [seed-stdenv]: ../../pkgs/stdenv/windows/seed/default.nix
 [seed-yml]: ../../.github/workflows/seed.yml
-[sources]: ../../pkgs/windows/sources.nix
+[sources]: ../../ci/sources.nix
 [stage0]: ../../pkgs/by-name/st/stage0-pe32/package.nix
 [stage0-sources]: ../../pkgs/by-name/st/stage0-pe32/sources.nix
 [stdenv]: ../../pkgs/stdenv/windows
@@ -646,4 +646,4 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [tinycc-native]: ../../pkgs/by-name/ti/tinycc-native/package.nix
 [trust]: ../../src/Nix/Trust.hs
 [unpack]: ../../src/Nix/Builder/Unpack.hs
-[unused]: ../../pkgs/windows/unused-prebuilt.json
+[unused]: ../../ci/unused-prebuilt.json

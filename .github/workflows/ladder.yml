@@ -2,7 +2,7 @@ name: Ladder
 
 # One Windows leg of the seed ladder, the rungs pkgs/windows builds from its
 # 1,623-byte seed, as a chain of jobs: one for each stage
-# pkgs/windows/rungs.nix lists, Mes, TinyCC, GCC 4.6.4, GCC 4.6.4 C++,
+# ci/rungs.nix lists, Mes, TinyCC, GCC 4.6.4, GCC 4.6.4 C++,
 # GCC 10, GCC 16, x86_64, GCC 16 x86_64, Native x86_64, Stdenv and
 # Bash.  A stage's job builds its rungs, runs its checks, and starts from the
 # store paths the job before it built.  seed-ladder.yml calls
@@ -154,7 +154,7 @@ jobs:
       # builds name no substituter and substitute nothing.
       - name: Take the sources from the public cache
         shell: bash
-        run: bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" pkgs/windows/ladder-sources.nix
+        run: bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/ladder-sources.nix
 
       # Substitute mode names the cache for every step below, so no build
       # there needs a flag.  It comes after the sources step, which names
@@ -164,7 +164,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$CACHE_URL" "$CACHE_PUBLIC_KEY"
 
-      # This stage's rungs (pkgs/windows/rungs.nix), each downloaded where
+      # This stage's rungs (ci/rungs.nix), each downloaded where
       # the cache holds it and built where the change alters it.  The
       # script fails if a rung the cache holds is built.  nova-nix passes
       # over a narinfo that no trusted key signs and builds, so without the
@@ -450,7 +450,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -1189,7 +1189,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -1527,7 +1527,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -1781,7 +1781,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -2085,7 +2085,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -2353,7 +2353,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -2681,7 +2681,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -2925,7 +2925,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -3226,7 +3226,7 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (pkgs/windows/rungs.nix), each from the
+      # The rungs of the stage before (ci/rungs.nix), each from the
       # handoff, which holds them all.  The script fails if one is built: a
       # handoff that answers and cannot be used would have this job build
       # the stages before it again and stay green.  It runs before the
@@ -3330,7 +3330,7 @@ jobs:
       # is the stdenv's, the whole ladder, and Hello's source: the seed,
       # and hex0, which reproduces it, are the only prebuilt code a build
       # runs, and every other prebuilt file in a source archive is one
-      # pkgs/windows/unused-prebuilt.json lists, which the builds that
+      # ci/unused-prebuilt.json lists, which the builds that
       # unpack the archive remove.  .github/bootstrap/prebuilt-code.sh says
       # what else fails.  trust takes each fixed-output input it reads from
       # the substituters, or fetches it, and builds nothing.
@@ -3341,7 +3341,7 @@ jobs:
           bash .github/bootstrap/prebuilt-code-cases.sh
           seed=$("$RUNNER_TEMP/bin/nova-nix.exe" eval --expr '(import ./pkgs/windows/default.nix).stage0-pe32.seed.outPath' | tr -d '"\r')
           "$RUNNER_TEMP/bin/nova-nix.exe" trust pkgs/windows/hello.nix --json --no-pretty > "$RUNNER_TEMP/trust.json"
-          bash .github/bootstrap/prebuilt-code.sh "$RUNNER_TEMP/trust.json" pkgs/windows/unused-prebuilt.json "$seed"
+          bash .github/bootstrap/prebuilt-code.sh "$RUNNER_TEMP/trust.json" ci/unused-prebuilt.json "$seed"
 
       # test/data/stdenv.nix's flags has busybox's sh run
       # stdenv-flags/flags.sh with the stdenv's PATH: gcc, cc, g++
