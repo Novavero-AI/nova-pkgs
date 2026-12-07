@@ -35,7 +35,7 @@ let
   # builtin:fetchzip reads urls as ASCII-whitespace-separated, and the HTTP
   # client behind it speaks http and https only.
   wellFormed = candidate: builtins.match "https?://[^[:space:]]+" candidate != null;
-  mirrorUrls = import ./mirror-urls.nix;
+  mirrorUrls = import ../fetchurl/mirror-urls.nix;
 in
 if (url == "") == (urls == [ ]) then
   throw "fetchzip: provide exactly one of url or urls"

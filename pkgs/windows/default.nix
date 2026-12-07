@@ -68,8 +68,8 @@ let
     stdenv = callPackage ../stdenv/windows { };
     seedStdenv = callPackage ../stdenv/windows/seed { };
     rustPlatform = callPackage ../build-support/rust { };
-    fetchurl = import ./fetchurl.nix;
-    fetchzip = import ./fetchzip.nix;
+    fetchurl = import ../build-support/fetchurl;
+    fetchzip = import ../build-support/fetchzip;
 
     # The files unused-prebuilt.json lists in a source, as its archive names
     # them, for each build that unpacks the archive to remove: none for a

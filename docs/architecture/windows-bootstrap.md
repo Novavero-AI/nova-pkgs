@@ -290,7 +290,7 @@ Every source the ladder reads is a fixed-output derivation. A fetch
 must produce the hash its recipe states; a source downloaded from a
 binary cache instead is held to the cache's narinfo
 ([above](#what-is-trusted)). Each is fetched through
-[`pkgs/windows/fetchurl.nix`][fetchurl]: the bundled
+[`pkgs/build-support/fetchurl/default.nix`][fetchurl]: the bundled
 `<nix/fetchurl.nix>` interface plus nixpkgs' two extensions, an ordered
 `urls` list and `mirror://` URLs. It expands those at evaluation, since
 `builtin:fetchurl` runs no shell, and hands a plain single URL to the
@@ -300,7 +300,7 @@ way the builder is `builtin:fetchurl`. Each package lists its fetches in
 test suite checks that list against every fetch in the set's closure.
 
 A package outside the ladder that wants the tree an archive unpacks to,
-not the archive, fetches it with [`pkgs/windows/fetchzip.nix`][fetchzip]:
+not the archive, fetches it with [`pkgs/build-support/fetchzip/default.nix`][fetchzip]:
 nixpkgs' `fetchzip` interface on `builtin:fetchzip`, whose
 [`runBuiltinFetchzip`][fetchzip-builtin] downloads the archive, unpacks it
 inside nova-nix and strips the root, and fixes the tree by a recursive
@@ -612,8 +612,8 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [by-name]: ../../pkgs/by-name
 [ci]: ../../.github/workflows/ci.yml
 [compare-hashes]: ../../.github/cache/compare-rung-hashes.sh
-[fetchurl]: ../../pkgs/windows/fetchurl.nix
-[fetchzip]: ../../pkgs/windows/fetchzip.nix
+[fetchurl]: ../../pkgs/build-support/fetchurl/default.nix
+[fetchzip]: ../../pkgs/build-support/fetchzip/default.nix
 [fetchzip-builtin]: ../../src/Nix/Builder.hs
 [gcc10]: ../../pkgs/by-name/gc/gcc10/package.nix
 [gmp-patch]: ../../pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch
