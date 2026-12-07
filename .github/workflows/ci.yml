@@ -311,8 +311,12 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Eval tests (Linux): the package set evaluated by the pinned nova-nix on
-  # Linux, where every derivation instantiates whatever system it names.  The
-  # set's Nix-level tests run in this job.
+  # Linux, where every derivation instantiates whatever system it names.
+  # tests/run.sh runs the set's Nix-level tests: tests/eval holds those of
+  # the package set and of the files beside it, and tests/graph reads the
+  # derivation graph nova-nix prints for the set (tests/graph/dump.sh) for
+  # the tests of what its derivations hold.  The pinned nova-nix has to have
+  # `derivation show --recursive`, which the graph tests read.
   # ---------------------------------------------------------------------------
   eval-linux:
     name: Eval tests (Linux)
@@ -331,22 +335,63 @@ jobs:
       - name: Restore the pinned nova-nix
         uses: ./.github/actions/nova-nix
 
-      # The entry is a function, so importing it with no arguments is the set
-      # a user builds from.  The suite of Nix-level tests takes this step's
-      # place.
-      - name: The set evaluates
-        shell: bash
+      - name: The set's tests pass
+        run: bash tests/run.sh "$RUNNER_TEMP/bin/nova-nix"
+
+  # ---------------------------------------------------------------------------
+  # Parity (Linux): the evaluator's reading of the package set against
+  # upstream Nix's.  Upstream Nix 2.36.0 and the pinned nova-nix print the
+  # derivation graph of tests/graph/targets.nix, which has to be the same in
+  # both, and the set's fetchurl has to have the identity of upstream's
+  # <nix/fetchurl.nix> in both (tests/parity.sh).  Upstream is the newest
+  # release nova-nix's own parity workflow holds to, installed as it
+  # installs it: with show-trace and the experimental features at their
+  # defaults, which are the ones nova-nix models.
+  # ---------------------------------------------------------------------------
+  parity:
+    name: Parity (Linux)
+    needs: [nova-nix]
+    # Skipped on a push by the merge queue, on a draft (the comment above
+    # ASCII source) and unless nova-nix (pinned) succeeded, as on a light
+    # pull request, as Eval tests (Linux) is.
+    if: ${{ !cancelled() && needs.nova-nix.result == 'success' && !(github.event_name == 'push' && github.actor == 'github-merge-queue[bot]') && !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NIX_VERSION: "2.36.0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Restore the pinned nova-nix
+        uses: ./.github/actions/nova-nix
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          install_url: https://releases.nixos.org/nix/nix-${{ env.NIX_VERSION }}/install
+          # The installer writes show-trace and the nix-command and flakes
+          # features into nix.conf and appends these lines after its own, so
+          # the oracle runs with upstream's default show-trace and
+          # experimental features.
+          extra_nix_config: |
+            show-trace = false
+            experimental-features =
+
+      - name: Verify the oracle version and features
         run: |
           set -euo pipefail
-          drv=$("$RUNNER_TEMP/bin/nova-nix" eval --expr '(import ./. { }).hello.drvPath')
-          echo "hello is $drv"
-          case $drv in
-            '"/nix/store/'*'-hello.drv"') ;;
-            *)
-              echo "::error::hello's drvPath is not a derivation in the store"
-              exit 1
-              ;;
-          esac
+          actual=$(nix-instantiate --version)
+          expected="nix-instantiate (Nix) $NIX_VERSION"
+          echo "$actual"
+          [ "$actual" = "$expected" ] || { echo "expected $expected" >&2; exit 1; }
+          # fetchTree is registered only under an experimental feature.
+          [ "$(nix-instantiate --eval -E 'builtins ? fetchTree')" = false ] || { echo "the oracle runs with an experimental feature on" >&2; exit 1; }
+
+      - name: The cases of the parity check
+        run: bash tests/parity-cases.sh
+
+      - name: The set agrees with upstream Nix
+        run: bash tests/parity.sh "$RUNNER_TEMP/bin/nova-nix"
 
   # ---------------------------------------------------------------------------
   # Stage0 (Windows): stage0-pe32's chain, from its 1,623-byte seed to kaem,
@@ -941,7 +986,7 @@ jobs:
   # The merge queue's verdict is no need of it: it runs on a push alone.
   ci-passed:
     name: CI passed
-    needs: [ascii, actionlint, shell-cases, changelog, tier, nova-nix, eval-linux, stage0-windows, e2e-hello, rust-windows]
+    needs: [ascii, actionlint, shell-cases, changelog, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, rust-windows]
     # Skipped with the jobs on a push by the merge queue, where always()
     # would otherwise run it and fail it on jobs that never ran.  Not skipped
     # on a draft (the comment above ASCII source), where a required check
