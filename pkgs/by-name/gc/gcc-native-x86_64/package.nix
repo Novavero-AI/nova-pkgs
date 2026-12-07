@@ -6,7 +6,7 @@
 # the programs the build runs itself compiled by gcc-latest, against the
 # headers mingw-w64-headers-latest installs and the runtime
 # gcc-core-x86_64 compiled.  It runs as gcc and g++, the drivers the
-# package set's stdenv wraps (pkgs/windows/stdenv/wrap.sh), and its
+# package set's stdenv wraps (pkgs/stdenv/windows/wrap.sh), and its
 # assembler and linker are binutils-native-x86_64's.
 #
 # The build is a Canadian cross, as binutils-native-x86_64's is: the

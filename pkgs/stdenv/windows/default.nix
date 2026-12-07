@@ -83,7 +83,7 @@ in
           "sh"
           ./setup.sh
         ];
-        seedSetup = ../seed-stdenv/setup.sh;
+        seedSetup = ../../windows/seed-stdenv/setup.sh;
         initialPath = [
           applets
           gnumake
