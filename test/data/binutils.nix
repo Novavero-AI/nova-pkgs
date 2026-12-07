@@ -10,7 +10,7 @@
 # a line with, and CI compares that with the lines it expects.  A line whose
 # step fails is left out.
 let
-  inherit (import ../../pkgs/windows) stage0-pe32 busybox-w32 binutils;
+  inherit (import ../..) stage0-pe32 busybox-w32 binutils;
   inherit (stage0-pe32) writeText;
   kaem = import ./check.nix stage0-pe32.kaem;
 

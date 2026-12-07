@@ -26,7 +26,7 @@
 # functions in its symbol table.  Compared with
 # test/data/gcc46-hello-answer.txt.
 let
-  inherit (import ../../pkgs/windows)
+  inherit (import ../..)
     stage0-pe32
     busybox-w32
     binutils

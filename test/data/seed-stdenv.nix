@@ -4,7 +4,7 @@
 # forbids substitutes, as the checks kaem builds do (see check.nix), so the
 # stdenv configures, compiles and installs it on every run.
 let
-  pkgs = import ../../pkgs/windows;
+  pkgs = import ../..;
 
   building = pkgs.seedStdenv // {
     mkDerivation = attrs: pkgs.seedStdenv.mkDerivation (attrs // { allowSubstitutes = false; });

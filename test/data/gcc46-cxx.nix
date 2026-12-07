@@ -40,7 +40,7 @@
 # with test/data/gcc46-cxx-stamps-answer.txt, which lists the programs
 # the build installs, each with 0.
 let
-  inherit (import ../../pkgs/windows)
+  inherit (import ../..)
     stage0-pe32
     busybox-w32
     binutils

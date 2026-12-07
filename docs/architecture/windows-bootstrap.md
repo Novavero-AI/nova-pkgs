@@ -65,7 +65,7 @@ names in stage0-pe32's trees. The report still finds them, since it
 scans the fetched archives.
 
 The Stdenv stage's CI job runs
-`nova-nix trust pkgs/windows/hello.nix --json`, whose closure is the
+`nova-nix trust . -A hello --json`, whose closure is the
 whole ladder, and checks the report ([`prebuilt-code.sh`][prebuilt-code]
 lists each rule). It fails unless
 the inputs a build runs as its builder are the seed and hex0, which
@@ -191,7 +191,7 @@ its first argument is the source inside stage0-pe32's unpacked tree, and
 output's path when it starts the builder. hex0's output is fixed, flat,
 to the seed's own SHA-256.
 
-`nova-nix build pkgs/windows/default.nix -A stage0-pe32.hex0` realises
+`nova-nix build . -A stage0-pe32.hex0` realises
 it. The seed's fetch runs, and its bytes are checked against the hash;
 stage0-pe32's archive is fetched and unpacked by `builtin:unpack`. Then
 nova-nix starts the seed in a fresh build directory, with `/nix/store/`
