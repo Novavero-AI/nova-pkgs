@@ -1,6 +1,6 @@
 name: Ladder
 
-# One Windows leg of the seed ladder, the rungs pkgs/windows builds from its
+# One Windows leg of the seed ladder, the rungs the package set builds from its
 # 1,623-byte seed, as a chain of jobs: one for each stage
 # ci/rungs.nix lists, Mes, TinyCC, GCC 4.6.4, GCC 4.6.4 C++,
 # GCC 10, GCC 16, x86_64, GCC 16 x86_64, Native x86_64, Stdenv and
@@ -105,7 +105,7 @@ jobs:
   # which MesCC compiles and links with mes, runs here.  exec-bit runs a
   # program MesCC builds that marks files with open and chmod, and registers
   # only if nova-nix reads each file's execute bit as its mode set it.  It
-  # takes every source pkgs/windows fetches but Rust's from the public
+  # takes every source the package set fetches but Rust's from the public
   # cache, and its handoff carries them to the stages after it.
   #
   # From the seed this stage's job takes 35 to 36 minutes on the ARM64 leg
@@ -953,7 +953,7 @@ jobs:
           fi
 
       # The seed stdenv's commands, busybox-w32's applets, and GNU Hello
-      # built with it: pkgs/windows' hello package, configured, compiled
+      # built with it: the package set's hello package, configured, compiled
       # and installed by busybox's sh, its applets, GNU make and
       # tinycc-native, each timed.
       - name: Build GNU Hello with the seed stdenv
@@ -3254,7 +3254,7 @@ jobs:
         shell: bash
         run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv build
 
-      # The stdenv's wrappers, and GNU Hello built with it: pkgs/windows'
+      # The stdenv's wrappers, and GNU Hello built with it: the package set's
       # hello package, configured, compiled and installed by busybox's sh,
       # its applets, GNU make and the native x86_64 toolchain through the
       # wrappers, each timed.
@@ -3326,7 +3326,7 @@ jobs:
           fi
           bash .github/bootstrap/no-build-path.sh hello "$out" bin/hello.exe
 
-      # nova-nix trust's report of pkgs/windows' GNU Hello, whose closure
+      # nova-nix trust's report of the package set's GNU Hello, whose closure
       # is the stdenv's, the whole ladder, and Hello's source: the seed,
       # and hex0, which reproduces it, are the only prebuilt code a build
       # runs, and every other prebuilt file in a source archive is one

@@ -6,7 +6,7 @@
 #   { stdenv }:
 #   stdenv.mkDerivation { name = "foo"; src = ...; }
 #
-# with the seed stdenv's builder and tools (../seed-stdenv): busybox-w32's
+# with the seed stdenv's builder and tools (./seed): busybox-w32's
 # sh runs that stdenv's setup.sh, through this one's, which adds the fixup
 # phase it has not (./setup.sh says how), with busybox-w32's applets as the
 # coreutils, sed, grep and awk and gnumake as make.  The compilers and the
@@ -104,7 +104,7 @@ in
         # platform from busybox's uname, whose system name is Windows_NT.
         buildTriple = "x86_64-w64-mingw32";
         # The files the seed stdenv's unpack phase removes from the
-        # archive: prebuilt code no build uses (../unused-prebuilt.json).
+        # archive: prebuilt code no build uses (ci/unused-prebuilt.json).
         unusedPrebuilt = unusedPrebuilt (attrs.src or null);
       }
       # Parallel installing follows parallel building unless the package
@@ -117,7 +117,7 @@ in
       )
     )
     // {
-      # What the package fetches, which ../sources.nix collects: its src,
+      # What the package fetches, which ci/sources.nix collects: its src,
       # unless that is a path in the tree.
       srcs = if (attrs.src or null) ? outputHash then [ attrs.src ] else [ ];
     };

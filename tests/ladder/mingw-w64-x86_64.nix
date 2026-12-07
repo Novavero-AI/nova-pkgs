@@ -1,4 +1,4 @@
-# pkgs/windows' mingw-w64-crt-x86_64, as the x86_64 (Windows) CI jobs
+# The package set's mingw-w64-crt-x86_64, as the x86_64 (Windows) CI jobs
 # build it.  Each check has busybox's sh run a script that writes lines to
 # its output, without the carriage returns msvcrt's text-mode files end a
 # line with, which CI compares with the file of this directory named for

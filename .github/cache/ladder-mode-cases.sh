@@ -82,7 +82,7 @@ expect substitute pull_request "$PULL" .github/cache/ladder-mode.sh
 expect substitute pull_request "$PULL" .github/tier/light-paths.txt
 expect substitute pull_request "$PULL" .gitattributes
 expect substitute pull_request "$PULL" scripts/assemble-changelog.sh
-expect substitute pull_request "$PULL" 'pkgs/windows/a file.nix'
+expect substitute pull_request "$PULL" 'pkgs/a file.nix'
 
 # One file that is not light decides, whatever comes with it.
 expect substitute pull_request "$PULL" src/Nix/Eval.hs src/Nix/Builder.hs
@@ -95,13 +95,13 @@ expect substitute pull_request "$PULL" LICENSE.txt
 
 # Markdown is light at the root and in docs/ alone.
 expect skip pull_request "$PULL" docs/notes.md
-expect substitute pull_request "$PULL" pkgs/windows/README.md
+expect substitute pull_request "$PULL" pkgs/README.md
 expect substitute pull_request "$PULL" src/README.md
 expect substitute pull_request "$PULL" .github/pull_request_template.md
 
 # A rename arrives as both names, and the one it leaves counts.
 expect substitute pull_request "$PULL" NOTES.md src/Notes.md
-expect substitute pull_request "$PULL" README.md pkgs/windows/README.md
+expect substitute pull_request "$PULL" README.md pkgs/README.md
 expect skip pull_request "$PULL" README.md OVERVIEW.md
 expect substitute pull_request "$PULL" src/Nix/Eval/Print.hs src/Nix/Print.hs
 

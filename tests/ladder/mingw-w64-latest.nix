@@ -1,4 +1,4 @@
-# pkgs/windows' mingw-w64-headers-latest and mingw-w64-crt-latest, as the
+# The package set's mingw-w64-headers-latest and mingw-w64-crt-latest, as the
 # GCC 10 (Windows) CI jobs build them.  Each check has busybox's sh run a
 # script that writes lines to its output, without the carriage returns
 # msvcrt's text-mode files end a line with, which CI compares with the

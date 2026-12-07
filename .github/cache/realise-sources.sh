@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Realise every source in one of pkgs/windows' lists of sources, taking each
+# Realise every source in one of the package set's lists of sources, taking each
 # from the public cache, before a job builds anything.
 #
 # A source the cache holds is downloaded from it.  One it lacks, as a pull

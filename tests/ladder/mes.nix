@@ -1,4 +1,4 @@
-# pkgs/windows' Mes, as the Mes (Windows) CI jobs build it: mes-m2 and mes,
+# The package set's Mes, as the Mes (Windows) CI jobs build it: mes-m2 and mes,
 # each a script that runs it with --version, as nixpkgs' get-version test
 # does; hello, which MesCC compiles and links with mes, and which prints its
 # first argument, or Mes, and exits with its argument count; and exec-bit,

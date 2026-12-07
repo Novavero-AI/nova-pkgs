@@ -1,4 +1,4 @@
-# pkgs/windows' binutils-native-x86_64, as the native x86_64 (Windows) CI
+# The package set's binutils-native-x86_64, as the native x86_64 (Windows) CI
 # jobs build it.  Each check has busybox's sh run a script that writes
 # lines to its output, without the carriage returns msvcrt's text-mode
 # files end a line with, which CI compares with the file of this directory

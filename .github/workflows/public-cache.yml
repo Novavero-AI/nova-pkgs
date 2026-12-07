@@ -2,8 +2,8 @@ name: Public cache
 
 # Refreshes the public cache from each push to main and checks it from a
 # fresh store.  The seed ladder's x64 leg publishes the rungs
-# (seed-ladder.yml); this publishes the closure pkgs/windows/hello.nix
-# builds and every source pkgs/windows fetches.  No job here is a required
+# (seed-ladder.yml); this publishes the closure `build . -A hello` builds
+# and every source the package set fetches.  No job here is a required
 # check, and pull requests and the merge queue run none.
 #
 # The write token is a secret of the `cache` environment, whose deployment
@@ -90,7 +90,7 @@ jobs:
       - name: Install nova-nix
         run: cabal install exe:nova-nix --install-method=copy --installdir="$env:RUNNER_TEMP\bin" --overwrite-policy=always
 
-      # Every source pkgs/windows fetches, for --all below to publish: one
+      # Every source the package set fetches, for --all below to publish: one
       # the cache holds comes from it, and one it lacks is fetched from its
       # upstream host here, the once.
       - name: Take the sources from the public cache
@@ -124,7 +124,7 @@ jobs:
           [ "$got" = "Hello, world!" ] || { echo "unexpected hello output: $got" >&2; exit 1; }
 
       # --all is every valid path but the derivations in a store this job
-      # filled from empty: the closure, and every source pkgs/windows
+      # filled from empty: the closure, and every source the package set
       # fetches, each fixed-output and so the same bytes wherever it was
       # fetched.  push skips what the cache already serves and prints both
       # counts itself.  An absent secret arrives as an empty key file, which
@@ -212,7 +212,7 @@ jobs:
           echo "output: $got"
           [ "$got" = "Hello, world!" ] || { echo "unexpected hello output: $got" >&2; exit 1; }
 
-      # The publish job above pushed every source pkgs/windows fetches, so
+      # The publish job above pushed every source the package set fetches, so
       # each has to come from the cache here.  A [build] line is a source
       # the cache lacks, which every other job then fetches from its
       # upstream host on every run.

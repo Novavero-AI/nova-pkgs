@@ -1,8 +1,8 @@
-# pkgs/windows' stdenv, as the Stdenv (Windows) CI jobs build it.  Each
+# The package set's stdenv, as the Stdenv (Windows) CI jobs build it.  Each
 # check forbids substitutes, as the checks kaem builds do (see check.nix),
 # so the stdenv builds it on every run.
 #
-# hello and the five packages after it are pkgs/windows' own, each called
+# hello and the five packages after it are the package set's own, each called
 # with that stdenv, and with each other where one is another's
 # buildInputs.  flags has the stdenv's commands build the programs of
 # stdenv-flags and writes what flags.sh there says, which CI compares

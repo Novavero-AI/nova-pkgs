@@ -1,4 +1,4 @@
-# pkgs/windows' bash, as the Bash (Windows) CI jobs check it.  checks is
+# The package set's bash, as the Bash (Windows) CI jobs check it.  checks is
 # a build whose builder is bash itself, running bash-checks/checks.sh,
 # which writes what it checked to $out for CI to compare with
 # bash-checks-answer.txt; probe, which the stdenv builds, is the program

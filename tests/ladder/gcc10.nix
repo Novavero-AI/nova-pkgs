@@ -1,4 +1,4 @@
-# pkgs/windows' gcc10, as the GCC 10 (Windows) CI jobs build it.  Each
+# The package set's gcc10, as the GCC 10 (Windows) CI jobs build it.  Each
 # check has busybox's sh run a script that writes lines to its output,
 # without the carriage returns msvcrt's text-mode files end a line with,
 # which CI compares with the file of this directory named for it.  A step
