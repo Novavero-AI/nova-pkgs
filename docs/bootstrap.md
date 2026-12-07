@@ -26,11 +26,15 @@ builtins. Every leaf is a fixed-output fetch, of the seed or of a source: an
 archive, or a single file, such as MinGW-w64's `dirent.c` and the MinGW-w64
 runtime sources busybox-w32 compiles. The other inputs are files from this
 repository, such as the stdenvs' `setup.sh` and the patches, and scripts
-evaluation writes. The test suite ([`test/Test/Pkgs.hs`][pkgs-test]) pins
-this stage by stage: that each stage0 step's builder is one of its inputs,
-the program its command runs; which leaves each stage adds and which input
-sources it reads; and that the leaves of Hello's closure on the seed stdenv
-are the seed and the ladder's sources, all fetched fixed-output.
+evaluation writes. The graph tests ([`tests/graph`][graph-tests], run by
+[`tests/run.sh`][run-tests]) pin this stage by stage.
+[`stage0-pe32.nix`][graph-stage0] checks that the chain's leaves are the seed
+and the five source archives it builds from, and that each step's builder is
+one of its inputs, the program its command runs. A test for each later rung
+checks which leaves the rung adds and which input sources it reads.
+[`seed-stdenv.nix`][graph-seed-stdenv] checks that the leaves of Hello's
+closure on the seed stdenv are the seed and the ladder's sources, all fetched
+fixed-output.
 
 `nova-nix trust` reads the same graph and reports what a closure relies on:
 its fixed-output inputs, which of them a build runs as its builder and which
@@ -265,8 +269,9 @@ produce the hash its recipe states. Each is fetched through
 `<nix/fetchurl.nix>`, so that derivation is upstream's. Either way the
 builder is `builtin:fetchurl`, and the output is hashed flat with SHA-256.
 Each package lists its fetches in `srcs`, [`ci/sources.nix`][sources]
-collects them, and the test suite checks that list against every fetch in
-the set's closure.
+collects them, and [`tests/graph/sources.nix`][graph-sources] checks that the
+list holds every fetch in the closure of the set's derivations and no other,
+each fixed-output.
 
 A package outside the ladder that wants the tree an archive unpacks to, not
 the archive, fetches it with [`fetchzip`][fetchzip], nixpkgs' interface on
@@ -421,7 +426,8 @@ runner's registry, which covers that moment on CI.
 [`ladder.yml`][ladder] builds one Windows leg as a chain of eleven jobs, one
 for each list in `rungs.nix`. Each builds its stage's rungs with `nova-nix
 build`, runs its checks and the audit, and hands its store to the next job.
-The test suite checks each list against the builds its job's steps name.
+[`tests/eval/rungs.nix`][rungs-test] checks each list against the builds its
+job's steps name, in order.
 
 Each job runs on a fresh runner, so the handoff between stages is a binary
 cache ([`handoff-serve.sh`][handoff]). A job serves one with nova-cache's
@@ -545,6 +551,10 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [fetchzip]: ../pkgs/build-support/fetchzip/default.nix
 [gcc10]: ../pkgs/by-name/gc/gcc10/package.nix
 [gmp-patch]: ../pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch
+[graph-seed-stdenv]: ../tests/graph/seed-stdenv.nix
+[graph-sources]: ../tests/graph/sources.nix
+[graph-stage0]: ../tests/graph/stage0-pe32.nix
+[graph-tests]: ../tests/graph
 [handoff]: ../.github/cache/handoff-serve.sh
 [job]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder/Job.hs
 [ladder]: ../.github/workflows/ladder.yml
@@ -558,11 +568,12 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [no-build-path]: ../.github/bootstrap/no-build-path.sh
 [nova-nix]: https://github.com/Novavero-AI/nova-nix
 [`pkgs`]: ../pkgs
-[pkgs-test]: https://github.com/Novavero-AI/nova-nix/blob/main/test/Test/Pkgs.hs
 [prebuilt-code]: ../.github/bootstrap/prebuilt-code.sh
 [realise]: ../.github/cache/realise-sources.sh
 [rung-hashes]: ../.github/cache/rung-hashes.sh
 [rungs]: ../ci/rungs.nix
+[rungs-test]: ../tests/eval/rungs.nix
+[run-tests]: ../tests/run.sh
 [rust]: ../pkgs/build-support/rust
 [seed-ladder]: ../.github/workflows/seed-ladder.yml
 [seed-stdenv]: ../pkgs/stdenv/windows/seed/default.nix

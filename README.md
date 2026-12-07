@@ -7,7 +7,8 @@ nova-pkgs is a Nix package set for Windows, built from source with
 [nova-nix]. It builds a toolchain from [stage0-pe32]'s seed, through GNU Mes,
 TinyCC and GCC 4.6.4, 10 and 16, to the native x86_64 GCC its stdenv wraps,
 on x64 Windows and, under emulation, on ARM64 Windows. Its packages build on
-that stdenv.
+that stdenv. The [bootstrap guide][bootstrap] covers what the build trusts,
+each rung, and how CI runs and checks the ladder.
 
 The set is a function of `config` and `overlays`. Its packages take their
 dependencies by name through `callPackage`, and a package has `override` and
@@ -74,6 +75,7 @@ MIT. See [LICENSE] and [NOTICE].
 
 [nova-nix]: https://github.com/Novavero-AI/nova-nix
 [stage0-pe32]: https://github.com/Novavero-AI/stage0-pe32
+[bootstrap]: docs/bootstrap.md
 [CONTRIBUTING.md]: CONTRIBUTING.md
 [LICENSE]: LICENSE
 [NOTICE]: NOTICE
