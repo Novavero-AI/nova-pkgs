@@ -1,0 +1,309 @@
+# The Rust toolchain, read back as the build driver reads it: what rustc,
+# cargo, libgcc_eh.a, winpthreads, the vendored crates and
+# tests/ladder/rust.nix's checks add to the closure of the tools the stdenv is
+# made of.  The leaves it adds are the archives of rustc, rust-std and cargo
+# and the one crate the checks' lock names, each fetched fixed-output at the
+# hash its upstream publishes, and it reads no input source but the stdenv's
+# own files, the vendor script, the checks' workspace and their lock, and what
+# evaluation writes as text.  The checks are built by cargo with the ladder's
+# GCC as the linker and with flags that name the ladder's dlltool,
+# libgcc_eh.a and libpthread.a, in no variable that Windows folds into
+# RUSTFLAGS.
+{ dump }:
+let
+  runTests = import ../lib/run-tests.nix;
+  g = import ../lib/graph.nix { inherit dump; };
+
+  target = "x86_64-w64-mingw32";
+  rustcName = "rustc-bin-1.100.1";
+  cargoName = "cargo-bin-1.100.1";
+  libgccEhName = "libgcc-eh-16.2.0";
+  pthreadsName = "mingw-w64-pthreads-14.0.0";
+  vendorName = "cargo-vendor";
+  checksName = "rust-checks-0.0.0";
+  rustcArchive = "rustc-1.100.1-x86_64-pc-windows-gnu.tar.gz";
+  standardArchive = "rust-std-1.100.1-x86_64-pc-windows-gnu.tar.gz";
+  cargoArchive = "cargo-1.100.1-x86_64-pc-windows-gnu.tar.gz";
+  crateDirectory = "itoa-1.0.19";
+  crateArchive = "crate-${crateDirectory}.tar.gz";
+
+  # The SHA-256 of the crate's archive that the lock records, which
+  # crates.io's index states as the crate's cksum.
+  crateChecksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4";
+  distribution = "https://static.rust-lang.org/dist/2026-11-27/";
+
+  # Each archive with the URL it is fetched from and the hash its derivation
+  # fixes: for each toolchain archive the SRI form of the SHA-256 that
+  # upstream's manifest publishes, and for the crate the hex SHA-256 its lock
+  # entry records.
+  archives = [
+    [
+      rustcArchive
+      "${distribution}${rustcArchive}"
+      "sha256-PoSwQbW3aHXUMziiy5lc8+H99vMEuSS07nURzsKd9/0="
+    ]
+    [
+      standardArchive
+      "${distribution}${standardArchive}"
+      "sha256-SZI8PzJLKuxj5b/A2if3yEgbB+oIgU6was5GjlrVWRU="
+    ]
+    [
+      cargoArchive
+      "${distribution}${cargoArchive}"
+      "sha256-HHt1HtQMdENYvszAnNA3ZjzMJaNRwD7Rq0wZ3v1P7PY="
+    ]
+    [
+      crateArchive
+      "https://static.crates.io/crates/itoa/1.0.19/download"
+      crateChecksum
+    ]
+  ];
+
+  busyboxRoot = "pkgs.busybox-w32";
+  gnumakeRoot = "pkgs.gnumake";
+  appletsRoot = "pkgs.seedStdenv.applets";
+  binutilsNativeRoot = "pkgs.binutils-native-x86_64";
+  gccNativeRoot = "pkgs.gcc-native-x86_64";
+  wrappersRoot = "pkgs.stdenv.cc";
+  headersRoot = "pkgs.mingw-w64-headers-latest";
+  checksRoot = "rust.checks";
+  toolRoots = [
+    busyboxRoot
+    gnumakeRoot
+    appletsRoot
+    binutilsNativeRoot
+    gccNativeRoot
+    wrappersRoot
+    headersRoot
+  ];
+
+  # The checks' own closure, in which the toolchain's derivations are those
+  # that forbid substitutes; the package set's are not among them.
+  added = g.addedBy toolRoots [ checksRoot ];
+  named =
+    name:
+    let
+      found = builtins.filter (drv: drv.name == name) added;
+    in
+    if found == [ ] then
+      throw "graph: no derivation named ${name} among those the Rust checks add"
+    else
+      builtins.head found;
+  outputNamed = name: (named name).env.out;
+  checks = named checksName;
+
+  gcc = g.outputOf gccNativeRoot;
+  binutils = g.outputOf binutilsNativeRoot;
+  busybox = "${g.outputOf busyboxRoot}/bin/busybox.exe";
+
+  # The script a derivation's builder runs: the second argument, after
+  # busybox's applet name, sh.
+  scriptOf = drv: if builtins.length drv.args == 2 then builtins.elemAt drv.args 1 else null;
+
+  upper =
+    builtins.replaceStrings
+      (builtins.genList (index: builtins.substring index 1 "abcdefghijklmnopqrstuvwxyz") 26)
+      (builtins.genList (index: builtins.substring index 1 "ABCDEFGHIJKLMNOPQRSTUVWXYZ") 26);
+in
+runTests {
+  "derivations added" = {
+    expr = g.namesOf added;
+    expected = g.sorted (
+      map (archive: builtins.head archive) archives
+      ++ [
+        rustcName
+        cargoName
+        libgccEhName
+        pthreadsName
+        vendorName
+        checksName
+      ]
+    );
+  };
+
+  "every derivation it adds but the fetches is x86_64-windows" = {
+    expr = g.offPlatform "x86_64-windows" added;
+    expected = [ ];
+  };
+
+  "the leaves it adds are the archives of rustc, rust-std and cargo and the crate the lock names, each fetched fixed-output from upstream at its published hash" = {
+    expr = [
+      (g.normalised (
+        map (drv: [
+          drv.name
+          (g.variable "url" drv)
+          (g.variable "outputHash" drv)
+        ]) (builtins.filter g.isLeaf added)
+      ))
+      (builtins.all (drv: g.isFetch drv && g.isFixedOutput drv) (builtins.filter g.isLeaf added))
+    ];
+    expected = [
+      (g.normalised archives)
+      true
+    ];
+  };
+
+  # Two scripts named setup.sh, the stdenv's and the seed stdenv's it runs,
+  # the vendor script, the script that looks for a cargo configuration above
+  # the build's directory, the checks' workspace and the lock the vendored
+  # crates are those of.
+  "it reads no input source but what evaluation writes as text, the stdenv's own files, the vendor script, the checks' workspace and their lock" = {
+    expr = {
+      copied = g.copiedSourcesOnce added;
+      written = g.writtenSources added;
+    };
+    expected = {
+      copied = g.sorted [
+        "Cargo.lock"
+        "ancestor-cargo-config.sh"
+        "config.site"
+        "rust-checks"
+        "setup.sh"
+        "setup.sh"
+        "vendor.sh"
+      ];
+      written = [ "libgcc-eh.sh" ];
+    };
+  };
+
+  "rustc unpacks its archive and takes rust-std's as the standard library, and cargo unpacks its archive" = {
+    expr = [
+      (g.variable "src" (named rustcName))
+      (g.variable "standardLibrary" (named rustcName))
+      (g.variable "src" (named cargoName))
+    ];
+    expected = [
+      (outputNamed rustcArchive)
+      (outputNamed standardArchive)
+      (outputNamed cargoArchive)
+    ];
+  };
+
+  "libgcc_eh.a is four members of gcc-native-x86_64's libgcc.a, archived by binutils-native-x86_64's ar under busybox's sh, with no stdenv" = {
+    expr =
+      let
+        drv = named libgccEhName;
+      in
+      [
+        (g.wordsOf "members" drv)
+        (g.variable "libgcc" drv)
+        (g.variable "ar" drv)
+        drv.builder
+        drv.system
+      ];
+    expected = [
+      [
+        "unwind-seh.o"
+        "unwind-sjlj.o"
+        "unwind-c.o"
+        "gthr-win32-thread.o"
+      ]
+      "${gcc}/lib/gcc/${target}/16.2.0/libgcc.a"
+      "${binutils}/bin/ar.exe"
+      busybox
+      "x86_64-windows"
+    ];
+  };
+
+  "winpthreads is built static, from the archive mingw-w64-headers-latest fetches, in that archive's winpthreads directory" = {
+    expr =
+      let
+        drv = named pthreadsName;
+      in
+      [
+        (g.wordsOf "configureFlags" drv)
+        (g.variable "preConfigure" drv)
+        (g.variable "src" drv)
+      ];
+    expected = [
+      [
+        "--disable-shared"
+        "--enable-static"
+        "--disable-dependency-tracking"
+      ]
+      "cd mingw-w64-libraries/winpthreads"
+      (g.variable "src" (g.derivationOf headersRoot))
+    ];
+  };
+
+  "the vendor derivation of the checks' lock has the one crate's archive, directory and checksum as a list, passed as a file, and runs vendor.sh under busybox's sh" = {
+    expr =
+      let
+        drv = named vendorName;
+      in
+      [
+        (drv.env ? crates)
+        (g.variable "crates" drv)
+        (g.variable "passAsFile" drv)
+        drv.builder
+        (g.sourceName (builtins.baseNameOf (scriptOf drv)))
+      ];
+    expected = [
+      true
+      "${outputNamed crateArchive} ${crateDirectory} ${crateChecksum}\n"
+      "crates"
+      busybox
+      "vendor.sh"
+    ];
+  };
+
+  "the checks build with rustc and cargo, take their crates from cargo-vendor and link with gcc-native-x86_64's gcc.exe" = {
+    expr = map (name: g.variable name checks) [
+      "buildInputs"
+      "cargoDeps"
+      "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER"
+    ];
+    expected = [
+      "${outputNamed rustcName} ${outputNamed cargoName}"
+      (outputNamed vendorName)
+      "${gcc}/bin/gcc.exe"
+    ];
+  };
+
+  "their flags use the ladder's C runtime and not Rust's, name binutils-native-x86_64's dlltool, write no time stamp and search the directories of libgcc_eh.a and libpthread.a" = {
+    expr = g.variable "linkFlags" checks;
+    expected = builtins.concatStringsSep " " [
+      "-C link-self-contained=no"
+      "-C dlltool=${binutils}/bin/dlltool.exe"
+      "-C link-arg=-Wl,--no-insert-timestamp"
+      "-L native=${outputNamed libgccEhName}/lib"
+      "-L native=${outputNamed pthreadsName}/lib"
+    ];
+  };
+
+  "no variable of the checks is RUSTFLAGS in any case, which Windows folds into one name and cargo reads before the target's flags" = {
+    expr = builtins.filter (name: upper name == "RUSTFLAGS") (builtins.attrNames checks.env);
+    expected = [ ];
+  };
+
+  "the checks refuse a build with a cargo configuration file above its directory, by running ancestor-cargo-config.sh on the build directory first of all" = {
+    expr = [
+      (g.sourceName (builtins.baseNameOf (g.variable "ancestorCheck" checks)))
+      (builtins.head (g.linesOf "buildPhase" checks))
+    ];
+    expected = [
+      "ancestor-cargo-config.sh"
+      "sh \"$ancestorCheck\" \"$NIX_BUILD_TOP\" || exit 1"
+    ];
+  };
+
+  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the debugging information stripped" = {
+    expr = [
+      (builtins.filter (line: g.hasPrefix "cargo build" line || g.hasPrefix "export CARGO_TARGET" line) (
+        g.linesOf "buildPhase" checks
+      ))
+      (g.linesOf "installPhase" checks)
+    ];
+    expected = [
+      [
+        "export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS=\"$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build\""
+        "cargo build --frozen --release --jobs \"$NIX_BUILD_CORES\""
+      ]
+      [
+        "mkdir -p \"$prefix/bin\""
+        "cp target/release/*.exe \"$prefix/bin\""
+        "\"$STRIP\" -p --strip-debug \"$prefix\"/bin/*.exe"
+      ]
+    ];
+  };
+}
