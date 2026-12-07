@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fail unless nova-nix trust's report of a closure shows the seed as the
 # only prebuilt code a build runs, and every other prebuilt file in a
-# source archive on pkgs/windows/unused-prebuilt.json.
+# source archive on ci/unused-prebuilt.json.
 #
 # The report is trust's --json form, and it fails here where:
 #   - an input a build runs as its builder is not the seed and has not
@@ -19,7 +19,7 @@
 #
 # Usage: prebuilt-code.sh REPORT LIST SEED
 #   REPORT  what nova-nix trust --json printed
-#   LIST    pkgs/windows/unused-prebuilt.json
+#   LIST    ci/unused-prebuilt.json
 #   SEED    the seed's store path, as nova-nix eval prints it
 #
 # Needs jq.

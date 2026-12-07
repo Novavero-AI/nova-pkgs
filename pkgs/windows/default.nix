@@ -33,7 +33,7 @@ let
 
   callPackage = lib.callPackageWith self;
 
-  unusedPrebuiltList = builtins.fromJSON (builtins.readFile ./unused-prebuilt.json);
+  unusedPrebuiltList = builtins.fromJSON (builtins.readFile ../../ci/unused-prebuilt.json);
 
   # by-name is sharded to keep any one directory small, so the two levels are
   # walked directly here: the shard is a storage detail and must not show up

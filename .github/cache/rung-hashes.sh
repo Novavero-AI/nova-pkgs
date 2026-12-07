@@ -9,7 +9,7 @@
 # (handoff-serve.sh), which nova-nix push wrote from the path in the store
 # when the job pushed its store there.
 #
-# The record's first line names every stage pkgs/windows/rungs.nix lists,
+# The record's first line names every stage ci/rungs.nix lists,
 # so that the comparison knows of a stage that no leg recorded:
 #   stages STAGE...
 # and each line after it is one rung:
@@ -32,7 +32,7 @@ record=${4:?the file to write}
 : "${CACHE_URL:?}"
 
 readonly PACKAGES='import ./pkgs/windows/default.nix'
-readonly RUNGS='import ./pkgs/windows/rungs.nix'
+readonly RUNGS='import ./ci/rungs.nix'
 # The hash part of a store path: 32 characters of Nix's base-32 alphabet,
 # which has no e, o, t or u.
 readonly HASH_PATTERN='^[0-9a-df-np-sv-z]{32}$'

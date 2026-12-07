@@ -35,7 +35,7 @@ let
         inherit sha256;
       };
       # builtin:unpack leaves out the members omit names: the prebuilt
-      # files pkgs/windows/unused-prebuilt.json lists in the archive, which
+      # files ci/unused-prebuilt.json lists in the archive, which
       # no step uses.
       tree = derivation {
         inherit name;
