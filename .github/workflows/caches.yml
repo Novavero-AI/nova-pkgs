@@ -1,0 +1,53 @@
+name: Caches
+
+# The nova-nix that ci/nova-nix.json pins, built on each OS the jobs run it
+# on and saved from main, with the Cabal store it is built with.  A cache
+# saved by a pull request's run or a merge group's run is scoped to that
+# ref, so no other run restores it, and it counts against the repository's
+# quota, where GitHub evicts the entries accessed longest ago to make room,
+# main's among them.  This workflow saves the build and the store where
+# main lacks them, so that a run on any ref finds main's: a pull request
+# that moves the pin builds nova-nix once for itself, and the merge queue
+# does too, since neither can read the other's cache, and every run after
+# the pin merges restores it.  The nova-nix action (.github/actions/nova-nix)
+# does the work; a push to main that changes what decides a key runs it, and
+# so does a dispatch, for a cache GitHub evicted.
+on:
+  push:
+    branches: [main]
+    paths:
+      - ci/nova-nix.json
+      - .github/actions/nova-nix/action.yml
+      - .github/actions/cabal-store/action.yml
+      - .github/workflows/caches.yml
+  workflow_dispatch:
+
+# Drop the default GITHUB_TOKEN to read-only; nothing here writes via it.
+permissions:
+  contents: read
+
+# A newer run saves what an older one would, so the older one is
+# cancelled.
+concurrency:
+  group: caches-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Every job runs on main alone: a run dispatched on another branch would
+  # save caches scoped to that branch, which no other run restores.
+  nova-nix:
+    name: nova-nix (${{ matrix.os }})
+    if: github.ref == 'refs/heads/main'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Restore or build the pinned nova-nix, and save its Cabal store
+        uses: ./.github/actions/nova-nix
+        with:
+          save-store: "true"
