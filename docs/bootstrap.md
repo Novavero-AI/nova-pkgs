@@ -7,9 +7,9 @@ derivation that nova-nix builds with the seed or with programs earlier
 rungs built, so that beyond Windows and nova-nix itself, a build in the
 stdenv's closure runs no program the ladder did not build but the seed.
 This page says how the ladder is written and run, why it targets what
-it does, how CI checks it, and what is still open. [Windows](windows.md)
+it does, how CI checks it, and what is still open. [Windows][nn-windows]
 says how nova-nix itself runs on Windows, and its
-[package set](windows.md#the-windows-package-set) section describes the
+[package set][nn-package-set] section describes the
 two stdenvs the ladder ends in.
 
 ## What is trusted
@@ -50,7 +50,7 @@ input a builtin fetches or the closure builds is held to the hash its
 recipe states; one downloaded from a binary cache is held to the
 NarHash the cache's narinfo declares, and to a content address only
 when the narinfo states one
-([substitution](store-and-builds.md#substitution-and-trust)).
+([substitution][nn-substitution]).
 
 Source archives hold prebuilt files no build uses. GNU's GCC and
 binutils releases carry zlib's MASM objects, test-suite inputs and Go
@@ -83,7 +83,7 @@ from outside the store, CI checks as the builds run
 1,623-byte seed through stage0, GNU Mes, TinyCC, GCC 4.6.4, 10 and 16
 and the x86_64 cross and native toolchains to the stdenv and the bash it
 builds, with an arrow from what builds each rung to the
-rung](windows-bootstrap-ladder.svg)
+rung](bootstrap-ladder.svg)
 
 The ladder follows nixpkgs' minimal bootstrap rung for rung where it has
 one, and a rung's comment names the nixpkgs recipe it follows, where
@@ -110,7 +110,7 @@ lists of [`ci/rungs.nix`][rungs], one CI job each:
    `kernel32.dll`, compiled twice, so that the second build is the
    compiler compiling itself; CI checks the two are the same bytes.
    tinycc-native compiles GNU make 4.4.1 and busybox-w32, and the three
-   make the [seed stdenv](windows.md#the-windows-package-set).
+   make the [seed stdenv][nn-package-set].
 3. **GCC 4.6.4.** binutils 2.41 and GCC 4.6.4's C compiler
    (`gcc-core`), built by tinycc-native in the seed stdenv, with
    MinGW-w64 8.0.3's headers and its `dirent` functions; MinGW-w64
@@ -196,7 +196,7 @@ it. The seed's fetch runs, and its bytes are checked against the hash;
 stage0-pe32's archive is fetched and unpacked by `builtin:unpack`. Then
 nova-nix starts the seed in a fresh build directory, with `/nix/store/`
 in its builder and arguments respelled as the store's directory
-([path spellings](windows.md#path-spellings)), on x64 through WoW64,
+([path spellings][nn-path-spellings]), on x64 through WoW64,
 since the derivation is `i686-windows`. The seed reads the source and
 writes `$out`. nova-nix hashes what it wrote and registers it only if
 the hash is the seed's.
@@ -413,7 +413,7 @@ at its source:
 
 The rungs do depend on the store's directory. Store paths
 are hashed with `/nix/store` wherever the store is
-([store paths](store-and-builds.md#store-paths)), but GCC has its
+([store paths][nn-store-paths]), but GCC has its
 assembler's and linker's paths compiled into its driver, and the
 stdenv's wrappers name the compilers by path, each spelled with the
 store's real directory, `C:/nix/store/...`. A store at another directory
@@ -521,7 +521,7 @@ cache.novavero.ai once its checks pass, so a stage that fails a check
 publishes nothing, and the cache holds the bytes one leg's checks ran
 on. A user who names the cache as a substituter downloads the ladder
 instead of building it, as the README's
-[Windows example](../../README.md#build-gnu-hello-on-windows) does. The
+[Windows example](../README.md#build-gnu-hello-on-windows) does. The
 cache's rungs are right only for a store at `C:\nix\store`: a store at
 another directory computes the same store paths, and a cache answers
 for them, but the cache's GCC and wrappers name `C:/nix/store`
@@ -605,46 +605,51 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 
 [cli]: https://novavero.ai/docs/nova-nix/cli
 [stage0-pe32]: https://github.com/Novavero-AI/stage0-pe32
-[`pkgs`]: ../../pkgs
-[audit]: ../../.github/bootstrap/process-audit.sh
-[bash]: ../../pkgs/by-name/ba/bash/package.nix
-[builddir]: ../../src/Nix/Builder/BuildDir.hs
-[builder]: ../../src/Nix/Builder.hs
-[by-name]: ../../pkgs/by-name
-[ci]: ../../.github/workflows/ci.yml
-[compare-hashes]: ../../.github/cache/compare-rung-hashes.sh
-[fetchurl]: ../../pkgs/build-support/fetchurl/default.nix
-[fetchzip]: ../../pkgs/build-support/fetchzip/default.nix
-[fetchzip-builtin]: ../../src/Nix/Builder.hs
-[gcc10]: ../../pkgs/by-name/gc/gcc10/package.nix
-[gmp-patch]: ../../pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch
-[handoff]: ../../.github/cache/handoff-serve.sh
-[job]: ../../src/Nix/Builder/Job.hs
-[ladder]: ../../.github/workflows/ladder.yml
-[ladder-mode]: ../../.github/cache/ladder-mode.sh
-[ladder-sources]: ../../ci/ladder-sources.nix
-[mes]: ../../pkgs/by-name/me/mes/package.nix
-[no-build-path]: ../../.github/bootstrap/no-build-path.sh
-[pkgs-test]: ../../test/Test/Pkgs.hs
-[prebuilt-code]: ../../.github/bootstrap/prebuilt-code.sh
-[realise]: ../../.github/cache/realise-sources.sh
-[rung-hashes]: ../../.github/cache/rung-hashes.sh
-[rungs]: ../../ci/rungs.nix
-[rust]: ../../pkgs/build-support/rust
-[seed-ladder]: ../../.github/workflows/seed-ladder.yml
-[seed-stdenv]: ../../pkgs/stdenv/windows/seed/default.nix
-[seed-yml]: ../../.github/workflows/seed.yml
-[sources]: ../../ci/sources.nix
-[stage0]: ../../pkgs/by-name/st/stage0-pe32/package.nix
-[stage0-sources]: ../../pkgs/by-name/st/stage0-pe32/sources.nix
-[stdenv]: ../../pkgs/stdenv/windows
-[stdenv-nix]: ../../pkgs/stdenv/windows/default.nix
-[substitute]: ../../.github/cache/substitute-rungs.sh
-[test-data]: ../../tests/ladder
-[tinycc]: ../../pkgs/by-name/ti/tinycc/package.nix
-[tinycc-common]: ../../pkgs/by-name/ti/tinycc/common.nix
-[tinycc-mes]: ../../pkgs/by-name/ti/tinycc-mes/package.nix
-[tinycc-native]: ../../pkgs/by-name/ti/tinycc-native/package.nix
-[trust]: ../../src/Nix/Trust.hs
-[unpack]: ../../src/Nix/Builder/Unpack.hs
-[unused]: ../../ci/unused-prebuilt.json
+[`pkgs`]: ../pkgs
+[audit]: ../.github/bootstrap/process-audit.sh
+[bash]: ../pkgs/by-name/ba/bash/package.nix
+[builddir]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder/BuildDir.hs
+[builder]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder.hs
+[by-name]: ../pkgs/by-name
+[ci]: ../.github/workflows/ci.yml
+[compare-hashes]: ../.github/cache/compare-rung-hashes.sh
+[fetchurl]: ../pkgs/build-support/fetchurl/default.nix
+[fetchzip]: ../pkgs/build-support/fetchzip/default.nix
+[fetchzip-builtin]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder.hs
+[gcc10]: ../pkgs/by-name/gc/gcc10/package.nix
+[gmp-patch]: ../pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch
+[handoff]: ../.github/cache/handoff-serve.sh
+[job]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder/Job.hs
+[ladder]: ../.github/workflows/ladder.yml
+[ladder-mode]: ../.github/cache/ladder-mode.sh
+[ladder-sources]: ../ci/ladder-sources.nix
+[mes]: ../pkgs/by-name/me/mes/package.nix
+[nn-package-set]: https://github.com/Novavero-AI/nova-nix/blob/main/docs/architecture/windows.md#the-windows-package-set
+[nn-path-spellings]: https://github.com/Novavero-AI/nova-nix/blob/main/docs/architecture/windows.md#path-spellings
+[nn-store-paths]: https://github.com/Novavero-AI/nova-nix/blob/main/docs/architecture/store-and-builds.md#store-paths
+[nn-substitution]: https://github.com/Novavero-AI/nova-nix/blob/main/docs/architecture/store-and-builds.md#substitution-and-trust
+[nn-windows]: https://github.com/Novavero-AI/nova-nix/blob/main/docs/architecture/windows.md
+[no-build-path]: ../.github/bootstrap/no-build-path.sh
+[pkgs-test]: https://github.com/Novavero-AI/nova-nix/blob/main/test/Test/Pkgs.hs
+[prebuilt-code]: ../.github/bootstrap/prebuilt-code.sh
+[realise]: ../.github/cache/realise-sources.sh
+[rung-hashes]: ../.github/cache/rung-hashes.sh
+[rungs]: ../ci/rungs.nix
+[rust]: ../pkgs/build-support/rust
+[seed-ladder]: ../.github/workflows/seed-ladder.yml
+[seed-stdenv]: ../pkgs/stdenv/windows/seed/default.nix
+[seed-yml]: ../.github/workflows/seed.yml
+[sources]: ../ci/sources.nix
+[stage0]: ../pkgs/by-name/st/stage0-pe32/package.nix
+[stage0-sources]: ../pkgs/by-name/st/stage0-pe32/sources.nix
+[stdenv]: ../pkgs/stdenv/windows
+[stdenv-nix]: ../pkgs/stdenv/windows/default.nix
+[substitute]: ../.github/cache/substitute-rungs.sh
+[test-data]: ../tests/ladder
+[tinycc]: ../pkgs/by-name/ti/tinycc/package.nix
+[tinycc-common]: ../pkgs/by-name/ti/tinycc/common.nix
+[tinycc-mes]: ../pkgs/by-name/ti/tinycc-mes/package.nix
+[tinycc-native]: ../pkgs/by-name/ti/tinycc-native/package.nix
+[trust]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Trust.hs
+[unpack]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder/Unpack.hs
+[unused]: ../ci/unused-prebuilt.json

@@ -48,8 +48,8 @@ expect skip pull_request "$PULL" CONTRIBUTING.md
 expect skip pull_request "$PULL" changelog.d/seed-stdenv.md
 expect skip pull_request "$PULL" LICENSE NOTICE
 expect skip pull_request "$PULL" 'READ ME.md'
-expect skip pull_request "$PULL" docs/architecture/windows-bootstrap.md
-expect skip pull_request "$PULL" docs/architecture/windows-bootstrap-ladder.svg
+expect skip pull_request "$PULL" docs/bootstrap.md
+expect skip pull_request "$PULL" docs/bootstrap-ladder.svg
 
 # A pull request that changes anything else takes the rungs from the cache,
 # the recipes and the fixtures included.
@@ -69,7 +69,7 @@ expect substitute pull_request "$PULL" 'pkgs/a file.nix'
 
 # One file that is not light decides, whatever comes with it.
 expect substitute pull_request "$PULL" README.md ci/rungs.nix
-expect substitute pull_request "$PULL" docs/architecture/windows-bootstrap.md pkgs/by-name/he/hello/package.nix
+expect substitute pull_request "$PULL" docs/bootstrap.md pkgs/by-name/he/hello/package.nix
 expect substitute pull_request "$PULL" changelog.d/seed-stdenv.md ci/nova-nix.json
 
 # A name that only resembles a document.
