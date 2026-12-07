@@ -5,7 +5,7 @@
 # file of this directory named for it.  A step that fails leaves its lines
 # out.
 #
-# crt pins what the runtime installs, as test/data/gcc46.nix's crt does
+# crt pins what the runtime installs, as tests/ladder/gcc46.nix's crt does
 # for v8.0.3's: every file under its output, and the global symbols of
 # crt2.o, the start file of every program, each with the letter nm gives
 # its kind.  configure decides by linking a test whether the objects name
@@ -13,9 +13,9 @@
 # another reason changes the symbols, not the build's exit status.  The
 # addresses are left out: they are where GCC 10's code puts each
 # function, which no other build of the source shows.  nm sorts with the
-# collation of Windows' own locale (see test/data/gcc46.nix), so the
+# collation of Windows' own locale (see tests/ladder/gcc46.nix), so the
 # symbols are listed unsorted and sorted by name with busybox's sort,
-# which compares bytes.  The answer, test/data/mingw-w64-latest-crt-
+# which compares bytes.  The answer, tests/ladder/mingw-w64-latest-crt-
 # answer.txt, is derived from other builds of the same release: its files
 # are what the runtime's Makefile installs for this configuration, read
 # from the install lists of a Makefile configured with these flags, every
@@ -40,7 +40,7 @@
 # and kernel32.dll alone, the three functions in its symbol table, each
 # with the underscore i386 Windows puts before a C symbol, and how many
 # debugging sections it has, which is none.  The answer,
-# test/data/mingw-w64-latest-hello-answer.txt, is derived: the program's
+# tests/ladder/mingw-w64-latest-hello-answer.txt, is derived: the program's
 # lines are what MinGW-w64's headers and sources define it to print, and
 # the DLLs, symbols and sections follow from the configuration.
 let

@@ -24,7 +24,7 @@
 # transformed through views, std::ranges::sort and std::span; four
 # std::jthread threads that add to a sum under a std::mutex and signal a
 # std::condition_variable, which libstdc++ has for this target only with
-# a runtime whose headers name Vista or later; and test/data/gcc10.nix's
+# a runtime whose headers name Vista or later; and tests/ladder/gcc10.nix's
 # two exceptions, one unwound through four frames.
 #
 # Each script writes what its program prints and its exit status, the
@@ -35,7 +35,7 @@
 # entries its debug directory holds, which is the one the build ID ld
 # writes for --enable-linker-build-id, and how many debugging sections it
 # has, which is none.  nm sorts by the collation of Windows' own locale
-# (see test/data/gcc46.nix), so it lists them unsorted and busybox's sort,
+# (see tests/ladder/gcc46.nix), so it lists them unsorted and busybox's sort,
 # which compares bytes, sorts them.  The answer files are derived, not
 # recorded: the programs' lines are what the C and C++ standards, GCC's
 # documented predefined macros and MinGW-w64's headers define them to
@@ -45,9 +45,9 @@
 # configuration.
 #
 # stamps lists every program and DLL gcc-latest installs with the
-# TimeDateStamp of its COFF file header, as test/data/gcc10.nix's stamps
+# TimeDateStamp of its COFF file header, as tests/ladder/gcc10.nix's stamps
 # does, and CI compares the lines with
-# test/data/gcc-latest-stamps-answer.txt, which lists the programs the
+# tests/ladder/gcc-latest-stamps-answer.txt, which lists the programs the
 # build installs, each with 0.
 let
   inherit (import ../..)

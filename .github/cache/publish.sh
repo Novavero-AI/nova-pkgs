@@ -5,7 +5,7 @@
 # --all is every valid path but the derivations in a store the job filled
 # from empty: the stage's rungs, what it took from the handoff and the
 # public cache, and its checks' outputs, which go with it and are never
-# taken back, since each forbids substitutes (test/data/check.nix).  push
+# taken back, since each forbids substitutes (tests/ladder/check.nix).  push
 # skips what the cache already serves, as it does every source.  The job
 # runs this after its checks, so a stage that fails one publishes nothing.
 #

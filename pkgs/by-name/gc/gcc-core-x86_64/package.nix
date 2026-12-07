@@ -34,7 +34,7 @@
 # libgcc, which, static, links nothing (GCC_NO_EXECUTABLES in
 # libgcc/configure.ac) and needs MinGW-w64's headers alone.  With libgcc the
 # driver links a program against the runtime, which is how
-# test/data/mingw-w64-x86_64.nix checks it; nixpkgs' make builds its
+# tests/ladder/mingw-w64-x86_64.nix checks it; nixpkgs' make builds its
 # target libraries whole.
 #
 # Of nixpkgs' flags for this compiler, --disable-threads,

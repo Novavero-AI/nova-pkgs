@@ -21,7 +21,7 @@
 # which asks whether ld defines __ImageBase (ld_provides_imagebase in
 # configure.ac), as binutils' does.  If that link failed, every object
 # would be compiled to name __image_base__ in its place, and nothing would
-# fail; test/data/mingw-w64-latest.nix pins crt2.o's symbols for that
+# fail; tests/ladder/mingw-w64-latest.nix pins crt2.o's symbols for that
 # reason.  configure looks a C++ compiler up under the host's name too
 # (AC_PROG_CXX in configure.ac) and finds gcc10's g++; the runtime
 # compiles no C++.

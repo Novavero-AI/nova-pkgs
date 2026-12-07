@@ -19,7 +19,7 @@
 # text and undefined symbols of the object, the machine and optional
 # header magic of the program's PE header, which od reads from the file
 # and not binutils, and the program's exit status.  The answer,
-# test/data/gcc-core-x86_64-link-answer.txt, is derived: the lines are the
+# tests/ladder/gcc-core-x86_64-link-answer.txt, is derived: the lines are the
 # configuration's, x86_64 PE names a C symbol with no underscore
 # (USER_LABEL_PREFIX in gcc/config/i386/cygming.h), GCC calls __udivti3
 # for an unsigned 128-bit division (udiv_optab in gcc/optabs.def), it
@@ -31,13 +31,13 @@
 # (make_one_lib_file in binutils/dlltool.c), and 0x8664 and 0x20b are the
 # PE format's IMAGE_FILE_MACHINE_AMD64 and PE32+.
 # nm sorts by the collation of Windows' own locale (see
-# test/data/gcc46.nix), so it lists the symbols unsorted and busybox's
+# tests/ladder/gcc46.nix), so it lists the symbols unsorted and busybox's
 # sort, which compares bytes, sorts them.
 #
 # stamps lists every program and DLL gcc-core-x86_64 installs with the
-# TimeDateStamp of its COFF file header, as test/data/gcc-latest.nix's
+# TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
 # stamps does, and CI compares the lines with
-# test/data/gcc-core-x86_64-stamps-answer.txt, which lists the programs the
+# tests/ladder/gcc-core-x86_64-stamps-answer.txt, which lists the programs the
 # build installs, each with 0.
 let
   inherit (import ../..)

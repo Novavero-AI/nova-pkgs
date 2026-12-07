@@ -75,7 +75,7 @@ expect substitute pull_request "$PULL" cabal.project
 expect substitute pull_request "$PULL" 'src/Nix/A Module.hs'
 expect substitute pull_request "$PULL" pkgs/by-name/he/hello/package.nix
 expect substitute pull_request "$PULL" test/Main.hs
-expect substitute pull_request "$PULL" test/data/mes.nix
+expect substitute pull_request "$PULL" tests/ladder/mes.nix
 expect substitute pull_request "$PULL" .github/workflows/ci.yml
 expect substitute pull_request "$PULL" .github/workflows/ladder.yml
 expect substitute pull_request "$PULL" .github/cache/ladder-mode.sh

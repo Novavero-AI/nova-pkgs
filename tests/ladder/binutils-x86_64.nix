@@ -9,7 +9,7 @@
 # 42, ar archive the object, and ld link it with the import library as a
 # program's entry point, and the program run; then as, given --32, and
 # ld, given the i386pe emulation, link a function that returns 42 as an
-# i386 program's entry point, as test/data/binutils.nix does for i686,
+# i386 program's entry point, as tests/ladder/binutils.nix does for i686,
 # and that program run.  dlltool assembles parts of the library with the
 # as of its own directory and prefix (deduce_name in binutils/dlltool.c).
 # The x86_64 program exits through ExitProcess because under the x86_64
@@ -26,14 +26,14 @@
 # IMAGE_FILE_MACHINE_AMD64, IMAGE_FILE_MACHINE_I386 and the two magic
 # numbers).  od reads an integer in the machine's byte order, which on
 # Windows is the PE format's little-endian.  The answer,
-# test/data/binutils-x86_64-link-answer.txt, is derived: nm prints a
+# tests/ladder/binutils-x86_64-link-answer.txt, is derived: nm prints a
 # 64-bit address in 16 digits, or 16 blanks for an undefined symbol
 # (print_symbol_info_bsd in binutils/nm.c), and an x86_64 PE symbol with
 # no underscore (targ_underscore in the x86_64-*-mingw* case of
 # bfd/config.bfd); the import library defines __imp_ExitProcess as the
 # slot of the import address table the loader fills with ExitProcess's
 # address (make_one_lib_file in binutils/dlltool.c); nm sorts by the
-# collation of Windows' own locale (see test/data/gcc46.nix), so it
+# collation of Windows' own locale (see tests/ladder/gcc46.nix), so it
 # lists answer.o's symbols unsorted, in the order COFF writes them, the
 # undefined after the defined (coff_renumber_symbols in bfd/coffgen.c);
 # objdump names the formats pei-x86-64 and pei-i386 (TARGET_NAME in
@@ -42,9 +42,9 @@
 # value its one thread's entry point returns.
 #
 # stamps lists every program and DLL binutils-x86_64 installs with the
-# TimeDateStamp of its COFF file header, as test/data/gcc-latest.nix's
+# TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
 # stamps does, and CI compares the lines with
-# test/data/binutils-x86_64-stamps-answer.txt, which lists the programs
+# tests/ladder/binutils-x86_64-stamps-answer.txt, which lists the programs
 # the build installs, each with 0.
 let
   inherit (import ../..)

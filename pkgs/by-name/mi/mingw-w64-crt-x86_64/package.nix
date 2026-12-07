@@ -30,7 +30,7 @@
 # ld defines __ImageBase links by hand with -nostdlib, which needs no
 # runtime, for that reason (ld_provides_imagebase in configure.ac).  That
 # test decides the objects' symbols without failing the build, so
-# test/data/mingw-w64-x86_64.nix pins crt2.o's, which name __ImageBase where
+# tests/ladder/mingw-w64-x86_64.nix pins crt2.o's, which name __ImageBase where
 # ld defines it.
 {
   seedStdenv,

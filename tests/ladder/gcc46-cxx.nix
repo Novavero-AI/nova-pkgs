@@ -3,7 +3,7 @@
 # naming a directory, into a program that runs, and busybox's sh writes
 # lines to its output, without the carriage returns msvcrt's text-mode
 # files end a line with, which CI compares with
-# test/data/gcc46-cxx-hello-answer.txt.  A step that fails leaves its
+# tests/ladder/gcc46-cxx-hello-answer.txt.  A step that fails leaves its
 # lines out.
 #
 # The program has the compiler, libstdc++, libsupc++ and libgcc's unwinder
@@ -21,7 +21,7 @@
 # libsupc++'s __cxa_throw and __gxx_personality_sj0 and libgcc's
 # _Unwind_SjLj_RaiseException, each with the underscore i386 Windows puts
 # before a C symbol.  nm sorts by the collation of Windows' own locale
-# (see test/data/gcc46.nix), so it lists them unsorted and busybox's sort,
+# (see tests/ladder/gcc46.nix), so it lists them unsorted and busybox's sort,
 # which compares bytes, sorts them.
 #
 # The answer file is derived, not recorded: the program's lines are what
@@ -37,7 +37,7 @@
 # to (see pkgs/by-name/gc/gcc46-cxx), so a program that carries
 # it makes two builds of gcc46-cxx differ.  A file with no PE signature
 # at that offset says so in place of its stamp.  CI compares the lines
-# with test/data/gcc46-cxx-stamps-answer.txt, which lists the programs
+# with tests/ladder/gcc46-cxx-stamps-answer.txt, which lists the programs
 # the build installs, each with 0.
 let
   inherit (import ../..)

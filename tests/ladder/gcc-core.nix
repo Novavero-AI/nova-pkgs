@@ -16,7 +16,7 @@
 # The script writes the assembly, a line for the headers, what nm reads
 # back of the object and the program's exit status to its output, without
 # the carriage returns msvcrt's text-mode files end a line with, and CI
-# compares that with test/data/gcc-core-answer.txt, the same sources
+# compares that with tests/ladder/gcc-core-answer.txt, the same sources
 # compiled by GCC 4.6.4 as another compiler built it.  A step that fails
 # leaves its lines out.
 let

@@ -88,7 +88,7 @@ let
   '';
 
   # c2str is built by tinycc-bootstrappable as a program of its round is
-  # (see test/data/tinycc.nix), and runs from the build directory, which
+  # (see tests/ladder/tinycc.nix), and runs from the build directory, which
   # kaem reaches by its path.
   tccdefs = kaem.runCommand "tccdefs-${version}" tinycc.bootstrappable.env ''
     ${tinycc.bootstrappable.compiler}/bin/tcc.exe \

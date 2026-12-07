@@ -17,7 +17,7 @@
 #
 # hello-cxx has the C++ driver compile hello.cc and link it the same way.
 # The program has the compiler, libstdc++, libsupc++ and libgcc's unwinder
-# work together, as test/data/gcc46-cxx.nix's does, through C++14, GCC
+# work together, as tests/ladder/gcc46-cxx.nix's does, through C++14, GCC
 # 10's default: the compiler's version and __cplusplus; iostream output;
 # a global object constructed before main and a function-local static
 # constructed on its first call; classes with virtual functions, held by
@@ -37,16 +37,16 @@
 # which is none: nothing it links was compiled with -g but libgcc, whose
 # debugging information gcc10's install removes (see
 # pkgs/by-name/gc/gcc10).  nm sorts by the collation of Windows'
-# own locale (see test/data/gcc46.nix), so it lists them unsorted and
+# own locale (see tests/ladder/gcc46.nix), so it lists them unsorted and
 # busybox's sort, which compares bytes, sorts them.  The answer files are
 # derived, not recorded: the programs' lines are what the C and C++
 # standards and GCC's documented predefined macros define them to print,
 # and the DLLs, symbols and sections follow from the configuration.
 #
 # stamps lists every program and DLL gcc10 installs with the TimeDateStamp
-# of its COFF file header, as test/data/gcc46-cxx.nix's stamps does for
+# of its COFF file header, as tests/ladder/gcc46-cxx.nix's stamps does for
 # gcc46-cxx, and CI compares the lines with
-# test/data/gcc10-stamps-answer.txt, which lists the programs the build
+# tests/ladder/gcc10-stamps-answer.txt, which lists the programs the build
 # installs, each with 0.
 let
   inherit (import ../..)

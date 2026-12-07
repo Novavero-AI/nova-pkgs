@@ -4,7 +4,7 @@
 # line with, which CI compares with the file of this directory named for
 # it.  A step that fails leaves its lines out.
 #
-# hello-c and hello-cxx are test/data/gcc-x86_64.nix's, which says what
+# hello-c and hello-cxx are tests/ladder/gcc-x86_64.nix's, which says what
 # each program prints and why, with the drivers by their own names, gcc
 # and g++, and binutils-native-x86_64's nm and objdump.  The compiler
 # finds MinGW-w64's headers and runtime and binutils-native-x86_64's
@@ -26,9 +26,9 @@
 # win32 thread model.
 #
 # stamps lists every program and DLL gcc-native-x86_64 installs with the
-# TimeDateStamp of its COFF file header, as test/data/gcc-latest.nix's
+# TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
 # stamps does, and CI compares the lines with
-# test/data/gcc-native-x86_64-stamps-answer.txt, which lists the programs
+# tests/ladder/gcc-native-x86_64-stamps-answer.txt, which lists the programs
 # the build installs, each with 0: the drivers, cpp, gcov and its tools
 # and gcc-ar, gcc-nm and gcc-ranlib by their own names, the drivers and
 # the last three by the target's name too, and cc1, cc1plus, collect2,
@@ -44,7 +44,7 @@ let
   kaem = import ./check.nix stage0-pe32.kaem;
 
   # The machine and the optional header's magic of a PE image, in hex, as
-  # od reads them (see test/data/binutils-x86_64.nix).
+  # od reads them (see tests/ladder/binutils-x86_64.nix).
   peHeader = ''
     pe_header() {
       header=$(( $(od -A n -t u4 -j 60 -N 4 "$1") ))

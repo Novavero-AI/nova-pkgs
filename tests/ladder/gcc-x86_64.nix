@@ -7,7 +7,7 @@
 # hello-c has the C driver compile hello.c and link it, with no flag
 # naming a directory, into a program that runs, and writes the
 # configuration gcc -v prints, in brackets, and its thread model.  The
-# program is test/data/gcc-latest.nix's, for x86_64: it prints the
+# program is tests/ladder/gcc-latest.nix's, for x86_64: it prints the
 # compiler's version and default C standard, the release and msvcrt.dll
 # version of the MinGW-w64 headers the compiler reads, C23's constexpr,
 # nullptr, bool, typeof and an enumeration with a fixed underlying type,
@@ -17,7 +17,7 @@
 # computes, and a product of two unsigned _BitInt(256) values, which
 # libgcc's __mulbitint3 computes.
 #
-# hello-cxx has the C++ driver compile test/data/gcc-latest.nix's hello.cc
+# hello-cxx has the C++ driver compile tests/ladder/gcc-latest.nix's hello.cc
 # and link it the same way: the compiler, libstdc++, libsupc++ and libgcc's
 # unwinder working together through C++20, GCC 16's default, with four
 # std::jthread threads under the win32 thread model and two exceptions,
@@ -31,7 +31,7 @@
 # holds, which is none with no build ID, how many debugging sections it
 # has, which is none, and the machine and optional header magic of its PE
 # header, which od reads from the file and not binutils.  nm sorts by the
-# collation of Windows' own locale (see test/data/gcc46.nix), so it lists
+# collation of Windows' own locale (see tests/ladder/gcc46.nix), so it lists
 # them unsorted and busybox's sort, which compares bytes, sorts them.  The
 # answer files are derived, not recorded: the programs' lines are what the
 # C and C++ standards, GCC's documented predefined macros, the x86_64
@@ -42,9 +42,9 @@
 # PE format's IMAGE_FILE_MACHINE_AMD64 and PE32+.
 #
 # stamps lists every program and DLL gcc-x86_64 installs with the
-# TimeDateStamp of its COFF file header, as test/data/gcc-latest.nix's
+# TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
 # stamps does, and CI compares the lines with
-# test/data/gcc-x86_64-stamps-answer.txt, which lists the programs the
+# tests/ladder/gcc-x86_64-stamps-answer.txt, which lists the programs the
 # build installs, each with 0.
 let
   inherit (import ../..)
@@ -57,7 +57,7 @@ let
   kaem = import ./check.nix stage0-pe32.kaem;
 
   # The machine and the optional header's magic of a PE image, in hex, as
-  # od reads them (see test/data/binutils-x86_64.nix).
+  # od reads them (see tests/ladder/binutils-x86_64.nix).
   peHeader = ''
     pe_header() {
       header=$(( $(od -A n -t u4 -j 60 -N 4 "$1") ))
