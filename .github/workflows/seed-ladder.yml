@@ -141,56 +141,37 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Ladder (nova-nix and handoff server): the two programs every stage job
-  # runs, built on x64 Windows, since the ARM64 image has no GHC; ARM64
-  # Windows runs both through its x64 emulator.  nova-nix is built and
-  # staged as Stage0 (nova-nix) builds and stages it in ci.yml, and built
-  # again here because an artifact belongs to the run that uploads it.
-  # nova-cache-server serves each stage's handoff (ladder.yml).  cabal
-  # resolves it under this project's index-state, as nova-nix's own build
-  # resolves the nova-cache library its push is built with.
+  # runs, the nova-nix that ci/nova-nix.json pins and the nova-cache-server
+  # built with it, on x64 Windows, since the ARM64 image has no GHC; ARM64
+  # Windows runs both through its x64 emulator.  The pin is built once and
+  # restored after that (.github/actions/nova-nix), and uploaded here because
+  # an artifact belongs to the run that uploads it.  nova-cache-server serves
+  # each stage's handoff (ladder.yml).
   # ---------------------------------------------------------------------------
   ladder-tools:
     name: Ladder (nova-nix and handoff server)
     needs: [ladder-mode]
     if: needs.ladder-mode.outputs.mode != 'skip'
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: haskell-actions/setup@0f8e8c99d88aeb3fbfd523f1ef2c6f762d10d64d # v2.12.1
-        id: setup
-        with:
-          ghc-version: "9.14.1"
-          cabal-version: "latest"
-
-      # The Windows store, which caches.yml fills with the packages the
-      # server builds with as well as nova-nix's: warp and wai-extra, which
-      # nova-nix does not need.  The store's key names nova-nix's plan
-      # (.github/actions/cabal-store).
-      - name: Plan the build
-        run: cabal build --enable-tests --dry-run
-
-      - name: Restore the Cabal store
-        uses: ./.github/actions/cabal-store
-        with:
-          path: ${{ steps.setup.outputs.cabal-store }}
-          prefix: cabal-${{ runner.os }}
-          plan-hash: ${{ hashFiles('dist-newstyle/cache/plan.json', 'cabal.project') }}
-          ghc-version: ${{ steps.setup.outputs.ghc-version }}
-          cabal-version: ${{ steps.setup.outputs.cabal-version }}
+      - name: Restore or build the pinned nova-nix
+        uses: ./.github/actions/nova-nix
 
       # bin/ beside share/, the layout a release archive ships: the data dir
-      # Cabal compiles in is in this runner's Cabal store, which the stage
-      # jobs' runners do not have, and the rungs' sources are fetched
+      # Cabal compiles in is in the runner that built nova-nix, which the
+      # stage jobs' runners are not, and the rungs' sources are fetched
       # through <nix/fetchurl.nix>.
-      - name: Stage nova-nix
+      - name: Stage nova-nix and the handoff server
         shell: bash
         run: |
           set -euo pipefail
-          cabal install exe:nova-nix --install-method=copy --installdir=staged/nova-nix/bin --overwrite-policy=always
-          mkdir -p staged/nova-nix/share/nova-nix/nix
-          cp data/nix/fetchurl.nix staged/nova-nix/share/nova-nix/nix/
+          mkdir -p staged/nova-nix/bin staged/handoff-server/bin
+          cp "$RUNNER_TEMP/bin/nova-nix.exe" staged/nova-nix/bin/
+          cp -R "$RUNNER_TEMP/share" staged/nova-nix/share
+          cp "$RUNNER_TEMP/bin/nova-cache-server.exe" staged/handoff-server/bin/
 
       # Kept for the 30 days a run can be re-run in: a re-run of the failed
       # stage jobs alone does not run this job again.
@@ -202,9 +183,6 @@ jobs:
           if-no-files-found: error
           overwrite: true
           retention-days: 30
-
-      - name: Build nova-cache-server
-        run: cabal install nova-cache -f server --install-method=copy --installdir=staged/handoff-server/bin --overwrite-policy=always
 
       # Kept for the 30 days a run can be re-run in, as nova-nix is.
       - name: Upload nova-cache-server
