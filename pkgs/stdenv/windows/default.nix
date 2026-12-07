@@ -39,6 +39,7 @@
 # gcc-native-x86_64's gcc (windres-wrapper.sh says why), and a build runs
 # binutils' others by their paths.
 {
+  lib,
   busybox-w32,
   gnumake,
   seedStdenv,
@@ -72,7 +73,11 @@ in
 {
   inherit cc;
 
-  mkDerivation =
+  # lib.makeMkDerivation makes the package: it is named pname-version when it
+  # has no name, meta and passthru stay out of its derivation, and it has
+  # overrideAttrs.  What follows makes the derivation from the attributes
+  # that are left.
+  mkDerivation = lib.makeMkDerivation (
     attrs:
     derivation (
       attrs
@@ -120,5 +125,6 @@ in
       # What the package fetches, which ci/sources.nix collects: its src,
       # unless that is a path in the tree.
       srcs = if (attrs.src or null) ? outputHash then [ attrs.src ] else [ ];
-    };
+    }
+  );
 }

@@ -77,4 +77,54 @@ rec {
       makeOverridable f allArgs
     else
       throw "callPackage: ${toString fn} called without required argument(s): ${builtins.concatStringsSep ", " required}";
-}
+
+  # makeMkDerivation derive fnOrAttrs
+  #
+  # A stdenv's mkDerivation, for the stdenv whose derive takes a package's
+  # attributes to its derivation.  fnOrAttrs is the package's attributes, or
+  # a function of them as they end up (finalAttrs: { ... }), so an attribute
+  # can read the others and what an override changed.
+  #
+  # The package is derive's derivation, with:
+  #   name           pname-version, when the attributes give no name
+  #   meta           kept out of the attributes derive sees, since a
+  #                  derivation would put a set in the builder's
+  #                  environment, and kept on the package
+  #   passthru       likewise, and its attributes are the package's own
+  #   overrideAttrs  the package again with attributes changed: by a
+  #                  function of the old attributes, or of the final ones
+  #                  and the old ones
+  makeMkDerivation =
+    derive: fnOrAttrs:
+    let
+      extensible =
+        rattrs:
+        let
+          attrs = rattrs (attrs // { inherit finalPackage overrideAttrs; });
+          name = attrs.name or "${attrs.pname}-${attrs.version}";
+          derivationAttrs = (builtins.removeAttrs attrs [ "meta" "passthru" ]) // { inherit name; };
+          passthru = attrs.passthru or { };
+
+          finalPackage =
+            derive derivationAttrs
+            // passthru
+            // {
+              inherit overrideAttrs passthru;
+              meta = attrs.meta or { };
+            };
+
+          overrideAttrs =
+            f:
+            extensible (
+              extends (
+                final: prev:
+                let
+                  changed = f prev;
+                in
+                if builtins.isFunction changed then f final prev else changed
+              ) rattrs
+            );
+        in
+        finalPackage;
+    in
+    extensible (if builtins.isFunction fnOrAttrs then fnOrAttrs else _finalAttrs: fnOrAttrs);}
