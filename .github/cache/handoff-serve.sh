@@ -45,8 +45,7 @@ readonly KEY_NAME=ladder-handoff
 # has, so it is a fixed word and no secret.
 readonly API_KEY=ladder-handoff-write
 # The libsodium secret-key layout, a seed and its public half: nova-cache
-# derives the public half from the seed, so 64 random bytes are a key, as
-# .github/e2e-loop/loop.sh makes its own.
+# derives the public half from the seed, so 64 random bytes are a key.
 readonly KEY_BYTES=64
 # The server's first answer is waited for a second at a time: curl
 # retries a refused connection under --retry-connrefused.  It prints no
