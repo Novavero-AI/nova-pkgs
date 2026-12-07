@@ -7,7 +7,7 @@
 # gcc-x86_64 and binutils-x86_64.
 #
 # The package set's stdenv runs these tools on x86_64 Windows under their
-# own names (pkgs/windows/stdenv/default.nix), and binutils-x86_64 runs
+# own names (pkgs/stdenv/windows/default.nix), and binutils-x86_64 runs
 # on i686 and is named for its target.  This is a Canadian cross, as
 # gcc-native-x86_64 is: the stdenv's i686-pc-mingw32 is the build, and
 # x86_64-w64-mingw32 the host and the target.  With the host and the target

@@ -63,7 +63,7 @@
 # of the link into a PE image's header unless it is given
 # --no-insert-timestamp, which GCC's link spec for MinGW never passes, and
 # the seed stdenv has no compiler wrapper to add it, as the package set's
-# stdenv has (pkgs/windows/stdenv/link.specs).  LDFLAGS passes it to every
+# stdenv has (pkgs/stdenv/windows/link.specs).  LDFLAGS passes it to every
 # link gcc46 makes here: the host's programs take LDFLAGS, and so do the
 # build machine's, the build being the host.  It replaces the stdenv's
 # LDFLAGS, whose -L flags name gcc46's and binutils' lib directories, from

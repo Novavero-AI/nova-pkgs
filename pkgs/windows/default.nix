@@ -65,7 +65,7 @@ let
   self = byName // {
     inherit lib;
 
-    stdenv = callPackage ./stdenv { };
+    stdenv = callPackage ../stdenv/windows { };
     seedStdenv = callPackage ./seed-stdenv { };
     rustPlatform = callPackage ./rust { };
     fetchurl = import ./fetchurl.nix;

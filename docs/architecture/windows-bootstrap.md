@@ -133,7 +133,7 @@ lists of [`pkgs/windows/rungs.nix`][rungs], one CI job each:
    GCC's own build runs on the build machine compiled by GCC 16.
 10. **Stdenv.** The stdenv's compiler and linker wrappers over that
     toolchain, with the seed stdenv's shell, applets and make
-    ([`pkgs/windows/stdenv`][stdenv]).
+    ([`pkgs/stdenv/windows`][stdenv]).
 11. **Bash.** GNU Bash 5.3, built by the stdenv ([below](#bash)).
 
 Each stage's job also builds checks that run what it built (a
@@ -636,8 +636,8 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [sources]: ../../pkgs/windows/sources.nix
 [stage0]: ../../pkgs/by-name/st/stage0-pe32/package.nix
 [stage0-sources]: ../../pkgs/by-name/st/stage0-pe32/sources.nix
-[stdenv]: ../../pkgs/windows/stdenv
-[stdenv-nix]: ../../pkgs/windows/stdenv/default.nix
+[stdenv]: ../../pkgs/stdenv/windows
+[stdenv-nix]: ../../pkgs/stdenv/windows/default.nix
 [substitute]: ../../.github/cache/substitute-rungs.sh
 [test-data]: ../../test/data
 [tinycc]: ../../pkgs/by-name/ti/tinycc/package.nix
