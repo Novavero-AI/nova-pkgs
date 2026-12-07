@@ -121,7 +121,7 @@
 # and its DLL beside every program that uses a thread.  --disable-shared
 # makes this compiler's libgcc and libstdc++ static, as gcc-x86_64's are, so
 # a program it links imports no DLL of GCC's: the seed stdenv has no fixup
-# phase to copy one beside it (pkgs/windows/seed-stdenv/setup.sh), and
+# phase to copy one beside it (pkgs/stdenv/windows/seed/setup.sh), and
 # nixpkgs' shared ones would have to be on PATH wherever the program runs.
 # Exceptions are SEH, the x86_64 target's (DWARF2_UNWIND_INFO in
 # gcc/config/i386/cygming.h, tmake_eh_file in the x86_64-*-mingw* case of
@@ -268,7 +268,7 @@ seedStdenv.mkDerivation {
   # gcc-x86_64's does, and strip, with -p as STRIP has it, then removes
   # the debugging information from what libgcc installs.  The store paths
   # of the headers and the runtime keep the builder's spelling in a phase
-  # (pkgs/windows/seed-stdenv/setup.sh), so each is quoted: sh reads a
+  # (pkgs/stdenv/windows/seed/setup.sh), so each is quoted: sh reads a
   # backslash outside quotes as an escape.
   enableParallelBuilding = true;
   buildPhase = ''

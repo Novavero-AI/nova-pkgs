@@ -631,7 +631,7 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [rungs]: ../../pkgs/windows/rungs.nix
 [rust]: ../../pkgs/windows/rust
 [seed-ladder]: ../../.github/workflows/seed-ladder.yml
-[seed-stdenv]: ../../pkgs/windows/seed-stdenv/default.nix
+[seed-stdenv]: ../../pkgs/stdenv/windows/seed/default.nix
 [seed-yml]: ../../.github/workflows/seed.yml
 [sources]: ../../pkgs/windows/sources.nix
 [stage0]: ../../pkgs/by-name/st/stage0-pe32/package.nix

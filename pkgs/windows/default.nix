@@ -66,7 +66,7 @@ let
     inherit lib;
 
     stdenv = callPackage ../stdenv/windows { };
-    seedStdenv = callPackage ./seed-stdenv { };
+    seedStdenv = callPackage ../stdenv/windows/seed { };
     rustPlatform = callPackage ./rust { };
     fetchurl = import ./fetchurl.nix;
     fetchzip = import ./fetchzip.nix;
