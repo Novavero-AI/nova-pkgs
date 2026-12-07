@@ -154,5 +154,24 @@ report fail "$(printf '{"tier":"light"}' | outcome bash "$script")" 'a Tier job 
 report fail "$(printf '' | outcome bash "$script")" 'empty input'
 report fail "$(needs full | outcome bash "$script" full)" 'an argument'
 
+# ci.yml and the gate agree on the jobs.  CI passed needs every job of ci.yml
+# but itself and the merge queue's verdict, these cases list the same jobs,
+# and each job a light pull request may skip is one of them.  A job added to
+# ci.yml and left out of CI passed would fail nothing, so this is where it
+# is found.
+here=$(dirname "$script")
+workflow=$here/../workflows/ci.yml
+defined=$(awk '/^jobs:$/ { in_jobs = 1; next } in_jobs && /^  [a-z][a-z0-9-]*:$/ { sub(/^  /, ""); sub(/:$/, ""); print }' "$workflow" |
+  grep -vx -e ci-passed -e merge-queue-verdict | sort | tr '\n' ' ')
+needed=$(awk '/^  ci-passed:$/ { found = 1; next } found && /^    needs: \[/ { sub(/^    needs: \[/, ""); sub(/\]$/, ""); gsub(/, /, "\n"); print; exit }' "$workflow" |
+  sort | tr '\n' ' ')
+listed=$(tr ' ' '\n' <<< "$JOBS" | sort | tr '\n' ' ')
+skips=$(sed -n 's/^readonly LIGHT_SKIPS="\(.*\)"$/\1/p' "$here/gate.sh")
+unknown=$(for job in $skips; do case " $defined" in *" $job "*) ;; *) printf '%s ' "$job" ;; esac; done)
+report "$defined" "$needed" 'CI passed needs every job of ci.yml but itself and the merge queue verdict'
+report "$defined" "$listed" 'these cases list every job of ci.yml'
+report '' "$unknown" 'the jobs a light pull request may skip are jobs of ci.yml'
+report yes "$(if [ -n "$skips" ]; then echo yes; else echo no; fi)" 'gate.sh lists the jobs a light pull request may skip'
+
 echo "$checked cases, $failures failed"
 [ "$failures" -eq 0 ]
