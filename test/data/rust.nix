@@ -17,10 +17,10 @@ let
 
   # A package of pkgs/windows called with the stdenv, and with what else it
   # takes from the builds here.
-  withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs/windows + path) ({ stdenv = building; } // args);
+  withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs + path) ({ stdenv = building; } // args);
 
   mingw-w64-pthreads = withStdenv "/by-name/mi/mingw-w64-pthreads/package.nix" { };
-  rustPlatform = withStdenv "/rust" { inherit mingw-w64-pthreads; };
+  rustPlatform = withStdenv "/windows/rust" { inherit mingw-w64-pthreads; };
 in
 {
   checks = rustPlatform.buildRustPackage {

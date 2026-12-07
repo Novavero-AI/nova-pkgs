@@ -12,7 +12,7 @@
 # TARGET_EXPAND_DIVMOD_LIBFUNC in gcc/config/i386/i386.c), and the
 # results of the three builtins GCC 4.6.4 lacks that MinGW-w64's
 # runtimes after v8.0.3 call: __atomic_load_n, __builtin_mul_overflow
-# and __builtin_bswap16 (see pkgs/windows/by-name/mi/mingw-w64-headers).
+# and __builtin_bswap16 (see pkgs/by-name/mi/mingw-w64-headers).
 # _Generic, which 4.6.4's C front end lacks as well, compiles it.
 #
 # hello-cxx has the C++ driver compile hello.cc and link it the same way.
@@ -36,7 +36,7 @@
 # Windows puts before a C symbol, and how many debugging sections it has,
 # which is none: nothing it links was compiled with -g but libgcc, whose
 # debugging information gcc10's install removes (see
-# pkgs/windows/by-name/gc/gcc10).  nm sorts by the collation of Windows'
+# pkgs/by-name/gc/gcc10).  nm sorts by the collation of Windows'
 # own locale (see test/data/gcc46.nix), so it lists them unsorted and
 # busybox's sort, which compares bytes, sorts them.  The answer files are
 # derived, not recorded: the programs' lines are what the C and C++

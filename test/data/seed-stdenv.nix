@@ -11,7 +11,7 @@ let
   };
 in
 {
-  hello = pkgs.lib.callPackageWith pkgs ../../pkgs/windows/by-name/he/hello/package.nix {
+  hello = pkgs.lib.callPackageWith pkgs ../../pkgs/by-name/he/hello/package.nix {
     stdenv = building;
   };
 }

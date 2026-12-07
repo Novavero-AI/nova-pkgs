@@ -73,7 +73,7 @@ expect substitute pull_request "$PULL" data/nix/fetchurl.nix
 expect substitute pull_request "$PULL" nova-nix.cabal
 expect substitute pull_request "$PULL" cabal.project
 expect substitute pull_request "$PULL" 'src/Nix/A Module.hs'
-expect substitute pull_request "$PULL" pkgs/windows/by-name/he/hello/package.nix
+expect substitute pull_request "$PULL" pkgs/by-name/he/hello/package.nix
 expect substitute pull_request "$PULL" test/Main.hs
 expect substitute pull_request "$PULL" test/data/mes.nix
 expect substitute pull_request "$PULL" .github/workflows/ci.yml
