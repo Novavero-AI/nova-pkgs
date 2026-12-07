@@ -20,7 +20,7 @@ let
   withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs + path) ({ stdenv = building; } // args);
 
   mingw-w64-pthreads = withStdenv "/by-name/mi/mingw-w64-pthreads/package.nix" { };
-  rustPlatform = withStdenv "/windows/rust" { inherit mingw-w64-pthreads; };
+  rustPlatform = withStdenv "/build-support/rust" { inherit mingw-w64-pthreads; };
 in
 {
   checks = rustPlatform.buildRustPackage {

@@ -629,7 +629,7 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [realise]: ../../.github/cache/realise-sources.sh
 [rung-hashes]: ../../.github/cache/rung-hashes.sh
 [rungs]: ../../pkgs/windows/rungs.nix
-[rust]: ../../pkgs/windows/rust
+[rust]: ../../pkgs/build-support/rust
 [seed-ladder]: ../../.github/workflows/seed-ladder.yml
 [seed-stdenv]: ../../pkgs/stdenv/windows/seed/default.nix
 [seed-yml]: ../../.github/workflows/seed.yml
