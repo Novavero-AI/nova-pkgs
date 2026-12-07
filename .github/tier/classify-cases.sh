@@ -68,9 +68,10 @@ expect light CONTRIBUTING.md NOTICE LICENSE
 expect light changelog.d/seed-stdenv.md
 expect light changelog.d/nested/fragment.md
 expect light 'READ ME.md'
-expect light docs/architecture/windows-bootstrap.md
-expect light docs/architecture/windows-bootstrap-ladder.svg
-expect light README.md docs/architecture/windows-bootstrap.md changelog.d/x.md
+expect light docs/bootstrap.md
+expect light docs/bootstrap-ladder.svg
+expect light docs/nested/page.md
+expect light README.md docs/bootstrap.md changelog.d/x.md
 
 # Anything that builds, evaluates or configures is full, one case for each
 # part of the repository.
@@ -97,7 +98,7 @@ expect full .editorconfig
 expect full README.md ci/rungs.nix
 expect full ci/rungs.nix README.md
 expect full changelog.d/seed-stdenv.md pkgs/by-name/he/hello/package.nix
-expect full docs/architecture/windows-bootstrap.md .github/workflows/ci.yml
+expect full docs/bootstrap.md .github/workflows/ci.yml
 
 # A path that no glob matches is full, a new one included.
 expect full brand-new-file
@@ -122,11 +123,11 @@ expect full pkgs/by-name/he/hello/README.md
 # A rename arrives as both names, and the one it leaves counts: a file moved
 # out of a light path is full, and so is one moved into a light path from
 # another.
-expect full docs/architecture/notes.md pkgs/notes.md
+expect full docs/notes.md pkgs/notes.md
 expect full NOTES.md pkgs/notes.md
 expect full README.md pkgs/README.md
 expect light README.md OVERVIEW.md
-expect light docs/architecture/a.md docs/architecture/b.md
+expect light docs/a.md docs/b.md
 expect light changelog.d/a.md docs/a.md
 
 # A change with no changed file at all is full: light rests on the list, and
