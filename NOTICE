@@ -1,0 +1,102 @@
+nova-pkgs
+Copyright 2026 Novavero AI Inc. and contributors
+
+nova-pkgs is licensed under the MIT License (see LICENSE).
+
+It includes material from other projects, under their own licenses:
+
+pkgs/build-support/fetchurl/mirrors.nix
+  Sets copied from pkgs/build-support/fetchurl/mirrors.nix in nixpkgs
+  (https://github.com/NixOS/nixpkgs) at commit
+  50ab793786d9de88ee30ec4e4c24fb4236fc2674. Licensed under the MIT
+  License:
+
+  Copyright (c) 2003-2024 Eelco Dolstra and the Nixpkgs/NixOS contributors
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix
+  Adapted from pkgs/os-specific/linux/minimal-bootstrap/mes/default.nix,
+  libc.nix and nyacc.nix in nixpkgs (https://github.com/NixOS/nixpkgs) at
+  commit 1d060086d60cb76a40cf37109f979d88a5bd6396. Licensed under the MIT
+  License:
+
+  Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+pkgs/by-name/bi/binutils/fix-tinycc-attribute.patch
+  Copied from pkgs/os-specific/linux/minimal-bootstrap/binutils in nixpkgs
+  (https://github.com/NixOS/nixpkgs) at commit
+  3cd60b6a1b2be2e4ce51b1ae3e58e0946be42368. Licensed under the MIT
+  License:
+
+  Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors
+
+  Permission is hereby granted, free of charge, to any person obtaining
+  a copy of this software and associated documentation files (the
+  "Software"), to deal in the Software without restriction, including
+  without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to
+  permit persons to whom the Software is furnished to do so, subject to
+  the following conditions:
+
+  The above copyright notice and this permission notice shall be
+  included in all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+pkgs/by-name/bi/binutils/compat,
+pkgs/by-name/bu/busybox-w32/compat and
+pkgs/stdenv/windows/seed/include
+  Declarations transcribed from the headers of mingw-w64
+  (https://www.mingw-w64.org) v14.0.0, mingw-w64-headers, which their
+  authors place in the public domain.
+
+This product builds on other work:
+
+The seed chain, from pkgs/by-name/st/stage0-pe32 to pkgs/stdenv/windows/seed
+  Builds on Gavin John's Windows port of the full-source bootstrap
+  (https://github.com/Pandapip1/stage0-pe32): stage0-pe32 and its seed,
+  the M2libc x86/windows target, the kaem changes, and the GNU Mes Windows
+  port.
