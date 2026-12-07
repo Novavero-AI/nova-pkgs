@@ -2,7 +2,7 @@
 
 nova-nix builds a C and C++ toolchain for Windows, and a stdenv on it,
 on Windows itself, from the 1,623-byte seed of [stage0-pe32]. The
-recipes are [`pkgs/windows`]: each rung of the ladder is an ordinary
+recipes are in [`pkgs`]: each rung of the ladder is an ordinary
 derivation that nova-nix builds with the seed or with programs earlier
 rungs built, so that beyond Windows and nova-nix itself, a build in the
 stdenv's closure runs no program the ladder did not build but the seed.
@@ -300,8 +300,9 @@ way the builder is `builtin:fetchurl`. Each package lists its fetches in
 test suite checks that list against every fetch in the set's closure.
 
 A package outside the ladder that wants the tree an archive unpacks to,
-not the archive, fetches it with [`pkgs/build-support/fetchzip/default.nix`][fetchzip]:
-nixpkgs' `fetchzip` interface on `builtin:fetchzip`, whose
+not the archive, fetches it with
+[`pkgs/build-support/fetchzip/default.nix`][fetchzip]: nixpkgs' `fetchzip`
+interface on `builtin:fetchzip`, whose
 [`runBuiltinFetchzip`][fetchzip-builtin] downloads the archive, unpacks it
 inside nova-nix and strips the root, and fixes the tree by a recursive
 hash. A zip is read through its central directory, as nixpkgs' `unzip`
@@ -604,7 +605,7 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 
 [cli]: https://novavero.ai/docs/nova-nix/cli
 [stage0-pe32]: https://github.com/Novavero-AI/stage0-pe32
-[`pkgs/windows`]: ../../pkgs/windows
+[`pkgs`]: ../../pkgs
 [audit]: ../../.github/bootstrap/process-audit.sh
 [bash]: ../../pkgs/by-name/ba/bash/package.nix
 [builddir]: ../../src/Nix/Builder/BuildDir.hs

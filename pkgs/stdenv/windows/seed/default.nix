@@ -1,6 +1,6 @@
 # nova-nix seed stdenv: mkDerivation on tools built from the seed, which
 # the seed ladder's rungs build with.  The package set's stdenv
-# (../stdenv) is its builder and tools with the ladder's native x86_64
+# (../default.nix) is its builder and tools with the ladder's native x86_64
 # toolchain.
 #
 # The same interface as the package set's stdenv, so a package builds
@@ -95,7 +95,7 @@ in
         # Windows_NT.
         buildTriple = "i686-pc-mingw32";
         # The files setup.sh's unpack phase removes from the archive:
-        # prebuilt code no build uses (../unused-prebuilt.json).
+        # prebuilt code no build uses (ci/unused-prebuilt.json).
         unusedPrebuilt = unusedPrebuilt (attrs.src or null);
       }
       # Parallel installing follows parallel building unless the package
@@ -108,7 +108,7 @@ in
       )
     )
     // {
-      # What the package fetches, which ../sources.nix collects: its src,
+      # What the package fetches, which ci/sources.nix collects: its src,
       # unless that is a path in the tree.
       srcs = if (attrs.src or null) ? outputHash then [ attrs.src ] else [ ];
     };

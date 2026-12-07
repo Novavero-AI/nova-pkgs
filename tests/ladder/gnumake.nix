@@ -1,4 +1,4 @@
-# pkgs/windows' GNU make, as the TinyCC (Windows) CI jobs build it:
+# The package set's GNU make, as the TinyCC (Windows) CI jobs build it:
 # version, a script that runs make --version, as nixpkgs' get-version test
 # does; and pattern-rule, in which make builds greeting.txt from
 # greeting.in through a pattern rule whose recipe runs mescc-tools-extra's

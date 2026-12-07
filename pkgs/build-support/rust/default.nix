@@ -70,6 +70,6 @@ in
     buildRustPackage
     ;
 
-  # What the toolchain fetches, which ../sources.nix collects.
+  # What the toolchain fetches, which ci/sources.nix collects.
   srcs = rustc.srcs ++ cargo.srcs;
 }

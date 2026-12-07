@@ -1,6 +1,6 @@
 name: Seed ladder
 
-# The seed ladder, the rungs pkgs/windows builds from its 1,623-byte seed,
+# The seed ladder, the rungs the package set builds from its 1,623-byte seed,
 # on each Windows leg Ladder (mode) names, each leg a call of ladder.yml.
 # No job here is a required check, and the merge queue runs none: the
 # queue merges without waiting for them, and the push to main that follows

@@ -1,4 +1,4 @@
-# pkgs/windows' gcc-latest, as the GCC 16 (Windows) CI jobs build it.
+# The package set's gcc-latest, as the GCC 16 (Windows) CI jobs build it.
 # Each check has busybox's sh run a script that writes lines to its
 # output, without the carriage returns msvcrt's text-mode files end a line
 # with, which CI compares with the file of this directory named for it.  A

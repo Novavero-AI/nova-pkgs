@@ -1,4 +1,4 @@
-# The seed ladder's rungs: the attributes of ./default.nix that CI's ladder
+# The seed ladder's rungs: the attributes of ../default.nix that CI's ladder
 # jobs build, one list for each stage, in the order its job's steps build
 # them.
 #

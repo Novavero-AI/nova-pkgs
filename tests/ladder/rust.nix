@@ -1,4 +1,4 @@
-# pkgs/windows' Rust toolchain and what it builds, as the Rust (Windows) CI
+# The package set's Rust toolchain and what it builds, as the Rust (Windows) CI
 # jobs build them.  Each derivation built with the stdenv here forbids
 # substitutes, as the checks kaem builds do (see check.nix), so rustc,
 # cargo, winpthreads and the programs built with them are built on every
@@ -15,7 +15,7 @@ let
     mkDerivation = attrs: pkgs.stdenv.mkDerivation (attrs // { allowSubstitutes = false; });
   };
 
-  # A package of pkgs/windows called with the stdenv, and with what else it
+  # A package of the set called with the stdenv, and with what else it
   # takes from the builds here.
   withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs + path) ({ stdenv = building; } // args);
 

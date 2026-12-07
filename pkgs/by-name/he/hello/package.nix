@@ -1,11 +1,10 @@
 # GNU hello: a name and a source, with the stdenv's setup.sh doing unpack,
-# configure, build and install.  pkgs/windows builds it with its stdenv,
+# configure, build and install.  The package set builds it with its stdenv,
 # as tests/ladder/stdenv.nix does with substitutes forbidden, and
 # tests/ladder/seed-stdenv.nix with the seed stdenv.
 #
-# pkgs/windows/hello.nix points `nova-nix build` at this package: build takes
-# a derivation-valued expression, and this is a function (it takes
-# { stdenv, fetchurl }), so something has to call it.
+# `nova-nix build . -A hello` builds it: the root default.nix calls this
+# function (it takes { stdenv, fetchurl }) with the set's own packages.
 { stdenv, fetchurl }:
 stdenv.mkDerivation {
   name = "hello";
