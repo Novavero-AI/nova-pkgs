@@ -33,6 +33,18 @@ Evaluation needs nothing but nova-nix and runs on any system. A build runs on
 Windows, and the seed ladder takes hours from the seed unless
 `--substituter` and `--trusted-key` name the cache the README gives.
 
+The tests are Nix files that evaluate to `[ ]` where they pass: `tests/eval`
+holds those of the set and of the files beside it, and `tests/graph` those of
+the derivation graph nova-nix prints for it. `tests/run.sh` runs them with a
+nova-nix that has `derivation show --recursive`. `tests/parity.sh` holds that
+graph and the set's fetchurl to upstream Nix 2.36.0, which has to be on
+`PATH`.
+
+```console
+> bash tests/run.sh nova-nix
+> bash tests/parity.sh nova-nix
+```
+
 Each `*-cases.sh` script shows a check deciding its cases, and CI runs them
 all. Run one with `bash`, for example
 `bash .github/tier/classify-cases.sh`. `no-build-path-cases.sh` needs
