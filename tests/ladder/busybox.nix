@@ -8,7 +8,7 @@
 # the 128 its formatting tries first (see pkgs/by-name/bu/
 # busybox-w32).
 let
-  inherit (import ../..) stage0-pe32 busybox-w32;
+  inherit (import ../.. { }) stage0-pe32 busybox-w32;
   inherit (stage0-pe32) writeText;
   kaem = import ./check.nix stage0-pe32.kaem;
 

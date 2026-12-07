@@ -20,7 +20,7 @@
 # compiled by GCC 4.6.4 as another compiler built it.  A step that fails
 # leaves its lines out.
 let
-  inherit (import ../..)
+  inherit (import ../.. { })
     stage0-pe32
     busybox-w32
     binutils

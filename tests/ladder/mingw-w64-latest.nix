@@ -44,7 +44,7 @@
 # lines are what MinGW-w64's headers and sources define it to print, and
 # the DLLs, symbols and sections follow from the configuration.
 let
-  inherit (import ../..)
+  inherit (import ../.. { })
     stage0-pe32
     busybox-w32
     binutils

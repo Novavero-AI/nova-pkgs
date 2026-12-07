@@ -34,7 +34,7 @@
 # the last three by the target's name too, and cc1, cc1plus, collect2,
 # lto-wrapper and g++-mapper-server in libexec.
 let
-  inherit (import ../..)
+  inherit (import ../.. { })
     stage0-pe32
     busybox-w32
     binutils-native-x86_64

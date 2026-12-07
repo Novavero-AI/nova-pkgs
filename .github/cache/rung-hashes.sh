@@ -31,7 +31,7 @@ leg=${3:?the leg}
 record=${4:?the file to write}
 : "${CACHE_URL:?}"
 
-readonly PACKAGES='import ./default.nix'
+readonly PACKAGES='import ./default.nix { }'
 readonly RUNGS='import ./ci/rungs.nix'
 # The hash part of a store path: 32 characters of Nix's base-32 alphabet,
 # which has no e, o, t or u.
