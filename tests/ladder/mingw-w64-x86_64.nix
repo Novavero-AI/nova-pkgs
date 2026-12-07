@@ -4,17 +4,17 @@
 # line with, which CI compares with the file of this directory named for
 # it.  A step that fails leaves its lines out.
 #
-# crt pins what the runtime installs, as test/data/mingw-w64-latest.nix's
+# crt pins what the runtime installs, as tests/ladder/mingw-w64-latest.nix's
 # crt does for i686: every file under its output, and the global symbols
 # of crt2.o, each with the letter nm gives its kind, sorted by name with
-# busybox's sort.  The answer, test/data/mingw-w64-x86_64-crt-answer.txt,
+# busybox's sort.  The answer, tests/ladder/mingw-w64-x86_64-crt-answer.txt,
 # is derived from another build of the same release: its files are the
 # ones Homebrew's mingw-w64 14.0.0 installs for x86_64 from the runtime,
 # and its symbols those of the crt2.o in that package, which GCC 16.2.0
 # compiled.
 #
 # hello has gcc-core-x86_64's driver compile hello.c and link it against
-# this runtime, given its directories as test/data/mingw-w64-latest.nix's
+# this runtime, given its directories as tests/ladder/mingw-w64-latest.nix's
 # hello gives gcc10 the i686 runtime's, and run it.  The program is that
 # check's, for x86_64: it prints the release and the msvcrt.dll version the
 # headers name, and calls gettimeofday, _recalloc and _byteswap_ushort,
@@ -24,7 +24,7 @@
 # table, each with no underscore before it, how many debugging sections it
 # has, which is none, and the machine and optional header magic of its PE
 # header, which od reads from the file and not binutils.  The answer,
-# test/data/mingw-w64-x86_64-hello-answer.txt, is derived: the program's
+# tests/ladder/mingw-w64-x86_64-hello-answer.txt, is derived: the program's
 # lines are what MinGW-w64's headers and sources define it to print, the
 # DLLs, symbols and sections follow from the configuration, and 0x8664
 # and 0x20b are the PE format's IMAGE_FILE_MACHINE_AMD64 and PE32+.

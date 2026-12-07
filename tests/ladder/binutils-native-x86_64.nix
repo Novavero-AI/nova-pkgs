@@ -4,7 +4,7 @@
 # files end a line with, which CI compares with the file of this directory
 # named for it.  A step that fails leaves its lines out.
 #
-# link is test/data/binutils-x86_64.nix's, with the tools by their own
+# link is tests/ladder/binutils-x86_64.nix's, with the tools by their own
 # names: dlltool makes an import library for kernel32's ExitProcess, as
 # assembles a function that exits through it with 42, ar archives the
 # object and ld links it as a program's entry point, which runs; then as,
@@ -22,9 +22,9 @@
 # static.
 #
 # stamps lists every program and DLL binutils-native-x86_64 installs with
-# the TimeDateStamp of its COFF file header, as test/data/gcc-latest.nix's
+# the TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
 # stamps does, and CI compares the lines with
-# test/data/binutils-native-x86_64-stamps-answer.txt, which lists the
+# tests/ladder/binutils-native-x86_64-stamps-answer.txt, which lists the
 # programs the build installs, each with 0.
 let
   inherit (import ../..)
@@ -36,7 +36,7 @@ let
   kaem = import ./check.nix stage0-pe32.kaem;
 
   # The machine and the optional header's magic of a PE image, in hex, as
-  # od reads them (see test/data/binutils-x86_64.nix).
+  # od reads them (see tests/ladder/binutils-x86_64.nix).
   peHeader = ''
     pe_header() {
       header=$(( $(od -A n -t u4 -j 60 -N 4 "$1") ))

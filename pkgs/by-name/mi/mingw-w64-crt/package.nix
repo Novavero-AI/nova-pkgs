@@ -60,7 +60,7 @@
 # configure links one test program, with -nostdlib, to ask whether ld
 # defines __CTOR_LIST__ (HAVE_CTOR_LIST in configure.ac), and binutils'
 # does.  If the link failed, crt2.o would define the symbol itself, and
-# nothing would fail; test/data/gcc46.nix pins crt2.o's symbols for that
+# nothing would fail; tests/ladder/gcc46.nix pins crt2.o's symbols for that
 # reason.
 #
 # The libraries install in lib, the directory configure names for an i686

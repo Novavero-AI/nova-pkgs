@@ -140,7 +140,7 @@ Each stage's job also builds checks that run what it built (a
 `--version`, C and C++ programs linked and run, GNU Hello on each
 stdenv) and checks their output: against strings in
 [`ladder.yml`][ladder] for Mes and TinyCC, and against answer files in
-[`test/data`][test-data] from GCC 4.6.4 on.
+[`tests/ladder`][test-data] from GCC 4.6.4 on.
 
 ## The seed and hex0
 
@@ -639,7 +639,7 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [stdenv]: ../../pkgs/stdenv/windows
 [stdenv-nix]: ../../pkgs/stdenv/windows/default.nix
 [substitute]: ../../.github/cache/substitute-rungs.sh
-[test-data]: ../../test/data
+[test-data]: ../../tests/ladder
 [tinycc]: ../../pkgs/by-name/ti/tinycc/package.nix
 [tinycc-common]: ../../pkgs/by-name/ti/tinycc/common.nix
 [tinycc-mes]: ../../pkgs/by-name/ti/tinycc-mes/package.nix
