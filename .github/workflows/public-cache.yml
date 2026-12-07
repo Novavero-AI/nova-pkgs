@@ -29,9 +29,8 @@ concurrency:
   cancel-in-progress: false
 
 # The public cache's address and signing key, as ci.yml and
-# seed-ladder.yml spell them (test/Test/Pkgs.hs holds the three to one of
-# each): Publish (public cache) pushes to it and E2E (public cache)
-# substitutes from it.
+# seed-ladder.yml spell them: Publish (public cache) pushes to it and E2E
+# (public cache) substitutes from it.
 env:
   CACHE_URL: https://cache.novavero.ai
   CACHE_PUBLIC_KEY: cache.novavero.ai-1:9gQ7tLWMM+2tdC9H5sKMJltDIPfD7X2GWlZe8Aa8hHQ=
@@ -52,14 +51,14 @@ jobs:
   # are this job's, so this job runs its own Hello first and one that does
   # not print is never published.  That check is what holds a closure back:
   # a job cannot need one of another workflow, so this one does not wait
-  # for ci.yml's E2E (Windows) on the same commit.  On a push by the merge
-  # queue, the merge group's run passed it there; on a push by anyone else,
-  # ci.yml runs it beside this job.
+  # for ci.yml's E2E (stdenv hello) on the same commit.  On a push by the
+  # merge queue, the merge group's run passed it there; on a push by anyone
+  # else, ci.yml runs it beside this job.
   # ---------------------------------------------------------------------------
   publish:
     name: Publish (public cache)
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     outputs:
       held: ${{ steps.toolchain.outputs.held }}
     environment:
@@ -68,27 +67,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: haskell-actions/setup@0f8e8c99d88aeb3fbfd523f1ef2c6f762d10d64d # v2.12.1
-        id: setup
-        with:
-          ghc-version: "9.14.1"
-          cabal-version: "latest"
-
-      # The store's key names this plan (.github/actions/cabal-store).
-      - name: Plan the build
-        run: cabal build --enable-tests --dry-run
-
-      - name: Restore the Cabal store
-        uses: ./.github/actions/cabal-store
-        with:
-          path: ${{ steps.setup.outputs.cabal-store }}
-          prefix: cabal-${{ runner.os }}
-          plan-hash: ${{ hashFiles('dist-newstyle/cache/plan.json', 'cabal.project') }}
-          ghc-version: ${{ steps.setup.outputs.ghc-version }}
-          cabal-version: ${{ steps.setup.outputs.cabal-version }}
-
-      - name: Install nova-nix
-        run: cabal install exe:nova-nix --install-method=copy --installdir="$env:RUNNER_TEMP\bin" --overwrite-policy=always
+      # The nova-nix that ci/nova-nix.json pins, in $RUNNER_TEMP/bin.
+      - name: Restore or build the pinned nova-nix
+        uses: ./.github/actions/nova-nix
 
       # Every source the package set fetches, for --all below to publish: one
       # the cache holds comes from it, and one it lacks is fetched from its
@@ -161,27 +142,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: haskell-actions/setup@0f8e8c99d88aeb3fbfd523f1ef2c6f762d10d64d # v2.12.1
-        id: setup
-        with:
-          ghc-version: "9.14.1"
-          cabal-version: "latest"
-
-      # The store's key names this plan (.github/actions/cabal-store).
-      - name: Plan the build
-        run: cabal build --enable-tests --dry-run
-
-      - name: Restore the Cabal store
-        uses: ./.github/actions/cabal-store
-        with:
-          path: ${{ steps.setup.outputs.cabal-store }}
-          prefix: cabal-${{ runner.os }}
-          plan-hash: ${{ hashFiles('dist-newstyle/cache/plan.json', 'cabal.project') }}
-          ghc-version: ${{ steps.setup.outputs.ghc-version }}
-          cabal-version: ${{ steps.setup.outputs.cabal-version }}
-
-      - name: Install nova-nix
-        run: cabal install exe:nova-nix --install-method=copy --installdir="$env:RUNNER_TEMP\bin" --overwrite-policy=always
+      # The nova-nix that ci/nova-nix.json pins, in $RUNNER_TEMP/bin.
+      - name: Restore or build the pinned nova-nix
+        uses: ./.github/actions/nova-nix
 
       # A fresh store in a directory nova-nix makes for it, which no other
       # account can change: nova-nix refuses a store under a directory
