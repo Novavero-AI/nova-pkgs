@@ -1,0 +1,151 @@
+name: nova-nix (pinned)
+description: >-
+  Restore the nova-nix that ci/nova-nix.json pins, or else build it from the
+  pinned commit and save it, so that a pin is built once per runner and
+  every job after the first takes it from the cache.  It leaves nova-nix and
+  nova-cache-server in the runner's temp directory as a release archive lays
+  them out: bin/ beside share/nova-nix/nix/fetchurl.nix, the data directory
+  nova-nix finds relative to its executable.  The workspace holds this
+  repository's checkout, which has the pin; the build checks nova-nix out
+  into nova-nix-src beside it.  The Windows ARM64 image has no GHC, so a job
+  there takes the x64 build from an artifact and runs it under the x64
+  emulator instead of calling this action.
+inputs:
+  ghc-version:
+    description: >-
+      The GHC the pinned commit builds with, which its nova-nix.cabal names
+      in tested-with
+    default: "9.14.1"
+  save-store:
+    description: >-
+      Whether a build also saves its Cabal store, "true" or "false".  Only
+      caches.yml, on main, sets it: a store saved by a pull request's run is
+      scoped to that run's ref, and counts against the repository's cache
+      quota, where GitHub evicts the entries accessed longest ago, main's
+      among them.
+    default: "false"
+outputs:
+  rev:
+    description: The pinned commit
+    value: ${{ steps.pin.outputs.rev }}
+  cache-hit:
+    description: Whether the build was restored whole
+    value: ${{ steps.restore.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - name: Read the pin
+      id: pin
+      shell: bash
+      run: |
+        set -euo pipefail
+        rev=$(jq -r '.rev' ci/nova-nix.json)
+        if ! printf '%s' "$rev" | grep -Eqx '[0-9a-f]{40}'; then
+          echo "::error::ci/nova-nix.json's rev is '$rev', not a full commit hash"
+          exit 1
+        fi
+        echo "rev=$rev" >> "$GITHUB_OUTPUT"
+
+    # The key names what decides the bytes: the commit, the runner's OS and
+    # architecture, and the compiler.
+    - name: Restore nova-nix
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ runner.temp }}/bin
+          ${{ runner.temp }}/share/nova-nix
+        key: nova-nix-${{ steps.pin.outputs.rev }}-${{ runner.os }}-${{ runner.arch }}-ghc-${{ inputs.ghc-version }}
+
+    - name: Check out nova-nix at the pin
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        repository: Novavero-AI/nova-nix
+        ref: ${{ steps.pin.outputs.rev }}
+        path: nova-nix-src
+        persist-credentials: false
+
+    - name: Install GHC and cabal
+      if: steps.restore.outputs.cache-hit != 'true'
+      id: setup
+      uses: haskell-actions/setup@0f8e8c99d88aeb3fbfd523f1ef2c6f762d10d64d # v2.12.1
+      with:
+        ghc-version: ${{ inputs.ghc-version }}
+        cabal-version: latest
+
+    # The key names the GHC the input says.  A pin that moves to another
+    # compiler fails here, in place of being built and saved under the
+    # old name.
+    - name: The pin builds with this GHC
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GHC_VERSION: ${{ inputs.ghc-version }}
+      run: |
+        if ! grep -qF "GHC == $GHC_VERSION" nova-nix-src/nova-nix.cabal; then
+          echo "::error::nova-nix at the pin does not name GHC $GHC_VERSION in tested-with; set the ghc-version input to the one it names"
+          exit 1
+        fi
+
+    # The store's key names this plan (.github/actions/cabal-store).
+    - name: Plan the build
+      if: steps.restore.outputs.cache-hit != 'true'
+      id: plan
+      shell: bash
+      working-directory: nova-nix-src
+      run: |
+        set -euo pipefail
+        cabal build exe:nova-nix --dry-run
+        hash=$(cat dist-newstyle/cache/plan.json cabal.project | sha256sum | cut -d ' ' -f 1)
+        echo "hash=$hash" >> "$GITHUB_OUTPUT"
+
+    - name: Restore the Cabal store
+      if: steps.restore.outputs.cache-hit != 'true'
+      id: store
+      uses: ./.github/actions/cabal-store
+      with:
+        path: ${{ steps.setup.outputs.cabal-store }}
+        prefix: cabal-pin-${{ runner.os }}
+        plan-hash: ${{ steps.plan.outputs.hash }}
+        ghc-version: ${{ steps.setup.outputs.ghc-version }}
+        cabal-version: ${{ steps.setup.outputs.cabal-version }}
+
+    # Both are installed in nova-nix's project, so that cabal resolves the
+    # server under its index-state and constraints, as the nova-cache that
+    # nova-nix itself links is.  nova-cache-server serves each ladder
+    # stage's handoff.  fetchurl.nix is the <nix/fetchurl.nix> the chain's
+    # sources are fetched through.
+    - name: Build and stage nova-nix
+      if: steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: nova-nix-src
+      run: |
+        set -euo pipefail
+        cabal install exe:nova-nix --install-method=copy --installdir="$RUNNER_TEMP/bin" --overwrite-policy=always
+        cabal install nova-cache -f server --install-method=copy --installdir="$RUNNER_TEMP/bin" --overwrite-policy=always
+        mkdir -p "$RUNNER_TEMP/share/nova-nix/nix"
+        cp data/nix/fetchurl.nix "$RUNNER_TEMP/share/nova-nix/nix/"
+
+    - name: Save nova-nix
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ${{ runner.temp }}/bin
+          ${{ runner.temp }}/share/nova-nix
+        key: ${{ steps.restore.outputs.cache-primary-key }}
+
+    - name: Save the Cabal store
+      if: steps.restore.outputs.cache-hit != 'true' && inputs.save-store == 'true' && steps.store.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ steps.setup.outputs.cabal-store }}
+        key: ${{ steps.store.outputs.key }}
+
+    - name: Run nova-nix
+      shell: bash
+      run: |
+        set -euo pipefail
+        "$RUNNER_TEMP/bin/nova-nix" --version
+        test -f "$RUNNER_TEMP/share/nova-nix/nix/fetchurl.nix"
