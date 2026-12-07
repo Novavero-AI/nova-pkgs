@@ -1,0 +1,30 @@
+# The light paths.  A pull request whose every changed file is light, that
+# is matches a glob here and no glob that excludes it, is light: it skips
+# nova-nix (pinned), Eval tests (Linux), the Stage0 jobs, E2E (stdenv hello)
+# and the Rust jobs in ci.yml (the Tier job), and the seed ladder (Ladder
+# (mode) in seed-ladder.yml).  Every other job runs on it as on any pull
+# request.  What it skips the merge queue runs: the merge group's run of
+# ci.yml runs every job, and the push to main that follows runs the ladder.
+# A push to main by anyone else runs every job of both.
+#
+# This lists what is light, so a path that no glob matches, a new file
+# included, makes the pull request full.  A rename lists both of its names,
+# so a file moved out of a light path, or into one, makes it full too.
+# classify.sh reads the list, and classify-cases.sh pins it.
+#
+# One glob a line; a blank line and a line that opens with # are ignored.
+# A glob is made of letters, digits, _ - . and /, and of * for any
+# characters but /, and ** for any characters, / included.  A glob that
+# opens with ! excludes the paths it matches from the light ones, whatever
+# line it is on.
+
+# Documentation, which none of the jobs a light pull request skips reads:
+# the changelog fragments, the license and its notice, the Markdown at the
+# repository's root, and the architecture pages.  Markdown elsewhere is not
+# listed, since a derivation reads whatever is in a directory it takes as a
+# source.  A path one of the skipped jobs comes to read comes off the list.
+changelog.d/**
+LICENSE
+NOTICE
+*.md
+docs/**
