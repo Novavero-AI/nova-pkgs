@@ -16,6 +16,7 @@
 # Its tools are i686 programs, and so are the programs it builds but the
 # native x86_64 rungs', which its x86_64 cross compiler links.
 {
+  lib,
   busybox-w32,
   gnumake,
   tinycc-native,
@@ -64,7 +65,11 @@ in
 {
   inherit applets;
 
-  mkDerivation =
+  # lib.makeMkDerivation makes the package: it is named pname-version when it
+  # has no name, meta and passthru stay out of its derivation, and it has
+  # overrideAttrs.  What follows makes the derivation from the attributes
+  # that are left.
+  mkDerivation = lib.makeMkDerivation (
     attrs:
     derivation (
       attrs
@@ -111,5 +116,6 @@ in
       # What the package fetches, which ci/sources.nix collects: its src,
       # unless that is a path in the tree.
       srcs = if (attrs.src or null) ? outputHash then [ attrs.src ] else [ ];
-    };
+    }
+  );
 }
