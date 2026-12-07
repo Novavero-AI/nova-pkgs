@@ -29,7 +29,7 @@
 # with a relative import.  Nothing enumerates packages; adding one is adding a
 # directory.
 let
-  lib = import ./lib.nix;
+  lib = import ../../lib;
 
   callPackage = lib.callPackageWith self;
 
