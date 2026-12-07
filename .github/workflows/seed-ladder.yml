@@ -40,10 +40,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The public cache's address and signing key, as ci.yml and
-# public-cache.yml spell them (test/Test/Pkgs.hs holds the three to one of
-# each): the x64 leg on main publishes to it, every stage takes its
-# sources from it, and in substitute mode the rungs it holds.  Ladder
-# (mode) passes both to ladder.yml, which does not see this env.
+# public-cache.yml spell them: the x64 leg on main publishes to it, every
+# stage takes its sources from it, and in substitute mode the rungs it
+# holds.  Ladder (mode) passes both to ladder.yml, which does not see this
+# env.
 env:
   CACHE_URL: https://cache.novavero.ai
   CACHE_PUBLIC_KEY: cache.novavero.ai-1:9gQ7tLWMM+2tdC9H5sKMJltDIPfD7X2GWlZe8Aa8hHQ=
@@ -56,21 +56,20 @@ jobs:
   #
   #   skip         a pull request that is light: every file it changes is
   #                a light path (.github/tier/light-paths.txt), as the
-  #                documentation, the evaluator and the parser are.  No
-  #                ladder job runs.  None is a required check.  The Stage0
-  #                legs in ci.yml, which the required CI passed job needs,
-  #                build their chain from the seed on any pull request that
-  #                is not light, and the merge queue runs them for one that
-  #                is.
+  #                documentation is.  No ladder job runs.  None is a
+  #                required check.  The Stage0 legs in ci.yml, which the
+  #                required CI passed job needs, build their chain from
+  #                the seed on any pull request that is not light, and the
+  #                merge queue runs them for one that is.
   #   substitute   any other pull request, and every push to main.  The
   #                x64 leg takes each rung the public cache holds from it
   #                and builds the ones it lacks: the ones the change alters,
   #                and on main any that a push whose run was cancelled while
   #                it waited never published.
-  #   seed         the daily run seed.yml calls, a dispatched run and a
-  #                release.  Both legs build every rung from the seed,
-  #                and Ladder (NAR hashes) compares each rung's NAR hash
-  #                across them.
+  #   seed         the daily run seed.yml calls and a dispatched run.
+  #                Both legs build every rung from the seed, and Ladder
+  #                (NAR hashes) compares each rung's NAR hash across
+  #                them.
   #
   # A push to main publishes what its x64 leg holds, the rungs it built and
   # the ones it took from the cache: a rung's store path, and so what the

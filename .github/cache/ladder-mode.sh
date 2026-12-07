@@ -16,7 +16,7 @@
 #   seed         both legs build every rung from the seed and name no
 #                substituter but the handoff each stage leaves the next:
 #                any other event or ref, which is the daily run seed.yml
-#                calls, a dispatched run and a release's tag
+#                calls and a dispatched run
 #
 # A pull request with no changed file at all is substitute: skip rests on
 # the list, and an empty list is also what a diff that went wrong looks

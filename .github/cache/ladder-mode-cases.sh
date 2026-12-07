@@ -44,51 +44,33 @@ expect() {
 
 # A pull request that changes documentation alone.
 expect skip pull_request "$PULL" README.md
-expect skip pull_request "$PULL" CHANGELOG.md CONTRIBUTING.md
+expect skip pull_request "$PULL" CONTRIBUTING.md
 expect skip pull_request "$PULL" changelog.d/seed-stdenv.md
 expect skip pull_request "$PULL" LICENSE NOTICE
 expect skip pull_request "$PULL" 'READ ME.md'
-expect skip pull_request "$PULL" docs/cli.json
-expect skip pull_request "$PULL" docs/architecture/evaluator.md
-
-# A pull request that changes the evaluator or the parser, with or without
-# documentation, is as light.
-expect skip pull_request "$PULL" src/Nix/Eval.hs
-expect skip pull_request "$PULL" src/Nix/Eval.hs test/Test/Eval.hs
-expect skip pull_request "$PULL" README.md src/Nix/Eval.hs
-expect skip pull_request "$PULL" src/Nix/Parser/Lexer.hs changelog.d/lexer.md
-
-# The evaluator's files that write the store, fetch or realise are not light.
-expect skip pull_request "$PULL" src/Nix/Eval/Context.hs
-expect substitute pull_request "$PULL" src/Nix/Eval/IO.hs
-expect substitute pull_request "$PULL" src/Nix/Eval/RealiseContext.hs src/Nix/Eval.hs
+expect skip pull_request "$PULL" docs/architecture/windows-bootstrap.md
+expect skip pull_request "$PULL" docs/architecture/windows-bootstrap-ladder.svg
 
 # A pull request that changes anything else takes the rungs from the cache,
-# the builder's sources included.
-expect substitute pull_request "$PULL" src/Nix/Builder.hs
-expect substitute pull_request "$PULL" cbits/nn_arena.c
-expect substitute pull_request "$PULL" app/Main.hs
-expect substitute pull_request "$PULL" cli/Nix/Cli/Args.hs
-expect substitute pull_request "$PULL" data/nix/fetchurl.nix
-expect substitute pull_request "$PULL" nova-nix.cabal
-expect substitute pull_request "$PULL" cabal.project
-expect substitute pull_request "$PULL" 'src/Nix/A Module.hs'
+# the recipes and the fixtures included.
 expect substitute pull_request "$PULL" pkgs/by-name/he/hello/package.nix
-expect substitute pull_request "$PULL" test/Main.hs
+expect substitute pull_request "$PULL" pkgs/stdenv/windows/setup.sh
+expect substitute pull_request "$PULL" lib/default.nix
+expect substitute pull_request "$PULL" default.nix
+expect substitute pull_request "$PULL" ci/rungs.nix
+expect substitute pull_request "$PULL" ci/nova-nix.json
 expect substitute pull_request "$PULL" tests/ladder/mes.nix
 expect substitute pull_request "$PULL" .github/workflows/ci.yml
 expect substitute pull_request "$PULL" .github/workflows/ladder.yml
 expect substitute pull_request "$PULL" .github/cache/ladder-mode.sh
 expect substitute pull_request "$PULL" .github/tier/light-paths.txt
 expect substitute pull_request "$PULL" .gitattributes
-expect substitute pull_request "$PULL" scripts/assemble-changelog.sh
 expect substitute pull_request "$PULL" 'pkgs/a file.nix'
 
 # One file that is not light decides, whatever comes with it.
-expect substitute pull_request "$PULL" src/Nix/Eval.hs src/Nix/Builder.hs
-expect substitute pull_request "$PULL" README.md src/Nix/Builder.hs
 expect substitute pull_request "$PULL" README.md ci/rungs.nix
-expect substitute pull_request "$PULL" changelog.d/seed-stdenv.md nova-nix.cabal
+expect substitute pull_request "$PULL" docs/architecture/windows-bootstrap.md pkgs/by-name/he/hello/package.nix
+expect substitute pull_request "$PULL" changelog.d/seed-stdenv.md ci/nova-nix.json
 
 # A name that only resembles a document.
 expect substitute pull_request "$PULL" LICENSE.txt
@@ -96,14 +78,13 @@ expect substitute pull_request "$PULL" LICENSE.txt
 # Markdown is light at the root and in docs/ alone.
 expect skip pull_request "$PULL" docs/notes.md
 expect substitute pull_request "$PULL" pkgs/README.md
-expect substitute pull_request "$PULL" src/README.md
+expect substitute pull_request "$PULL" tests/README.md
 expect substitute pull_request "$PULL" .github/pull_request_template.md
 
 # A rename arrives as both names, and the one it leaves counts.
-expect substitute pull_request "$PULL" NOTES.md src/Notes.md
+expect substitute pull_request "$PULL" NOTES.md pkgs/Notes.md
 expect substitute pull_request "$PULL" README.md pkgs/README.md
 expect skip pull_request "$PULL" README.md OVERVIEW.md
-expect substitute pull_request "$PULL" src/Nix/Eval/Print.hs src/Nix/Print.hs
 
 # A pull request with no changed file runs the ladder.
 expect substitute pull_request "$PULL"
@@ -113,17 +94,17 @@ expect substitute pull_request "$PULL"
 expect substitute pull_request "$PULL" $'README.md\nchangelog.d/name.md'
 
 # A last path that no NUL ends is still read.
-report substitute "$(printf 'README.md\0src/Nix/Builder.hs' | bash "$script" pull_request "$PULL" 2> /dev/null)" 'a last path with no NUL'
+report substitute "$(printf 'README.md\0ci/rungs.nix' | bash "$script" pull_request "$PULL" 2> /dev/null)" 'a last path with no NUL'
 
 # A push to main takes the rungs from the cache, whatever it changes, and a
 # light change alone does not skip it.
 expect substitute push "$MAIN"
 expect substitute push "$MAIN" README.md
-expect substitute push "$MAIN" src/Nix/Eval.hs
+expect substitute push "$MAIN" ci/rungs.nix
 
-# Every other run builds the ladder from the seed: a release's tag, the
-# daily run, a dispatched run on any branch, and an event no rule names.
-expect seed push refs/tags/v0.8.0.0
+# Every other run builds the ladder from the seed: a push to a ref but main,
+# the daily run, a dispatched run on any branch, and an event no rule names.
+expect seed push refs/heads/some-branch
 expect seed schedule "$MAIN"
 expect seed workflow_dispatch "$MAIN"
 expect seed workflow_dispatch refs/heads/some-branch
