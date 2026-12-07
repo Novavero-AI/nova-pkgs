@@ -79,6 +79,17 @@ on:
         description: The key the public cache signs with
         type: string
         required: true
+      # A caller in another repository, nova-nix's nightly ladder, names the
+      # package set to build: in a called workflow, a checkout without a
+      # repository takes the caller's.
+      repository:
+        description: The package set's repository, owner/name; the caller's when empty
+        type: string
+        default: ''
+      ref:
+        description: The package set's commit, branch or tag; the caller's when empty
+        type: string
+        default: ''
     secrets:
       NOVA_CACHE_API_KEY:
         description: The public cache's write token, used with publish alone
@@ -120,6 +131,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -396,6 +410,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -1135,6 +1152,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -1473,6 +1493,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -1727,6 +1750,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -2031,6 +2057,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -2299,6 +2328,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -2627,6 +2659,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -2871,6 +2906,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -3172,6 +3210,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
@@ -3630,6 +3671,9 @@ jobs:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ inputs.repository || github.repository }}
+          ref: ${{ inputs.ref }}
 
       # Windows' audit of process creation, on before the stage builds
       # anything, for the check after its builds that no program from the
