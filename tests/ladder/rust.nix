@@ -9,7 +9,7 @@
 # crates.io, which prints a line for each of the things the toolchain has to
 # get right, and which CI compares with rust-checks-answer.txt.
 let
-  pkgs = import ../..;
+  pkgs = import ../.. { };
 
   building = pkgs.stdenv // {
     mkDerivation = attrs: pkgs.stdenv.mkDerivation (attrs // { allowSubstitutes = false; });

@@ -16,7 +16,7 @@
 # and native-mingw32, which compiles only if tinycc-native predefines
 # __MINGW32__.
 let
-  inherit (import ../..) stage0-pe32 tinycc tinycc-mes tinycc-native;
+  inherit (import ../.. { }) stage0-pe32 tinycc tinycc-mes tinycc-native;
   inherit (stage0-pe32) writeText;
   kaem = import ./check.nix stage0-pe32.kaem;
 

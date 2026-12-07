@@ -1,8 +1,11 @@
-# The Windows package set.
+# The Windows package set: a function of the set's configuration and the
+# overlays applied to it, as nixpkgs' pkgs/top-level/default.nix is, and
+# the set it makes, whose attributes are the packages.  The entry,
+# impure.nix, supplies the defaults.
 #
 # Layout follows nixpkgs, from the repository root:
 #
-#   default.nix                           the entry, which imports this file
+#   default.nix                           the entry, which imports impure.nix
 #   lib/                                  callPackage and friends
 #   pkgs/by-name/<shard>/<pname>/package.nix
 #                                         one package per directory, shard =
@@ -32,47 +35,23 @@
 # dependencies -- { stdenv, zlib }: ... -- rather than reaching across the tree
 # with a relative import.  Nothing enumerates packages; adding one is adding a
 # directory.
-
+#
+# The set is the by-name packages with the attributes below added, then each
+# overlay in turn, and an overlay's final is the set with every overlay in.
+# config is the set's configuration as pkgs.config, for a package to read.
+{ config, overlays }:
 let
   lib = import ../../lib;
 
-  callPackage = lib.callPackageWith self;
-
   unusedPrebuiltList = builtins.fromJSON (builtins.readFile ../../ci/unused-prebuilt.json);
 
-  # by-name is sharded to keep any one directory small, so the two levels are
-  # walked directly here: the shard is a storage detail and must not show up
-  # as an attribute.
-  byName =
-    let
-      root = ../by-name;
-      # readDir answers name -> type, and every entry at both levels is a
-      # directory by construction.  Reading the type it already returned is
-      # what keeps a stray file from being taken for a shard or a package:
-      # unfiltered, an editor swapfile or a .DS_Store is opened as a directory
-      # and takes the whole set down with "inappropriate type", rather than
-      # being passed over.
-      subdirectories =
-        dir:
-        let
-          entries = builtins.readDir dir;
-        in
-        builtins.filter (name: entries.${name} == "directory") (builtins.attrNames entries);
-      inShard =
-        shard:
-        map (pname: {
-          name = pname;
-          value = callPackage (root + "/${shard}/${pname}/package.nix") { };
-        }) (subdirectories (root + "/${shard}"));
-    in
-    builtins.listToAttrs (builtins.concatMap inShard (subdirectories root));
+  core = final: _prev: {
+    inherit lib config;
+    callPackage = lib.callPackageWith final;
 
-  self = byName // {
-    inherit lib;
-
-    stdenv = callPackage ../stdenv/windows { };
-    seedStdenv = callPackage ../stdenv/windows/seed { };
-    rustPlatform = callPackage ../build-support/rust { };
+    stdenv = final.callPackage ../stdenv/windows { };
+    seedStdenv = final.callPackage ../stdenv/windows/seed { };
+    rustPlatform = final.callPackage ../build-support/rust { };
     fetchurl = import ../build-support/fetchurl;
     fetchzip = import ../build-support/fetchzip;
 
@@ -89,4 +68,12 @@ let
         [ ];
   };
 in
-self
+lib.fix (
+  builtins.foldl' (base: overlay: lib.extends overlay base) (_final: { }) (
+    [
+      (import ./by-name-overlay.nix)
+      core
+    ]
+    ++ overlays
+  )
+)

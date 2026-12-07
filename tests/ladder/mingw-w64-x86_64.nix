@@ -29,7 +29,7 @@
 # DLLs, symbols and sections follow from the configuration, and 0x8664
 # and 0x20b are the PE format's IMAGE_FILE_MACHINE_AMD64 and PE32+.
 let
-  inherit (import ../..)
+  inherit (import ../.. { })
     stage0-pe32
     busybox-w32
     binutils-x86_64

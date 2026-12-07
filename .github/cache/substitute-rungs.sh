@@ -59,7 +59,7 @@ case $lacking in
     ;;
 esac
 
-readonly PACKAGES='import ./default.nix'
+readonly PACKAGES='import ./default.nix { }'
 readonly RUNGS="(import ./ci/rungs.nix).$stage"
 # The hash part of a store path: 32 characters of Nix's base-32 alphabet,
 # which has no e, o, t or u.

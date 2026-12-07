@@ -3339,7 +3339,7 @@ jobs:
         run: |
           set -euo pipefail
           bash .github/bootstrap/prebuilt-code-cases.sh
-          seed=$("$RUNNER_TEMP/bin/nova-nix.exe" eval --expr '(import ./default.nix).stage0-pe32.seed.outPath' | tr -d '"\r')
+          seed=$("$RUNNER_TEMP/bin/nova-nix.exe" eval --expr '(import ./default.nix { }).stage0-pe32.seed.outPath' | tr -d '"\r')
           "$RUNNER_TEMP/bin/nova-nix.exe" trust . -A hello --json --no-pretty > "$RUNNER_TEMP/trust.json"
           bash .github/bootstrap/prebuilt-code.sh "$RUNNER_TEMP/trust.json" ci/unused-prebuilt.json "$seed"
 

@@ -9,7 +9,7 @@
 # with stdenv-flags-answer.txt.  prng installs a program that imports
 # bcryptprimitives.dll, which Windows provides and no input does.
 let
-  pkgs = import ../..;
+  pkgs = import ../.. { };
 
   building = pkgs.stdenv // {
     mkDerivation = attrs: pkgs.stdenv.mkDerivation (attrs // { allowSubstitutes = false; });

@@ -4,7 +4,7 @@
 # first command fails and whose second would make the output; and marks, a
 # script whose chmod calls decide which of its files are executable.
 let
-  inherit (import ../..) stage0-pe32;
+  inherit (import ../.. { }) stage0-pe32;
   inherit (stage0-pe32) writeText;
   kaem = import ./check.nix stage0-pe32.kaem;
 
