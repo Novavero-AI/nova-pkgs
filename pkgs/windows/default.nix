@@ -67,7 +67,7 @@ let
 
     stdenv = callPackage ../stdenv/windows { };
     seedStdenv = callPackage ../stdenv/windows/seed { };
-    rustPlatform = callPackage ./rust { };
+    rustPlatform = callPackage ../build-support/rust { };
     fetchurl = import ./fetchurl.nix;
     fetchzip = import ./fetchzip.nix;
 
