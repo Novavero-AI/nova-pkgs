@@ -27,7 +27,7 @@ fi
 # The jobs a light pull request skips: nova-nix (pinned), which the Tier job
 # gates, and the jobs that need it.  gate-cases.sh holds the list to the jobs
 # of ci.yml.
-readonly LIGHT_SKIPS="nova-nix eval-linux stage0-windows e2e-hello rust-windows"
+readonly LIGHT_SKIPS="nova-nix eval-linux parity stage0-windows e2e-hello rust-windows"
 
 # What the verdict says when it cannot read the needs.
 unreadable() {

@@ -15,7 +15,7 @@ checked=0
 failures=0
 
 # Every job CI passed needs, as gate.sh judges them.
-readonly JOBS="ascii actionlint shell-cases changelog tier nova-nix eval-linux stage0-windows e2e-hello rust-windows"
+readonly JOBS="ascii actionlint shell-cases changelog tier nova-nix eval-linux parity stage0-windows e2e-hello rust-windows"
 
 # The needs object in which every job succeeded, Tier among them, without the
 # Tier job's output: needs TIER adds it.
@@ -70,9 +70,10 @@ expect pass none
 
 # A light pull request may skip the jobs the Tier job gates, and the ones
 # that follow from them, all or some.
-expect pass light nova-nix=skipped eval-linux=skipped stage0-windows=skipped e2e-hello=skipped rust-windows=skipped
+expect pass light nova-nix=skipped eval-linux=skipped parity=skipped stage0-windows=skipped e2e-hello=skipped rust-windows=skipped
 expect pass light nova-nix=skipped
 expect pass light eval-linux=skipped
+expect pass light parity=skipped
 expect pass light stage0-windows=skipped
 expect pass light e2e-hello=skipped
 expect pass light rust-windows=skipped
@@ -88,6 +89,7 @@ expect fail light tier=skipped ascii=skipped
 # Any other change may skip nothing, the gated jobs included.
 expect fail full nova-nix=skipped
 expect fail full eval-linux=skipped
+expect fail full parity=skipped
 expect fail full stage0-windows=skipped
 expect fail full e2e-hello=skipped
 expect fail full rust-windows=skipped
@@ -108,6 +110,7 @@ expect fail full shell-cases=cancelled
 expect fail none rust-windows=cancelled
 expect fail full changelog=timed_out
 expect fail full eval-linux=unknown
+expect fail light parity=failure
 
 # The Tier job is not judged, and its output alone matters: a Tier job that
 # failed or was skipped leaves the output empty or missing, so every job has
