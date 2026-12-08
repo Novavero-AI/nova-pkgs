@@ -9,6 +9,11 @@ extern "system" {
     fn GetCurrentProcessId() -> u32;
 }
 
+// Compiled from src/pointer_bits.c by the build script, through the cc crate.
+extern "C" {
+    fn checks_pointer_bits() -> u32;
+}
+
 thread_local! {
     static SLOT: Cell<u32> = const { Cell::new(0) };
 }
@@ -21,6 +26,9 @@ fn main() {
     // only if the crate came from the vendored directory.
     let mut digits = itoa::Buffer::new();
     println!("crates.io crate: {}", digits.format(u64::MAX));
+
+    let pointer_bits = unsafe { checks_pointer_bits() };
+    println!("cc crate: {pointer_bits}-bit pointers");
 
     let process_id = unsafe { GetCurrentProcessId() };
     println!("raw-dylib: {}", if process_id != 0 { "called" } else { "returned 0" });

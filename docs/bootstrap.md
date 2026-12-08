@@ -510,9 +510,10 @@ macros as well as to the program.
 crate it names, at the checksum the lock records, into one directory source.
 `buildRustPackage` runs `cargo build --release --frozen` against it, and
 refuses a crate from anywhere but crates.io. A crate whose build script
-compiles C, through the `cc` crate for instance, is not supported yet: `cc`
-runs the compiler `CC` names, and the stdenv's compilers are `sh` scripts
-Windows cannot start. cargo reads the `.cargo/config.toml` and `.cargo/config`
+compiles C or C++ through the `cc` crate gets the native GCC's `gcc.exe` and
+`g++.exe` and the native binutils' `ar.exe` by their paths, since the
+stdenv's compilers are `sh` scripts Windows cannot start, with `-std=gnu17`
+for C, as the stdenv's `gcc` gives it. cargo reads the `.cargo/config.toml` and `.cargo/config`
 of every directory above the one it runs in, and a Windows build has no
 filesystem of its own to keep the store's directories from holding one, so
 `buildRustPackage` refuses a build when a directory above the build's has

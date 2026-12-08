@@ -2,7 +2,7 @@
 # cargo, libgcc_eh.a, winpthreads, the vendored crates and
 # tests/ladder/rust.nix's checks add to the closure of the tools the stdenv is
 # made of.  The leaves it adds are the archives of rustc, rust-std and cargo
-# and the one crate the checks' lock names, each fetched fixed-output at the
+# and the crates the checks' lock names, each fetched fixed-output at the
 # hash its upstream publishes, and it reads no input source but the stdenv's
 # own files, the vendor script, the checks' workspace and their lock, and what
 # evaluation writes as text.  The checks are built by cargo with the ladder's
@@ -24,18 +24,39 @@ let
   rustcArchive = "rustc-1.100.1-x86_64-pc-windows-gnu.tar.gz";
   standardArchive = "rust-std-1.100.1-x86_64-pc-windows-gnu.tar.gz";
   cargoArchive = "cargo-1.100.1-x86_64-pc-windows-gnu.tar.gz";
-  crateDirectory = "itoa-1.0.19";
-  crateArchive = "crate-${crateDirectory}.tar.gz";
-
-  # The SHA-256 of the crate's archive that the lock records, which
-  # crates.io's index states as the crate's cksum.
-  crateChecksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4";
+  # Each crate the checks' lock names, in the lock's order, with the SHA-256
+  # of its archive that the lock records, which crates.io's index states as
+  # the crate's cksum.
+  crates = [
+    {
+      name = "cc";
+      version = "1.13.0";
+      checksum = "53b4e5299ae8fd0d9e848f3efafd5b4feed729b8c731df9d62375cb1efdc3f4e";
+    }
+    {
+      name = "find-msvc-tools";
+      version = "0.1.17";
+      checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277";
+    }
+    {
+      name = "itoa";
+      version = "1.0.19";
+      checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4";
+    }
+    {
+      name = "shlex";
+      version = "2.0.1";
+      checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba";
+    }
+  ];
+  crateDirectory = crate: "${crate.name}-${crate.version}";
+  crateArchive = crate: "crate-${crateDirectory crate}.tar.gz";
   distribution = "https://static.rust-lang.org/dist/2026-11-27/";
 
   # Each archive with the URL it is fetched from and the hash its derivation
   # fixes: for each toolchain archive the SRI form of the SHA-256 that
-  # upstream's manifest publishes, and for the crate the hex SHA-256 its lock
-  # entry records.
+  # upstream's manifest publishes, and for each crate the hex SHA-256 its
+  # lock entry records.
   archives = [
     [
       rustcArchive
@@ -52,12 +73,12 @@ let
       "${distribution}${cargoArchive}"
       "sha256-HHt1HtQMdENYvszAnNA3ZjzMJaNRwD7Rq0wZ3v1P7PY="
     ]
-    [
-      crateArchive
-      "https://static.crates.io/crates/itoa/1.0.19/download"
-      crateChecksum
-    ]
-  ];
+  ]
+  ++ map (crate: [
+    (crateArchive crate)
+    "https://static.crates.io/crates/${crate.name}/${crate.version}/download"
+    crate.checksum
+  ]) crates;
 
   busyboxRoot = "pkgs.busybox-w32";
   gnumakeRoot = "pkgs.gnumake";
@@ -126,7 +147,7 @@ runTests {
     expected = [ ];
   };
 
-  "the leaves it adds are the archives of rustc, rust-std and cargo and the crate the lock names, each fetched fixed-output from upstream at its published hash" = {
+  "the leaves it adds are the archives of rustc, rust-std and cargo and the crates the lock names, each fetched fixed-output from upstream at its published hash" = {
     expr = [
       (g.normalised (
         map (drv: [
@@ -226,7 +247,7 @@ runTests {
     ];
   };
 
-  "the vendor derivation of the checks' lock has the one crate's archive, directory and checksum as a list, passed as a file, and runs vendor.sh under busybox's sh" = {
+  "the vendor derivation of the checks' lock has each crate's archive, directory and checksum, in the lock's order, as a list passed as a file, and runs vendor.sh under busybox's sh" = {
     expr =
       let
         drv = named vendorName;
@@ -240,7 +261,9 @@ runTests {
       ];
     expected = [
       true
-      "${outputNamed crateArchive} ${crateDirectory} ${crateChecksum}\n"
+      (builtins.concatStringsSep "" (
+        map (crate: "${outputNamed (crateArchive crate)} ${crateDirectory crate} ${crate.checksum}\n") crates
+      ))
       "crates"
       busybox
       "vendor.sh"
@@ -257,6 +280,21 @@ runTests {
       "${outputNamed rustcName} ${outputNamed cargoName}"
       (outputNamed vendorName)
       "${gcc}/bin/gcc.exe"
+    ];
+  };
+
+  "the cc crate runs gcc-native-x86_64's gcc.exe and g++.exe, compiling C at -std=gnu17, and binutils-native-x86_64's ar.exe" = {
+    expr = map (name: g.variable name checks) [
+      "CC_x86_64_pc_windows_gnu"
+      "CXX_x86_64_pc_windows_gnu"
+      "AR_x86_64_pc_windows_gnu"
+      "CFLAGS_x86_64_pc_windows_gnu"
+    ];
+    expected = [
+      "${gcc}/bin/gcc.exe"
+      "${gcc}/bin/g++.exe"
+      "${binutils}/bin/ar.exe"
+      "-std=gnu17"
     ];
   };
 
