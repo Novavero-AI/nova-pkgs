@@ -13,8 +13,22 @@ on:
   # are ci.yml's: a draft runs no ladder until it is marked ready for review.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-  # seed.yml calls it daily and publish.yml for a release.
+  # seed.yml calls it daily, and canary.yml calls it with the nova-nix of
+  # nova-nix's main.
   workflow_call:
+    inputs:
+      nova-nix-rev:
+        description: >-
+          The nova-nix commit, a full hash, that builds and runs the ladder in
+          place of the one ci/nova-nix.json pins.  A run that names one
+          publishes nothing, since the commit is not one this repository has
+          vetted and what the run built would be signed into the public cache.
+        type: string
+        default: ""
+      arm64:
+        description: Whether a run in seed mode builds the ladder on ARM64 Windows as well as on x64
+        type: boolean
+        default: true
   # A from-seed run on demand, on any branch.
   workflow_dispatch:
 
@@ -33,10 +47,12 @@ permissions:
 # every rung from the seed on ARM64 for hours, is not cancelled either, so
 # the next dispatch on its ref waits behind it.  The event is in the group
 # so that a run seed.yml calls on main neither waits behind nor cancels a
-# push's.  pr-closed.yml spells a pull request's group out to cancel its
-# run once it closes, so a change to the group changes it too.
+# push's, and the nova-nix commit a caller names is in it, after a hyphen, so
+# that a run canary.yml calls neither waits behind nor cancels the one
+# seed.yml calls.  pr-closed.yml spells a pull request's group out to cancel
+# its run once it closes, so a change to the group changes it too.
 concurrency:
-  group: ladder-${{ github.event_name }}-${{ github.ref }}
+  group: ladder-${{ github.event_name }}-${{ github.ref }}${{ inputs.nova-nix-rev && format('-{0}', inputs.nova-nix-rev) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The public cache's address and signing key, as ci.yml and
@@ -69,7 +85,8 @@ jobs:
   #   seed         the daily run seed.yml calls and a dispatched run.
   #                Both legs build every rung from the seed, and Ladder
   #                (NAR hashes) compares each rung's NAR hash across
-  #                them.
+  #                them.  A caller may ask for the x64 leg alone, as
+  #                canary.yml does, and then nothing is compared.
   #
   # A push to main publishes what its x64 leg holds, the rungs it built and
   # the ones it took from the cache: a rung's store path, and so what the
@@ -107,15 +124,16 @@ jobs:
         run: bash .github/cache/ladder-mode-cases.sh
 
       # The legs are the Ladder job's matrix: the x64 leg, which publishes
-      # on a push to main, alone in substitute mode, and the ARM64 leg with
-      # it in seed mode.  The public cache's address and key go out with
-      # them, since ladder.yml takes them as inputs: a called workflow does
-      # not see its caller's env.
+      # on a push to main, alone in substitute mode, and in seed mode the
+      # ARM64 leg with it, unless the caller sets arm64 to false.  The public
+      # cache's address and key go out with them, since ladder.yml takes them
+      # as inputs: a called workflow does not see its caller's env.
       - name: Decide the mode
         id: decide
         env:
           X64_LEG: '{"os":"windows-latest","name":"Windows","publish":true}'
           ARM64_LEG: '{"os":"windows-11-arm","name":"Windows ARM64","publish":false}'
+          ARM64: ${{ inputs.arm64 }}
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
@@ -124,7 +142,13 @@ jobs:
             mode=$(bash .github/cache/ladder-mode.sh "$GITHUB_EVENT_NAME" "$GITHUB_REF" < /dev/null)
           fi
           case $mode in
-            seed) legs="[$X64_LEG,$ARM64_LEG]" ;;
+            seed)
+              if [ "$ARM64" = false ]; then
+                legs="[$X64_LEG]"
+              else
+                legs="[$X64_LEG,$ARM64_LEG]"
+              fi
+              ;;
             substitute) legs="[$X64_LEG]" ;;
             skip) legs='[]' ;;
             *)
@@ -141,12 +165,13 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Ladder (nova-nix and handoff server): the two programs every stage job
-  # runs, the nova-nix that ci/nova-nix.json pins and the nova-cache-server
-  # built with it, on x64 Windows, since the ARM64 image has no GHC; ARM64
-  # Windows runs both through its x64 emulator.  The pin is built once and
-  # restored after that (.github/actions/nova-nix), and uploaded here because
-  # an artifact belongs to the run that uploads it.  nova-cache-server serves
-  # each stage's handoff (ladder.yml).
+  # runs, the nova-nix that ci/nova-nix.json pins, or the commit a caller
+  # names, and the nova-cache-server built with it, on x64 Windows, since the
+  # ARM64 image has no GHC; ARM64 Windows runs both through its x64 emulator.
+  # A commit is built once and restored after that
+  # (.github/actions/nova-nix), and uploaded here because an artifact belongs
+  # to the run that uploads it.  nova-cache-server serves each stage's handoff
+  # (ladder.yml).
   # ---------------------------------------------------------------------------
   ladder-tools:
     name: Ladder (nova-nix and handoff server)
@@ -157,8 +182,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Restore or build the pinned nova-nix
+      - name: Restore or build nova-nix
         uses: ./.github/actions/nova-nix
+        with:
+          rev: ${{ inputs.nova-nix-rev }}
 
       # bin/ beside share/, the layout a release archive ships: the data dir
       # Cabal compiles in is in the runner that built nova-nix, which the
@@ -208,7 +235,8 @@ jobs:
   # paths from each leg would not hold the bytes either leg's checks ran on.
   # The token is a secret of the `cache` environment, which the caller of a
   # reusable workflow cannot name, so it is passed by name to ladder.yml,
-  # whose jobs name the environment.
+  # whose jobs name the environment.  A run that names a nova-nix commit
+  # publishes nothing, so none of its jobs names the environment.
   # ---------------------------------------------------------------------------
   ladder:
     name: Ladder (${{ matrix.name }})
@@ -222,7 +250,7 @@ jobs:
     with:
       os: ${{ matrix.os }}
       mode: ${{ needs.ladder-mode.outputs.mode }}
-      publish: ${{ matrix.publish && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+      publish: ${{ matrix.publish && github.event_name == 'push' && github.ref == 'refs/heads/main' && !inputs.nova-nix-rev }}
       cache-url: ${{ needs.ladder-mode.outputs.cache-url }}
       cache-public-key: ${{ needs.ladder-mode.outputs.cache-public-key }}
     secrets:
@@ -240,12 +268,13 @@ jobs:
   # (.github/cache/rung-hashes.sh), and this job compares the records
   # (.github/cache/compare-rung-hashes.sh).  It runs when a leg failed too,
   # comparing the stages both legs reached, and fails, naming each stage a
-  # leg did not record.
+  # leg did not record.  A run without the ARM64 leg has one leg and nothing
+  # to compare, so this job skips.
   # ---------------------------------------------------------------------------
   ladder-hashes:
     name: Ladder (NAR hashes)
     needs: [ladder-mode, ladder]
-    if: ${{ !cancelled() && needs.ladder-mode.outputs.mode == 'seed' && needs.ladder.result != 'skipped' }}
+    if: ${{ !cancelled() && needs.ladder-mode.outputs.mode == 'seed' && contains(needs.ladder-mode.outputs.legs, 'windows-11-arm') && needs.ladder.result != 'skipped' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

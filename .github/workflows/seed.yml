@@ -10,11 +10,12 @@ name: Seed
 # image, the one that runs the ladder on ARM64, and the one that compares
 # each rung's NAR hash across the legs.  It builds with the pinned nova-nix,
 # so a nova-nix that breaks a from-seed build without changing a derivation
-# surfaces when the pin moves.  GitHub sends a scheduled run's notifications
-# to whoever last changed its cron line.  Dispatched, it runs as the
-# schedule does, on the ref it is dispatched on: the way to check a change
-# to this file, which no pull request runs.  A from-seed ladder alone on
-# demand is seed-ladder.yml dispatched.
+# surfaces when the pin moves, unless canary.yml, which runs the ladder with
+# nova-nix's main, has shown it first.  GitHub sends a scheduled run's
+# notifications to whoever last changed its cron line.  Dispatched, it runs
+# as the schedule does, on the ref it is dispatched on: the way to check a
+# change to this file, which no pull request runs.  A from-seed ladder alone
+# on demand is seed-ladder.yml dispatched.
 #
 # Its own workflow rather than a schedule in ci.yml or seed-ladder.yml:
 # GitHub disables a public repository's scheduled workflows after 60 days

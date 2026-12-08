@@ -1,8 +1,9 @@
-name: nova-nix (pinned)
+name: nova-nix
 description: >-
-  Restore the nova-nix that ci/nova-nix.json pins, or else build it from the
-  pinned commit and save it, so that a pin is built once per runner and
-  every job after the first takes it from the cache.  It leaves nova-nix and
+  Restore the nova-nix at one commit, or else build it from that commit and
+  save it, so that a commit is built once per runner and every job after the
+  first takes it from the cache.  The commit is the one ci/nova-nix.json
+  pins, or the one the rev input names.  It leaves nova-nix and
   nova-cache-server in the runner's temp directory as a release archive lays
   them out: bin/ beside share/nova-nix/nix/fetchurl.nix, the data directory
   nova-nix finds relative to its executable.  The workspace holds this
@@ -11,10 +12,16 @@ description: >-
   there takes the x64 build from an artifact and runs it under the x64
   emulator instead of calling this action.
 inputs:
+  rev:
+    description: >-
+      A full commit hash of nova-nix to build in place of the pin.  The key a
+      build is saved under names the commit built, so another commit is
+      saved under a key of its own and is never restored as the pin.
+    default: ""
   ghc-version:
     description: >-
-      The GHC the pinned commit builds with, which its nova-nix.cabal names
-      in tested-with
+      The GHC the commit builds with, which its nova-nix.cabal names in
+      tested-with
     default: "9.14.1"
   save-store:
     description: >-
@@ -26,22 +33,24 @@ inputs:
     default: "false"
 outputs:
   rev:
-    description: The pinned commit
-    value: ${{ steps.pin.outputs.rev }}
+    description: The commit built, the rev input or else the pin
+    value: ${{ steps.commit.outputs.rev }}
   cache-hit:
     description: Whether the build was restored whole
     value: ${{ steps.restore.outputs.cache-hit }}
 runs:
   using: composite
   steps:
-    - name: Read the pin
-      id: pin
+    - name: Read the commit
+      id: commit
       shell: bash
+      env:
+        REV: ${{ inputs.rev }}
       run: |
         set -euo pipefail
-        rev=$(jq -r '.rev' ci/nova-nix.json)
+        rev=${REV:-$(jq -r '.rev' ci/nova-nix.json)}
         if ! printf '%s' "$rev" | grep -Eqx '[0-9a-f]{40}'; then
-          echo "::error::ci/nova-nix.json's rev is '$rev', not a full commit hash"
+          echo "::error::the commit to build is '$rev', not a full commit hash: it is the rev input, or else ci/nova-nix.json's rev"
           exit 1
         fi
         echo "rev=$rev" >> "$GITHUB_OUTPUT"
@@ -55,14 +64,14 @@ runs:
         path: |
           ${{ runner.temp }}/bin
           ${{ runner.temp }}/share/nova-nix
-        key: nova-nix-${{ steps.pin.outputs.rev }}-${{ runner.os }}-${{ runner.arch }}-ghc-${{ inputs.ghc-version }}
+        key: nova-nix-${{ steps.commit.outputs.rev }}-${{ runner.os }}-${{ runner.arch }}-ghc-${{ inputs.ghc-version }}
 
-    - name: Check out nova-nix at the pin
+    - name: Check out nova-nix at the commit
       if: steps.restore.outputs.cache-hit != 'true'
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       with:
         repository: Novavero-AI/nova-nix
-        ref: ${{ steps.pin.outputs.rev }}
+        ref: ${{ steps.commit.outputs.rev }}
         path: nova-nix-src
         persist-credentials: false
 
@@ -74,17 +83,17 @@ runs:
         ghc-version: ${{ inputs.ghc-version }}
         cabal-version: latest
 
-    # The key names the GHC the input says.  A pin that moves to another
+    # The key names the GHC the input says.  A commit that moves to another
     # compiler fails here, in place of being built and saved under the
     # old name.
-    - name: The pin builds with this GHC
+    - name: The commit builds with this GHC
       if: steps.restore.outputs.cache-hit != 'true'
       shell: bash
       env:
         GHC_VERSION: ${{ inputs.ghc-version }}
       run: |
         if ! grep -qF "GHC == $GHC_VERSION" nova-nix-src/nova-nix.cabal; then
-          echo "::error::nova-nix at the pin does not name GHC $GHC_VERSION in tested-with; set the ghc-version input to the one it names"
+          echo "::error::nova-nix at the commit does not name GHC $GHC_VERSION in tested-with; set the ghc-version input to the one it names"
           exit 1
         fi
 

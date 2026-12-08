@@ -1,0 +1,73 @@
+name: Canary
+
+# The seed ladder in seed mode, as seed.yml runs it, on x64 Windows alone and
+# with the nova-nix at the head of nova-nix's main branch in place of the one
+# ci/nova-nix.json pins.  It runs once a day, and its first job prints the
+# commit it took.  Where that commit is the pin, Seed builds it every night
+# already, so a scheduled run ends there and builds nothing.
+#
+# A red canary beside a green Seed run means that nova-nix's range from the
+# pin to main changed something the ladder needs, and the commits in that
+# range are where to look before the pin moves.
+#
+# The canary never publishes.  Its nova-nix is not one this repository has
+# vetted, and whatever it built would be signed into the public cache for
+# every user.  It names no `cache` environment, which only a run that
+# publishes does (ladder.yml), and seed-ladder.yml publishes nothing for a run
+# that names a nova-nix commit, whatever the event.
+#
+# Dispatched, it runs as the schedule does, on the ref it is dispatched on,
+# and builds the ladder even where main is the pin: the way to check a change
+# to this file, which no pull request runs.
+on:
+  schedule:
+    # Off the hour, as seed.yml's is, and at a different minute.
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+# Drop the default GITHUB_TOKEN to read-only; nothing here writes via it.
+permissions:
+  contents: read
+
+jobs:
+  # Resolved once, here, so that every job of the run builds the one commit
+  # even if main moves while the run is in flight.  The checkout is for the
+  # pin, which is compared with it.
+  nova-nix:
+    name: nova-nix (main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      rev: ${{ steps.main.outputs.rev }}
+      is-pin: ${{ steps.main.outputs.is-pin }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve the head of nova-nix's main
+        id: main
+        run: |
+          set -euo pipefail
+          rev=$(git ls-remote https://github.com/Novavero-AI/nova-nix.git refs/heads/main | cut -f 1)
+          if ! printf '%s' "$rev" | grep -Eqx '[0-9a-f]{40}'; then
+            echo "::error::git ls-remote printed '$rev' for nova-nix's main, not a full commit hash"
+            exit 1
+          fi
+          echo "::notice title=nova-nix main::$rev"
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+          if [ "$rev" = "$(jq -r '.rev' ci/nova-nix.json)" ]; then
+            echo "::notice title=nova-nix main is the pin::ci/nova-nix.json pins this commit, which Seed builds every night, so a scheduled canary builds nothing"
+            echo "is-pin=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "is-pin=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  ladder:
+    name: Seed ladder (nova-nix main)
+    needs: [nova-nix]
+    if: ${{ github.event_name == 'workflow_dispatch' || needs.nova-nix.outputs.is-pin != 'true' }}
+    uses: ./.github/workflows/seed-ladder.yml
+    with:
+      nova-nix-rev: ${{ needs.nova-nix.outputs.rev }}
+      arm64: false

@@ -13,10 +13,10 @@
 #                light, and every push to main, whatever it changes, so
 #                that a push after one whose run was cancelled while it
 #                waited publishes what that one would have
-#   seed         both legs build every rung from the seed and name no
+#   seed         every leg builds every rung from the seed and names no
 #                substituter but the handoff each stage leaves the next:
-#                any other event or ref, which is the daily run seed.yml
-#                calls and a dispatched run
+#                any other event or ref, which is the daily runs seed.yml
+#                and canary.yml call and a dispatched run
 #
 # A pull request with no changed file at all is substitute: skip rests on
 # the list, and an empty list is also what a diff that went wrong looks
