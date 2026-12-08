@@ -501,13 +501,14 @@ jobs:
   # ---------------------------------------------------------------------------
   # Rust (Windows): the package set's rustPlatform, upstream's Rust 1.100.1 for
   # x86_64-pc-windows-gnu linked by the ladder's native GCC, builds a
-  # workspace of two crates, tests/ladder/rust-checks, with the crates.io crate
-  # its program depends on, on x64 and ARM64 Windows.  The program prints a
-  # line for each thing the build and the link have to get right: a build
-  # script and a procedural macro, which run during the build, a crate
-  # fetched at the checksum its Cargo.lock records, an import library rustc
-  # makes with dlltool, a panic caught by the unwinder libgcc_eh.a supplies,
-  # a hash map seeded through bcryptprimitives.dll, and a thread.  The lines
+  # workspace of two crates, tests/ladder/rust-checks, with the crates.io crates
+  # it depends on, on x64 and ARM64 Windows.  The program prints a line for
+  # each thing the build and the link have to get right: a build script and a
+  # procedural macro, which run during the build, a crate fetched at the
+  # checksum its Cargo.lock records, C the build script compiles through the
+  # cc crate with the native GCC, an import library rustc makes with dlltool,
+  # a panic caught by the unwinder libgcc_eh.a supplies, a hash map seeded
+  # through bcryptprimitives.dll, and a thread.  The lines
   # are compared with tests/ladder/rust-checks-answer.txt, and the program is
   # held to naming neither the store directory nor its build directory.
   #

@@ -1,6 +1,7 @@
 build script: ran
 proc macro: 42
 crates.io crate: 18446744073709551615
+cc crate: 64-bit pointers
 raw-dylib: called
 unwind: caught
 hashmap: 1

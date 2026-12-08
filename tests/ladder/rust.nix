@@ -5,9 +5,10 @@
 # run.
 #
 # checks is the workspace in rust-checks, built by buildRustPackage: a
-# program with a build script, a procedural macro and a crate from
-# crates.io, which prints a line for each of the things the toolchain has to
-# get right, and which CI compares with rust-checks-answer.txt.
+# program with a build script that compiles C through the cc crate, a
+# procedural macro and a crate from crates.io, which prints a line for each of
+# the things the toolchain has to get right, and which CI compares with
+# rust-checks-answer.txt.
 let
   pkgs = import ../.. { };
 

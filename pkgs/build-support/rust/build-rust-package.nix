@@ -71,6 +71,17 @@ let
 
     CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER = "${gcc-native-x86_64}/bin/gcc.exe";
 
+    # The C and C++ compilers and the archiver the cc crate runs for a crate
+    # that compiles C or C++, as crates that wrap a C library do: the
+    # ladder's drivers by their paths, since the stdenv's gcc and g++ are
+    # scripts Windows cannot start as a process, with -std=gnu17 for C as
+    # the stdenv's gcc gives it (cc-wrapper.sh says why).  The cc crate reads
+    # each name with the target triple after it.
+    CC_x86_64_pc_windows_gnu = "${gcc-native-x86_64}/bin/gcc.exe";
+    CXX_x86_64_pc_windows_gnu = "${gcc-native-x86_64}/bin/g++.exe";
+    AR_x86_64_pc_windows_gnu = "${binutils-native-x86_64}/bin/ar.exe";
+    CFLAGS_x86_64_pc_windows_gnu = "-std=gnu17";
+
     # The flags that name store paths, which the build phase adds the one
     # flag that names the build directory to.  They are not called RUSTFLAGS
     # in any case: a name that differs from it only in case is that variable
