@@ -9,9 +9,9 @@
 # is fetched at the commit stage0-pe32 records for it (`git submodule
 # status`).  Moving the pin is the stage0-pe32 commit, those submodule commits,
 # the sha256 of each archive and of the seed, the archive names the test
-# suite's stage0-pe32 group expects, and the link hashes the Stage0 (Windows)
-# CI job compares against, which stage0-pe32's own CI prints for the new
-# commit.
+# suite's stage0-pe32 group expects, and the link hashes
+# tests/stage0-windows.sh compares against, which stage0-pe32's own CI prints
+# for the new commit.
 { fetchurl, unusedPrebuilt }:
 let
   stage0-pe32Rev = "a81c8374592e8e897c0863d31c6480ea69669009";

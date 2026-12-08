@@ -45,6 +45,13 @@ graph and the set's fetchurl to upstream Nix 2.36.0, which has to be on
 > bash tests/parity.sh nova-nix
 ```
 
+`tests/stage0-windows.sh` and `tests/hello-windows.sh` are the Windows checks
+of CI's Stage0 and E2E (stdenv hello) jobs. Each takes the nova-nix to test,
+runs in Git for Windows' bash, and states its arguments and environment in its
+header, which is the interface nova-nix's CI calls at the commit of this
+repository it locks, so a change to what a header states needs a matching
+change there.
+
 Each `*-cases.sh` script shows a check deciding its cases, and CI runs them
 all. Run one with `bash`, for example
 `bash .github/tier/classify-cases.sh`. `no-build-path-cases.sh` needs
