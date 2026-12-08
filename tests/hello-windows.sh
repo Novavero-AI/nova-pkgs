@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Check GNU Hello, built by a nova-nix on Windows through this package set's
 # real stdenv (genericBuild, setup.sh) on the native toolchain the public
-# cache holds, and run.  `build . -A hello` is the smallest thing that
-# exercises a real mkDerivation package, which driving cmd.exe directly is
-# not.
+# cache holds, and run.  GNU Hello is the smallest thing that exercises a
+# real mkDerivation package, which driving cmd.exe directly is not.  The
+# build is tests/ladder/stdenv.nix's hello, the package set's own with
+# allowSubstitutes off, so the public cache serves every input of Hello
+# (the stdenv's busybox-w32 and GNU make among them) and never Hello itself.
 #
 # The seed ladder's runs on main publish the toolchain, and building it from
 # the seed takes hours, so it is taken from the cache.  The ladder builds the
@@ -29,9 +31,8 @@
 #   RUNNER_TEMP       a directory for scratch files, as GitHub Actions sets
 #                     it; the script removes what it made there, and warns
 #                     when it cannot
-# The script drops the NIX_CONFIG it is given and sets its own: it names the
-# public cache as the substituter of the builds that take the toolchain and the
-# wrappers, and is empty for the build of Hello.
+# The script drops the NIX_CONFIG it is given and sets its own, which names the
+# public cache as the substituter of every build after the sources.
 #
 # Run it in Git for Windows' bash, on a runner whose store holds nothing an
 # earlier build left: a warm store would let nova-nix skip the work this
@@ -155,15 +156,13 @@ take_wrappers() (
   bash .github/cache/substitute-rungs.sh "$nova_nix" stdenv build
 )
 
-# NIX_CONFIG is empty for this build, so it names no substituter and nothing
-# in it comes from the public cache.  Hello's [build] line is required: a
-# Hello served from the cache, which holds it once main publishes it, would
-# arrive with no build at all.
+# Hello's derivation forbids substitutes, so nova-nix builds it here even
+# where the cache holds it, and its [build] line is required: a Hello served
+# from the cache would arrive with no build at all.
 build_hello() (
-  export NIX_CONFIG=""
   set -euo pipefail
   log="$scratch/hello-build.log"
-  if ! out=$("$nova_nix" build . -A hello 2> "$log" | tail -n 1); then
+  if ! out=$("$nova_nix" build tests/ladder/stdenv.nix -A hello 2> "$log" | tail -n 1); then
     cat "$log"
     echo "::error::nova-nix build failed"
     exit 1
