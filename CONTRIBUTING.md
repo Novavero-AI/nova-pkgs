@@ -52,7 +52,10 @@ all. Run one with `bash`, for example
 
 ## The pinned nova-nix
 
-CI builds the nova-nix commit that `ci/nova-nix.json` names. To move the pin,
+CI builds the nova-nix commit that `ci/nova-nix.json` names. A nightly canary,
+`canary.yml`, runs the seed ladder with the head of nova-nix's main branch
+instead, on x64 Windows, and never publishes; where that head is the pin, it
+builds nothing. To move the pin,
 set `rev` and the `url` that archives it, put a placeholder in `hash`, and
 evaluate
 
