@@ -201,7 +201,7 @@ fails here, before any later rung runs it. Whether the source spells those
 bytes can be checked by hand or with any other hex decoder. CI's Stage0 jobs
 also compare each of the ten stage0 programs, hex0 to kaem, with the SHA-256
 stage0-pe32's own CI prints for the same commit, where `cmd.exe` runs the
-`.cmd` ([`ci.yml`][ci]).
+`.cmd` ([`stage0-windows.sh`][stage0-check]).
 
 ## How a rung is written
 
@@ -544,7 +544,6 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [builddir]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder/BuildDir.hs
 [builder]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder.hs
 [by-name]: ../pkgs/by-name
-[ci]: ../.github/workflows/ci.yml
 [cli]: https://novavero.ai/docs/nova-nix/cli
 [compare-hashes]: ../.github/cache/compare-rung-hashes.sh
 [fetchurl]: ../pkgs/build-support/fetchurl/default.nix
@@ -580,6 +579,7 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [seed-yml]: ../.github/workflows/seed.yml
 [sources]: ../ci/sources.nix
 [stage0]: ../pkgs/by-name/st/stage0-pe32/package.nix
+[stage0-check]: ../tests/stage0-windows.sh
 [stage0-pe32]: https://github.com/Novavero-AI/stage0-pe32
 [stage0-sources]: ../pkgs/by-name/st/stage0-pe32/sources.nix
 [stdenv]: ../pkgs/stdenv/windows

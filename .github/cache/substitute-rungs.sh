@@ -34,9 +34,10 @@
 #   LACKING    what a rung the cache lacks is: build, one the change alters,
 #              built after the held ones; fail, a rung missing from a cache
 #              that holds the stage whole; defer, one the change alters,
-#              which the ladder builds: then no rung is realised and
-#              held=false goes to GITHUB_OUTPUT, and with none lacking,
-#              held=true goes there and every rung is realised as with fail
+#              which the seed ladder builds and publishes from main: then no
+#              rung is realised and held=false goes to GITHUB_OUTPUT, and
+#              with none lacking, held=true goes there and every rung is
+#              realised as with fail
 # Required environment:
 #   CACHE_URL    the cache's address, for the narinfo queries
 #   NIX_CONFIG   nix.conf settings naming the cache as a substituter and the
@@ -143,7 +144,7 @@ echo "the cache holds $held_count of the $stage stage's $count rungs"
 
 if [ "$lacking" = defer ]; then
   if [ -n "$lacked" ]; then
-    echo "::notice::the cache lacks the $stage stage's${lacked}, which this change alters; the ladder builds them, and this job leaves what needs them to it"
+    echo "::notice::the cache lacks the $stage stage's${lacked} as this package set and this nova-nix make them: nova-pkgs' seed ladder publishes them from main once it builds them, which it does with the nova-nix its pin names, so a change of nova-nix gets there when the pin moves to it; this job leaves what needs them undone"
     echo "held=false" >> "$GITHUB_OUTPUT"
     exit 0
   fi
