@@ -62,7 +62,6 @@ runTests (
     ];
     leaves = [ helloArchive ];
     copied = [
-      "applet.c"
       "config.site"
       "include"
       "setup.sh"
