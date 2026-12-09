@@ -30,12 +30,15 @@ let
   tcc = "${tinycc-native.compiler}/bin/tcc.exe";
   cc = "${tcc} -B ${tinycc-native.libs}/lib";
 
-  # busybox-w32's applets as commands, each a launcher named for the applet
-  # beside a copy of busybox.exe (see applet.c), for programs other than
-  # busybox to find on PATH: GNU make runs a recipe line with no shell
-  # syntax itself, through a PATH search for its first word.  Every applet
-  # but make, which is gnumake's; busybox --list names busybox too, whose
-  # file is busybox.exe itself.
+  # busybox-w32's applets as commands, for programs other than busybox to
+  # find on PATH: GNU make runs a recipe line with no shell syntax itself,
+  # through a PATH search for its first word.  Each is a symbolic link named
+  # for the applet to the copy of busybox.exe beside it, and busybox runs the
+  # applet its command's name says.  Links rather than copies, which a store
+  # path's NAR holds whole, or launchers TinyCC builds to start busybox.exe,
+  # which Windows Defender quarantines as malware.  Every applet but make,
+  # which is gnumake's; busybox --list names busybox too, whose file is
+  # busybox.exe itself.
   applets = derivation {
     name = "${busybox-w32.name}-applets";
     inherit system;
@@ -46,20 +49,16 @@ let
         set -e
         mkdir -p "$out/bin"
         cp "$busybox" "$out/bin/busybox.exe"
-        $cc -Wall -o applet.exe "$launcher"
         names=$("$busybox" --list)
         for applet in $names; do
           case $applet in
             busybox | make) ;;
-            *) cp applet.exe "$out/bin/$applet.exe" ;;
+            *) ln -s busybox.exe "$out/bin/$applet.exe" ;;
           esac
         done
       '')
     ];
     busybox = "${busybox-w32}/bin/busybox.exe";
-    inherit cc;
-    launcher = ./applet.c;
-    inherit (tinycc-native.env) C_INCLUDE_PATH;
   };
 in
 {
