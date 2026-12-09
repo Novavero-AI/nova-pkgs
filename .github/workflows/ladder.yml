@@ -3152,7 +3152,9 @@ jobs:
   # builds run through the wrappers stdenv.cc writes, and GNU Hello built
   # with it, which runs here and names neither the store directory nor its
   # build directory, and the set's other five packages built with it,
-  # which work.
+  # which work.  Hello and the packages after it build in a time zone west
+  # of UTC, where GNU make has to read the store's times without taking
+  # them for out of its range.
   # tests/ladder/stdenv.nix's flags has the stdenv's commands compile
   # and link programs, and finds C compiled at -std=gnu17 and C++ at the
   # compiler's default, no time stamp in a program any of them links, and
@@ -3263,10 +3265,29 @@ jobs:
         shell: bash
         run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv build
 
+      # The stdenv's builds run in a time zone west of UTC from here on.
+      # There msvcrt gives -1 as the time of each file in the store, which
+      # the stdenv's GNU make has to take as the oldest time, not the
+      # newest; on the runner's own UTC the store's times read as they are,
+      # and a make that misread -1 would pass here unseen.
+      # .github/bootstrap/epoch-time.ps1, run in a process started after the
+      # zone is set, shows msvcrt giving -1, so the check on Hello's build
+      # below is one that can fail.
+      - name: Run the stdenv's builds west of UTC
+        shell: pwsh
+        run: |
+          tzutil /s "Eastern Standard Time"
+          if ($LASTEXITCODE -ne 0) { throw "tzutil could not set the time zone" }
+          pwsh -NoProfile -File .github/bootstrap/epoch-time.ps1
+          if ($LASTEXITCODE -ne 0) { throw "msvcrt does not give -1 for the store's time in this zone" }
+
       # The stdenv's wrappers, and GNU Hello built with it: the package set's
       # hello package, configured, compiled and installed by busybox's sh,
       # its applets, GNU make and the native x86_64 toolchain through the
-      # wrappers, each timed.
+      # wrappers, each timed.  Hello's makefiles name the compiler's headers
+      # as what its objects are built from, so a make that took a header in
+      # the store for newer than the objects would say so, as "Timestamp out
+      # of range", and compile them again; its build log is checked for that.
       - name: Build GNU Hello with the stdenv
         shell: bash
         run: |
@@ -3275,8 +3296,13 @@ jobs:
           "$RUNNER_TEMP/bin/nova-nix.exe" build . -A stdenv.cc
           echo "== stdenv.cc built in $((SECONDS - start)) s"
           start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A hello
+          log="$RUNNER_TEMP/hello-build.log"
+          "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A hello 2>&1 | tee "$log"
           echo "== hello built in $((SECONDS - start)) s"
+          if grep -F 'Timestamp out of range' "$log"; then
+            echo "::error::GNU make took the time of a file in the store, above, for one out of its range" >&2
+            exit 1
+          fi
 
       # hello prints its greeting, or the one --greeting gives it, and its
       # version, each line ending in a carriage return, as msvcrt's
