@@ -17,6 +17,16 @@
 # an argument that is empty or a single space).  Its first patch
 # concerns the Unix shell and its third Mes's C library; neither applies.
 #
+# make holds a file's time as an unsigned number, so a time before 1970,
+# negative as the C runtime gives it, wraps around to the newest time make
+# can hold.  The store dates every file one second after 1970 began, UTC,
+# and in a time zone west of UTC, such as US Eastern, msvcrt gives that
+# time as -1, as does the UCRT.  Each header in the store would be newer
+# than anything compiled from it: make would print "Timestamp out of
+# range" for each and compile a package's objects again on every make it
+# ran.  src/file.c is edited to take a negative time as the oldest time
+# make holds, which a time before 1970 is.
+#
 # The link takes user32 for wsprintfA and an import library for advapi32,
 # whose InitializeSecurityDescriptor make calls before every child process
 # and which TinyCC ships no .def for.  tcc writes make.def beside make.exe,
@@ -124,6 +134,7 @@ kaem.runCommand "${pname}-${version}" tinycc-native.env ''
   replace --file src/read.c --output src/read.c --match-on "\"/usr/include\"," --replace-with "/**/"
   replace --file src/remake.c --output src/remake.c --match-on "\"/lib\"," --replace-with "/**/"
   replace --file src/remake.c --output src/remake.c --match-on "\"/usr/lib\"," --replace-with "/**/"
+  replace --file src/file.c --output src/file.c --match-on "int offset = ORDINARY_MTIME_MIN + (FILE_TIMESTAMP_HI_RES ? ns : 0);" --replace-with "int offset = ORDINARY_MTIME_MIN + (FILE_TIMESTAMP_HI_RES ? ns : 0); if (stamp < 0) return ORDINARY_MTIME_MIN;"
 
   ${builtins.concatStringsSep "\n" (
     map (source: "${cc} ${cflags} -c -o ${objectOf source} ${source}") sources
