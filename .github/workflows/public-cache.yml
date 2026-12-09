@@ -6,13 +6,28 @@ name: Public cache
 # and every source the package set fetches.  No job here is a required
 # check, and pull requests and the merge queue run none.
 #
+# It runs again once the seed ladder's run on a push to main succeeds.  A
+# push that alters the toolchain finds the toolchain missing from the
+# cache, since the ladder takes hours to build and publish it, so its own
+# run here leaves Hello undone; the run after the ladder's finds the
+# toolchain published and builds, checks and publishes Hello on it.  A
+# workflow_run event checks out the tip of main, as a push's run checks
+# out its own push, so either run publishes the newest tree.
+#
 # The write token is a secret of the `cache` environment, whose deployment
 # branch rule admits main alone, and GitHub refuses a job that references
 # the environment from any other ref.  That rule is the gate: a repository
-# setting only an admin changes, where the trigger below lives in a file
+# setting only an admin changes, where the triggers below live in a file
 # any push can edit.
 on:
   push:
+    branches: [main]
+  # The ladder also runs on pull requests, a fork's included, whose head
+  # branch may be named main too: the publish job runs only after a
+  # successful run on a push, which can only be a push to this repository.
+  workflow_run:
+    workflows: [Seed ladder]
+    types: [completed]
     branches: [main]
 
 # Drop the default GITHUB_TOKEN to read-only; nothing here writes via it.
@@ -20,10 +35,10 @@ permissions:
   contents: read
 
 # A run is not cancelled once it starts: a cancelled publish leaves the
-# cache one run behind until the next push's run completes.  One still
-# waiting when a newer push arrives is cancelled, as GitHub cancels a
-# group's pending run, and the newer run publishes the closure of a tree
-# that holds its changes.
+# cache one run behind until the next run completes.  One still waiting
+# when a newer run arrives, from a push or from the seed ladder's run, is
+# cancelled, as GitHub cancels a group's pending run, and the newer run
+# publishes the tip of main, a tree that holds every change before it.
 concurrency:
   group: public-cache-${{ github.ref }}
   cancel-in-progress: false
@@ -44,19 +59,22 @@ jobs:
   # The closure is built again here, with the public cache as a substituter:
   # after the first publish, everything a push left alone substitutes and
   # only the delta builds, and --all then finds the rest already cached.  A
-  # push that alters the toolchain leaves Hello to the seed ladder's run on
-  # it, whose Stdenv job builds that toolchain and Hello on it and
-  # publishes both: until it does, the cache lacks the toolchain, which
-  # takes hours to build here.  The bytes pushed
-  # are this job's, so this job runs its own Hello first and one that does
-  # not print is never published.  That check is what holds a closure back:
-  # a job cannot need one of another workflow, so this one does not wait
-  # for ci.yml's E2E (stdenv hello) on the same commit.  On a push by the
-  # merge queue, the merge group's run passed it there; on a push by anyone
-  # else, ci.yml runs it beside this job.
+  # push that alters the toolchain leaves Hello to the run after the seed
+  # ladder's: until the ladder publishes the toolchain, the cache lacks it,
+  # and it takes hours to build here.  The Hello the ladder's Stdenv job
+  # builds forbids substitutes, so it is another derivation than this one.
+  # The bytes pushed are this job's, so this job runs its own Hello first
+  # and one that does not print is never published.  That check is what
+  # holds a closure back: a job cannot need one of another workflow, so
+  # this one does not wait for ci.yml's E2E (stdenv hello) on the same
+  # commit.  On a push by the merge queue, the merge group's run passed it
+  # there; on a push by anyone else, ci.yml runs it beside this job.
   # ---------------------------------------------------------------------------
   publish:
     name: Publish (public cache)
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
     runs-on: windows-latest
     timeout-minutes: 60
     outputs:
@@ -132,7 +150,8 @@ jobs:
   # a silent local rebuild hiding the gap.  Once the publish job above has
   # refreshed the cache from this same tree, and only when it built Hello:
   # on a push that alters the toolchain, the cache holds this tree's Hello
-  # once the seed ladder's run publishes it.
+  # once the run after the seed ladder's publishes it, and that run checks
+  # it here.
   # ---------------------------------------------------------------------------
   e2e-public-cache:
     name: E2E (public cache)
