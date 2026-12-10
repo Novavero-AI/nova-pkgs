@@ -2,17 +2,18 @@ name: Public cache
 
 # Refreshes the public cache from each push to main and checks it from a
 # fresh store.  The seed ladder's x64 leg publishes the rungs
-# (seed-ladder.yml); this publishes the closure `build . -A hello` builds
-# and every source the package set fetches.  No job here is a required
-# check, and pull requests and the merge queue run none.
+# (seed-ladder.yml); this publishes what `build . -A hello` and a build of
+# the Rust toolchain leave in a store, and every source the package set
+# fetches.  No job here is a required check, and pull requests and the
+# merge queue run none.
 #
 # It runs again once the seed ladder's run on a push to main succeeds.  A
 # push that alters the toolchain finds the toolchain missing from the
 # cache, since the ladder takes hours to build and publish it, so its own
-# run here leaves Hello undone; the run after the ladder's finds the
-# toolchain published and builds, checks and publishes Hello on it.  A
-# workflow_run event checks out the tip of main, as a push's run checks
-# out its own push, so either run publishes the newest tree.
+# run here leaves Hello and the Rust toolchain undone; the run after the
+# ladder's finds the toolchain published and builds, checks and publishes
+# them on it.  A workflow_run event checks out the tip of main, as a push's
+# run checks out its own push, so either run publishes the newest tree.
 #
 # The write token is a secret of the `cache` environment, whose deployment
 # branch rule admits main alone, and GitHub refuses a job that references
@@ -49,6 +50,11 @@ concurrency:
 env:
   CACHE_URL: https://cache.novavero.ai
   CACHE_PUBLIC_KEY: cache.novavero.ai-1:9gQ7tLWMM+2tdC9H5sKMJltDIPfD7X2GWlZe8Aa8hHQ=
+  # What a buildRustPackage build needs beyond the stdenv and the native
+  # toolchain the ladder publishes.  Publish (public cache) builds and
+  # publishes each and E2E (public cache) substitutes each, so a store's
+  # first Rust build downloads its toolchain rather than building it.
+  RUST_TOOLCHAIN: rustPlatform.rustc rustPlatform.cargo rustPlatform.libgccEh mingw-w64-pthreads
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -122,6 +128,23 @@ jobs:
           echo "output: $got"
           [ "$got" = "Hello, world!" ] || { echo "unexpected hello output: $got" >&2; exit 1; }
 
+      # The Rust toolchain, for --all below to publish.  rustc and cargo are
+      # upstream's programs unpacked into the store, so each runs here before
+      # it is published, as Hello does: a failed unpack is never pushed.
+      - name: Build the Rust toolchain, substituting what the cache already has, and run rustc and cargo
+        if: steps.toolchain.outputs.held == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          read -ra attributes <<< "$RUST_TOOLCHAIN"
+          declare -A built
+          for attribute in "${attributes[@]}"; do
+            built[$attribute]=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attribute" --no-out-link | tail -n 1)
+            echo "$attribute: ${built[$attribute]}"
+          done
+          "$(cygpath -u "${built[rustPlatform.rustc]}")/bin/rustc.exe" --version
+          "$(cygpath -u "${built[rustPlatform.cargo]}")/bin/cargo.exe" --version
+
       # --all is every valid path but the derivations in a store this job
       # filled from empty: the closure, and every source the package set
       # fetches, each fixed-output and so the same bytes wherever it was
@@ -194,6 +217,30 @@ jobs:
           echo "output: $got"
           [ "$got" = "Hello, world!" ] || { echo "unexpected hello output: $got" >&2; exit 1; }
 
+      # The Rust toolchain the publish job built and pushed, into the store
+      # Hello was substituted into: a [build] line is a part the cache lacks,
+      # which a store's first Rust build would then build.
+      - name: Substitute the Rust toolchain from the public cache
+        if: needs.publish.outputs.held == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          store='C:\nova-public-cache\store'
+          log="$RUNNER_TEMP/rust.log"
+          read -ra attributes <<< "$RUST_TOOLCHAIN"
+          for attribute in "${attributes[@]}"; do
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attribute" --no-out-link \
+              --store "$store" \
+              --substituter "$CACHE_URL" \
+              --trusted-key "$CACHE_PUBLIC_KEY" \
+              2>> "$log" | tail -n 1
+          done
+          if grep -F '[build]' "$log"; then
+            echo "the public cache is missing part of the Rust toolchain: the lines above were built locally" >&2
+            exit 1
+          fi
+          echo "$(grep -c -F '[subst]' "$log") paths of the Rust toolchain came from the public cache"
+
       # The publish job above pushed every source the package set fetches, so
       # each has to come from the cache here.  A [build] line is a source
       # the cache lacks, which every other job then fetches from its
@@ -217,4 +264,4 @@ jobs:
       - name: Dump the substitution log on failure
         if: failure()
         shell: bash
-        run: cat "$RUNNER_TEMP/substitute.log" || true
+        run: cat "$RUNNER_TEMP/substitute.log" "$RUNNER_TEMP/rust.log" || true
