@@ -457,6 +457,13 @@ jobs:
           name: pinned-nova-nix
           path: ${{ runner.temp }}
 
+      # No default substituter, ahead of the first nova-nix command
+      # (.github/cache/no-default-substituter.sh): the check builds the chain
+      # from the seed and names a cache only for the sources.
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
+
       - name: Check the stage0 chain
         shell: bash
         run: bash tests/stage0-windows.sh "$RUNNER_TEMP/bin/nova-nix.exe"
@@ -493,6 +500,13 @@ jobs:
         with:
           name: pinned-nova-nix
           path: ${{ runner.temp }}
+
+      # No default substituter, ahead of the first nova-nix command
+      # (.github/cache/no-default-substituter.sh): the check names the public
+      # cache for itself where it takes from it.
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
 
       - name: Check GNU Hello
         shell: bash
@@ -555,6 +569,13 @@ jobs:
         with:
           name: pinned-nova-nix
           path: ${{ runner.temp }}
+
+      # No default substituter, ahead of the first nova-nix command
+      # (.github/cache/no-default-substituter.sh): the builds below take from
+      # the public cache where the steps name it, and from nothing else.
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
 
       # Every source the package set fetches, Rust's among them, from the public
       # cache where it holds it.  The checks' crate belongs to no package, so

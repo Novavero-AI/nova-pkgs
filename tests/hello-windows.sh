@@ -31,8 +31,9 @@
 #   RUNNER_TEMP       a directory for scratch files, as GitHub Actions sets
 #                     it; the script removes what it made there, and warns
 #                     when it cannot
-# The script drops the NIX_CONFIG it is given and sets its own, which names the
-# public cache as the substituter of every build after the sources.
+# The script sets its own NIX_CONFIG: `substituters =` until the sources are
+# taken, then one that names the public cache for every build after them, so
+# no substituter comes from the caller's environment or nova-nix's default.
 #
 # Run it in Git for Windows' bash, on a runner whose store holds nothing an
 # earlier build left: a warm store would let nova-nix skip the work this
@@ -54,9 +55,10 @@ set -euo pipefail
 nova_nix=$(cygpath -u "${1:?the nova-nix executable}")
 : "${CACHE_URL:?}" "${CACHE_PUBLIC_KEY:?}" "${RUNNER_TEMP:?}"
 
-# A caller's NIX_CONFIG would apply to the steps before this script sets its
-# own, and could name a substituter for them, so it is dropped.
-unset NIX_CONFIG
+# A substituter, the caller's or nova-nix's default, would apply to the steps
+# before the script names the public cache.  A plain assignment replaces both,
+# and a --substituter flag still adds to the empty list.
+export NIX_CONFIG='substituters ='
 
 # The builds run from the repository's root, so a relative path to the
 # executable, which cygpath has made a bash path, is made absolute here.  A bare

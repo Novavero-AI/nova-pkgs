@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# What no-substitution.sh decides for each kind of record of a stage's builds,
+# one case per rule.  The Mes job runs these before it lets the script judge
+# its builds, since a check that passes a record it should fail is a ladder
+# that takes its paths from a cache and stays green.
+#
+# Portable to bash 3.2, which is what macOS ships.
+#
+# No set -e: a mismatch is the output, not a reason to stop before the rest
+# of the cases have run.
+set -uo pipefail
+
+script=$(dirname "${BASH_SOURCE[0]}")/no-substitution.sh
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+checked=0
+failures=0
+
+readonly KAEM='stage0-pe32-kaem'
+readonly MES='mes-0.28'
+
+# record LINE...: a fresh record of these lines.
+record() {
+  : > "$work/record"
+  local line
+  for line in "$@"; do
+    printf '%s\n' "$line" >> "$work/record"
+  done
+}
+
+# expect LABEL STATUS TEXT: the check of the current record exits STATUS and
+# prints a line holding TEXT.
+expect() {
+  local label=$1 want=$2 text=$3 got out
+  checked=$((checked + 1))
+  out=$(bash "$script" "$work/record" 2>&1)
+  got=$?
+  if [ "$got" = "$want" ] && printf '%s\n' "$out" | grep -qF -- "$text"; then
+    printf 'ok    %s\n' "$label"
+  else
+    printf 'FAIL  %s: exited %s, wanted %s and a line holding %s, printed:\n' "$label" "$got" "$want" "$text"
+    printf '%s\n' "$out" | sed 's/^/      /'
+    failures=$((failures + 1))
+  fi
+}
+
+record "  [build]  $KAEM" "  [build]  $MES"
+expect "builds alone pass" 0 "2 builds, no [subst] line"
+
+record "  [build]  $KAEM" "  [cached] $MES" "  [build]  $MES"
+expect "a path that was already valid is no substitution" 0 "2 builds, no [subst] line"
+
+record "  [build]  $KAEM" "building $KAEM" "a builder printed [subst] in a line" "  [build]  $MES"
+expect "the word in a builder's own line is not a substitution" 0 "2 builds, no [subst] line"
+
+record "  [build]  $KAEM" "  [subst]  $MES"
+expect "a substituted path fails" 1 "[subst]  $MES"
+expect "a substituted path is named in the error" 1 "::error::the stage's builds took the paths above from a cache"
+
+record "  [subst]  $KAEM" "  [build]  $MES" "  [subst]  gcc-4.6.4"
+expect "every substituted path is named" 1 "[subst]  $KAEM"
+expect "the last substituted path is named too" 1 "[subst]  gcc-4.6.4"
+
+record "  [build]  $KAEM" "  [subst] https://cache.example.org: HTTP 500 fetching $MES.narinfo"
+expect "a substituter's error line fails" 1 "https://cache.example.org: HTTP 500"
+
+record "[build]  $KAEM" "[subst]  $MES"
+expect "a line with no indent is read" 1 "[subst]  $MES"
+
+record "  [build]  $KAEM"$'\r' "  [subst]  $MES"$'\r'
+expect "a line that ends in a carriage return is read" 1 "[subst]  $MES"
+
+record "  [subst]  $MES"
+expect "a record of substitutions alone fails" 1 "[subst]  $MES"
+
+record
+expect "an empty record fails" 1 "has no [build] line"
+
+record "  [cached] $KAEM" "a line of a builder's"
+expect "a record with no build in it fails" 1 "has no [build] line"
+
+record "builder says [build] in the middle of a line"
+expect "the word in a builder's own line is not a build" 1 "has no [build] line"
+
+rm -f "$work/record"
+expect "a record that is not there fails" 1 "cannot be read"
+
+checked=$((checked + 1))
+if bash "$script" > /dev/null 2>&1; then
+  printf 'FAIL  no argument fails\n'
+  failures=$((failures + 1))
+else
+  printf 'ok    no argument fails\n'
+fi
+
+echo "$checked cases, $failures failed"
+[ "$failures" -eq 0 ]

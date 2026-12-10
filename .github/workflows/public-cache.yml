@@ -95,6 +95,13 @@ jobs:
       - name: Restore or build the pinned nova-nix
         uses: ./.github/actions/nova-nix
 
+      # No default substituter, ahead of the first nova-nix command
+      # (.github/cache/no-default-substituter.sh): the builds below take from
+      # the public cache where the steps name it, and from nothing else.
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
+
       # Every source the package set fetches, for --all below to publish: one
       # the cache holds comes from it, and one it lacks is fetched from its
       # upstream host here, the once.
@@ -187,6 +194,13 @@ jobs:
       # The nova-nix that ci/nova-nix.json pins, in $RUNNER_TEMP/bin.
       - name: Restore or build the pinned nova-nix
         uses: ./.github/actions/nova-nix
+
+      # No default substituter, ahead of the first nova-nix command
+      # (.github/cache/no-default-substituter.sh): the public cache the steps
+      # name by flag is the only one asked, as the job is there to show.
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
 
       # A fresh store in a directory nova-nix makes for it, which no other
       # account can change: nova-nix refuses a store under a directory
