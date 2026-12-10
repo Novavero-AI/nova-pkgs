@@ -24,14 +24,16 @@
 #   RUNNER_TEMP       a directory for scratch files, as GitHub Actions sets
 #                     it; the script removes what it made there, and warns
 #                     when it cannot
-# The script unsets NIX_CONFIG, so that the builds name no substituter
-# whatever the caller's environment holds.
+# The script sets NIX_CONFIG to `substituters =`, so its builds have no
+# substituter whatever the caller's environment holds or nova-nix's default
+# names; only the sources step names the public cache, on its own command
+# line.
 #
 # Run it in Git for Windows' bash, with pwsh on PATH, on a runner whose store
 # holds nothing an earlier build left: a warm store would let nova-nix skip
 # the work this checks.  The script runs in the repository root, whichever
 # directory it is started in, and reads the working directory only to resolve
-# a relative NOVA_NIX.  The builds use nova-nix's default store and name no
+# a relative NOVA_NIX.  The builds use nova-nix's default store and no
 # substituter, so they build what they check; every source the set fetches
 # but Rust's is taken from the public cache first.
 #
@@ -45,9 +47,10 @@ set -euo pipefail
 nova_nix=$(cygpath -u "${1:?the nova-nix executable}")
 : "${CACHE_URL:?}" "${CACHE_PUBLIC_KEY:?}" "${RUNNER_TEMP:?}"
 
-# A NIX_CONFIG that names a cache would make the builds substitute what they
-# check and stay green, so the caller's is dropped.
-unset NIX_CONFIG
+# A substituter, the caller's or nova-nix's default, would let the builds
+# substitute what they check and stay green.  A plain assignment replaces
+# both, and a --substituter flag still adds to the empty list.
+export NIX_CONFIG='substituters ='
 
 # The builds run from the repository's root, so a relative path to the
 # executable, which cygpath has made a bash path, is made absolute here.  A bare
@@ -111,8 +114,8 @@ step() {
 }
 
 # Every source the package set fetches but Rust's, from the public cache where
-# it holds it, so the builds below fetch none.  They name no substituter and
-# substitute nothing.
+# it holds it, so the builds below fetch none.  They name no substituter, and
+# the NIX_CONFIG above names none.
 take_sources() (
   bash .github/cache/realise-sources.sh "$nova_nix" ci/ladder-sources.nix
 )

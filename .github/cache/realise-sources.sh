@@ -10,9 +10,10 @@
 # the upstream hosts.
 #
 # A job's builds after this find every source already in the store.  They
-# name no substituter and substitute nothing, so they build what they are
-# there to build, unless the job names one for them, as the ladder's stage
-# jobs do (name-substituters.sh).
+# name no substituter, and the job states that nova-nix has none by default
+# (no-default-substituter.sh), so they substitute nothing and build what they
+# are there to build, unless the job names one for them, as the ladder's
+# stage jobs do (name-substituters.sh).
 #
 # `nova-nix build` takes one derivation, so a list is realised an element at
 # a time.

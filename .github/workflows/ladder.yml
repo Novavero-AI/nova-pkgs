@@ -19,11 +19,14 @@ name: Ladder
 # has no GHC.
 #
 # In seed mode every rung builds from the seed, and the stages name no
-# substituter but the handoff.  In substitute mode each stage takes the
-# rungs the public cache holds from it and builds the ones it lacks, and
-# .github/cache/substitute-rungs.sh fails the stage if a rung the cache
-# holds is built all the same.  The checks under tests/ladder build in either
-# mode: each forbids substitutes.
+# substituter but the handoff.  Every job states in nova-nix's machine-wide
+# nix.conf that it has no default substituter, so that a build takes from a
+# cache only where a step names one, and the Mes job fails in seed mode on a
+# path its builds took from a cache (.github/cache/no-substitution.sh).  In
+# substitute mode each stage takes the rungs the public cache holds from it
+# and builds the ones it lacks, and .github/cache/substitute-rungs.sh fails
+# the stage if a rung the cache holds is built all the same.  The checks under
+# tests/ladder build in either mode: each forbids substitutes.
 #
 # The store paths go from one job to the next as its handoff: a binary
 # cache that a job serves on its runner's loopback, pushes its store to
@@ -146,12 +149,30 @@ jobs:
           name: ladder-handoff-server
           path: ${{ runner.temp }}/handoff-server
 
+      # No default substituter, ahead of the first nova-nix command
+      # (.github/cache/no-default-substituter.sh): a build takes from a
+      # cache only where a step names one.
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
+
+      # Where the stage's builds keep their stderr (keep-stderr.sh), which
+      # the check after them reads in seed mode.  The cases of the script
+      # that keeps it run first, on this runner's bash.
+      - name: Name the record of the stage's builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/cache/keep-stderr-cases.sh
+          echo "BUILD_STDERR_LOG=$RUNNER_TEMP/builds-stderr.log" >> "$GITHUB_ENV"
+
       # Every source the ladder and the package set's other packages fetch,
       # from the public cache where it holds it, so the builds below fetch
       # none.  Rust's are left out: only the Stdenv stage's Rust check uses
       # them, after its handoff push, and the handoff would otherwise carry
-      # them through every stage.  Outside substitute mode the
-      # builds name no substituter and substitute nothing.
+      # them through every stage.  Outside substitute mode the builds name
+      # no substituter, and the step above leaves nova-nix none by default,
+      # so they substitute nothing.
       - name: Take the sources from the public cache
         shell: bash
         run: bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/ladder-sources.nix
@@ -185,7 +206,7 @@ jobs:
           set -euo pipefail
           for attr in stage0-pe32.kaem stage0-pe32.mescc-tools stage0-pe32.mescc-tools-extra mes.nyacc mes.srcPost; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
+            bash .github/cache/keep-stderr.sh "$BUILD_STDERR_LOG" "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
             echo "== $attr built in $((SECONDS - start)) s"
           done
 
@@ -197,7 +218,7 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/mes-m2-version.log"
           code=0
-          "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mes.nix -A mes-m2 > /dev/null 2> "$log" || code=$?
+          bash .github/cache/keep-stderr.sh "$BUILD_STDERR_LOG" "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mes.nix -A mes-m2 > /dev/null 2> "$log" || code=$?
           cat "$log"
           if [ "$code" != 0 ]; then echo "::error::mes-m2 --version failed its build"; exit 1; fi
           if ! grep -Fqx 'mes (GNU Mes) 0.28' "$log"; then echo "::error::mes-m2 --version did not print mes (GNU Mes) 0.28"; exit 1; fi
@@ -211,7 +232,7 @@ jobs:
           set -euo pipefail
           for attr in mes.libs mes.compiler; do
             start=$SECONDS
-            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
+            bash .github/cache/keep-stderr.sh "$BUILD_STDERR_LOG" "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$attr"
             echo "== $attr built in $((SECONDS - start)) s"
           done
 
@@ -221,7 +242,7 @@ jobs:
           set -euo pipefail
           log="$RUNNER_TEMP/mes-version.log"
           code=0
-          "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mes.nix -A mes > /dev/null 2> "$log" || code=$?
+          bash .github/cache/keep-stderr.sh "$BUILD_STDERR_LOG" "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mes.nix -A mes > /dev/null 2> "$log" || code=$?
           cat "$log"
           if [ "$code" != 0 ]; then echo "::error::mes --version failed its build"; exit 1; fi
           if ! grep -Fqx 'mes (GNU Mes) 0.28' "$log"; then echo "::error::mes --version did not print mes (GNU Mes) 0.28"; exit 1; fi
@@ -235,7 +256,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mes.nix -A hello | tail -n 1); then
+          if ! out=$(bash .github/cache/keep-stderr.sh "$BUILD_STDERR_LOG" "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mes.nix -A hello | tail -n 1); then
             echo "::error::hello did not build"
             exit 1
           fi
@@ -269,14 +290,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mes.nix -A exec-bit
+          bash .github/cache/keep-stderr.sh "$BUILD_STDERR_LOG" "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mes.nix -A exec-bit
 
       # The C library's sources for TinyCC.
       - name: Build the Mes C library sources
         shell: bash
         run: |
           set -euo pipefail
-          out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A mes.libc | tail -n 1)
+          out=$(bash .github/cache/keep-stderr.sh "$BUILD_STDERR_LOG" "$RUNNER_TEMP/bin/nova-nix.exe" build . -A mes.libc | tail -n 1)
           libc=$(cygpath -u "$out")
           status=0
           for file in libc.c crt1.c libtcc1.c libgetopt.c; do
@@ -288,6 +309,23 @@ jobs:
             fi
           done
           exit "$status"
+
+      # Mes builds from hex0-seed.exe with no handoff before it, so in seed
+      # mode nothing in its builds may come from a cache: the stderr kept
+      # above holds no [subst] line.  One would show a substituter that no
+      # step named, nova-nix's default above all, in force, and a ladder
+      # that stays green while it takes its paths from there.  The sources
+      # step, which does name the public cache, is not part of the record,
+      # and substitute mode takes the rungs from that cache by design.  The
+      # check's cases run first, since a check that cannot fail is a run
+      # that tests nothing and stays green.
+      - name: No path of the stage was taken from a cache
+        if: inputs.mode == 'seed'
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/cache/no-substitution-cases.sh
+          bash .github/cache/no-substitution.sh "$BUILD_STDERR_LOG"
 
       # The handoff, served for the push below.  Mes is the first stage,
       # so no step above names one.
@@ -429,17 +467,17 @@ jobs:
           name: handoff-mes-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -1169,17 +1207,17 @@ jobs:
           name: handoff-tinycc-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -1508,17 +1546,17 @@ jobs:
           name: handoff-gcc46-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -1763,17 +1801,17 @@ jobs:
           name: handoff-gcc46-cxx-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -2068,17 +2106,17 @@ jobs:
           name: handoff-gcc10-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -2337,17 +2375,17 @@ jobs:
           name: handoff-gcc-latest-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -2666,17 +2704,17 @@ jobs:
           name: handoff-x86_64-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -2911,17 +2949,17 @@ jobs:
           name: handoff-gcc-x86_64-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -3215,17 +3253,17 @@ jobs:
           name: handoff-native-x86_64-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below:
-      # a build that fails keeps its directory, under the store's
-      # .nova-nix\builds, for the job's last step to upload from.  It goes
-      # in the machine-wide nix.conf, which nova-nix reads on Windows from
-      # %ProgramData%\nix, since the steps below replace NIX_CONFIG with
-      # the substituters they name.
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under, in the machine-wide
+      # nix.conf, which nova-nix reads on Windows from %ProgramData%\nix,
+      # since the steps below replace NIX_CONFIG with the substituters they
+      # name.  No default substituter
+      # (.github/cache/no-default-substituter.sh): a build takes from a cache
+      # only where a step names one.  The keep-failed setting, which -K
+      # turns on: a build that fails keeps its directory, under the store's
+      # .nova-nix\builds, for the job's last step to upload from.
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
@@ -3698,13 +3736,11 @@ jobs:
           name: handoff-stdenv-${{ inputs.os }}
           path: ${{ runner.temp }}/handoff
 
-      # The keep-failed setting, which -K turns on, for every build below
-      # (the Stdenv job says why it is set here).
-      - name: Keep a failed build's directory
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path "$env:ProgramData\nix" | Out-Null
-          Set-Content -Path "$env:ProgramData\nix\nix.conf" -Value 'keep-failed = true'
+      # The settings every build below runs under (the Stdenv job says why
+      # they are set here).
+      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
 
       - name: Serve the handoff
         shell: bash
