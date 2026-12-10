@@ -1,11 +1,11 @@
 name: Public cache
 
-# Refreshes the public cache from each push to main and checks it from a
-# fresh store.  The seed ladder's x64 leg publishes the rungs
-# (seed-ladder.yml); this publishes what `build . -A hello` and a build of
-# the Rust toolchain leave in a store, and every source the package set
-# fetches.  No job here is a required check, and pull requests and the
-# merge queue run none.
+# Refreshes the public cache from each push to main, checks it from a fresh
+# store, and moves nova-pkgs-unstable to a commit the cache serves.  The seed
+# ladder's x64 leg publishes the rungs (seed-ladder.yml); this publishes what
+# `build . -A hello` and a build of the Rust toolchain leave in a store, and
+# every source the package set fetches.  No job here is a required check,
+# and pull requests and the merge queue run none.
 #
 # It runs again once the seed ladder's run on a push to main succeeds.  A
 # push that alters the toolchain finds the toolchain missing from the
@@ -31,7 +31,9 @@ on:
     types: [completed]
     branches: [main]
 
-# Drop the default GITHUB_TOKEN to read-only; nothing here writes via it.
+# The default GITHUB_TOKEN is read-only.  Advance nova-pkgs-unstable asks for
+# contents: write for itself, and runs only after the publish job, whose
+# condition admits a push to main and the seed ladder's run on one alone.
 permissions:
   contents: read
 
@@ -279,3 +281,54 @@ jobs:
         if: failure()
         shell: bash
         run: cat "$RUNNER_TEMP/substitute.log" "$RUNNER_TEMP/rust.log" || true
+
+  # ---------------------------------------------------------------------------
+  # Advance nova-pkgs-unstable: the branch a new store's <nova-pkgs> follows
+  # moves to this run's commit once the public cache serves the commit's
+  # toolchain, Hello and Rust and a fresh store has taken them from it, as
+  # nixpkgs-unstable moves only to a commit Hydra has built and tested.  So
+  # whatever the branch names, a store builds it from downloads.  A push that
+  # alters the toolchain leaves this to the run after the seed ladder's, which
+  # publishes and checks Hello and Rust on the new toolchain.
+  #
+  # The branch only moves forward.  A run whose commit is not ahead of the
+  # branch, as one that finishes after a newer run would be, leaves it where
+  # it is; a commit that has diverged from it fails the job, since main's
+  # history never does that.
+  # ---------------------------------------------------------------------------
+  advance-unstable:
+    name: Advance nova-pkgs-unstable
+    needs: [publish, e2e-public-cache]
+    if: needs.publish.outputs.held == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Move nova-pkgs-unstable to this run's commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: nova-pkgs-unstable
+        run: |
+          set -euo pipefail
+          refs="repos/$GITHUB_REPOSITORY/git/refs"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/$BRANCH" \
+            --jq ".[] | select(.ref == \"refs/heads/$BRANCH\") | .object.sha")
+          if [ -z "$current" ]; then
+            gh api -X POST "$refs" -f ref="refs/heads/$BRANCH" -f sha="$GITHUB_SHA" > /dev/null
+            echo "made $BRANCH at $GITHUB_SHA"
+            exit 0
+          fi
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$current...$GITHUB_SHA" --jq .status)
+          case $status in
+            ahead)
+              gh api -X PATCH "$refs/heads/$BRANCH" -f sha="$GITHUB_SHA" -F force=false > /dev/null
+              echo "moved $BRANCH from $current to $GITHUB_SHA"
+              ;;
+            identical) echo "$BRANCH is already at $GITHUB_SHA" ;;
+            behind) echo "::notice::$BRANCH is at $current, ahead of this run's $GITHUB_SHA, and stays there" ;;
+            *)
+              echo "::error::$GITHUB_SHA has diverged from $BRANCH at $current ($status)"
+              exit 1
+              ;;
+          esac
