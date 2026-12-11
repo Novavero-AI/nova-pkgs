@@ -23,24 +23,36 @@ evaluator lacks a builtin the set calls.
 
 ## Build GNU Hello on Windows
 
-From a clone of this repository, with cache.novavero.ai as the substituter:
+nova-nix 0.13.0.0 and later substitute from cache.novavero.ai by default on
+Windows, so no clone and no flag is needed:
 
 ```console
-> nova-nix build . -A hello --substituter https://cache.novavero.ai --trusted-key cache.novavero.ai-1:9gQ7tLWMM+2tdC9H5sKMJltDIPfD7X2GWlZe8Aa8hHQ=
+> nova-nix build --nix-path nova-pkgs=https://github.com/Novavero-AI/nova-pkgs/archive/nova-pkgs-unstable.tar.gz '<nova-pkgs>' -A hello
 > .\result\bin\hello.exe
 Hello, world!
 ```
 
-The build downloads what the cache holds and builds only what it lacks. The
-cache holds what CI builds for a store at `C:\nix\store`. Without a
-substituter the build starts from the seed, which takes hours.
+The `nova-pkgs-unstable` branch follows main to each commit whose toolchain the
+public cache serves, so the build downloads the toolchain and builds only what
+the cache lacks. The cache holds what CI builds for a store at `C:\nix\store`.
 
-`nix.conf` names the cache for every command:
+A project pins a commit of the set instead, with the hash of its archive:
 
+```nix
+let
+  pkgs = import (builtins.fetchTarball {
+    url = "https://github.com/Novavero-AI/nova-pkgs/archive/<commit>.tar.gz";
+    sha256 = "<hash>";
+  }) { };
+in
+pkgs.hello
 ```
-substituters = https://cache.novavero.ai
-trusted-public-keys = cache.novavero.ai-1:9gQ7tLWMM+2tdC9H5sKMJltDIPfD7X2GWlZe8Aa8hHQ=
-```
+
+In a clone, `nova-nix build . -A hello` builds the checkout. With
+`substituters =` in nix.conf the build starts from the seed instead, which
+takes hours. A nova-nix older than 0.13.0.0 names the cache on the command
+line: `--substituter https://cache.novavero.ai --trusted-key
+cache.novavero.ai-1:9gQ7tLWMM+2tdC9H5sKMJltDIPfD7X2GWlZe8Aa8hHQ=`.
 
 `-A` selects a package of the set, and `nova-nix build . -A stage0-pe32.hex0`
 builds the first link of the chain.

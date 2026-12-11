@@ -30,8 +30,10 @@ You need the nova-nix the [README](README.md) names. From the repository root:
 ```
 
 Evaluation needs nothing but nova-nix and runs on any system. A build runs on
-Windows, and the seed ladder takes hours from the seed unless
-`--substituter` and `--trusted-key` name the cache the README gives.
+Windows, where nova-nix 0.13.0.0 and later take the toolchain from
+cache.novavero.ai by default; a nova-nix with no cache, or older than
+0.13.0.0 without the README's `--substituter` and `--trusted-key`, builds the
+seed ladder from the seed, which takes hours.
 
 The tests are Nix files that evaluate to `[ ]` where they pass: `tests/eval`
 holds those of the set and of the files beside it, and `tests/graph` those of
