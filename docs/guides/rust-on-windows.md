@@ -1,0 +1,107 @@
+# Build a Rust program on Windows
+
+`rustPlatform.buildRustPackage` in
+[nova-pkgs](https://github.com/Novavero-AI/nova-pkgs) builds a Cargo project
+into a Windows program with `nova-nix build`. The toolchain is the set's:
+upstream's prebuilt `rustc` and `cargo` for `x86_64-pc-windows-gnu`, at the
+release [`pkgs/build-support/rust/default.nix`](../../pkgs/build-support/rust/default.nix)
+pins, with every program linked by the set's own GCC. You install no Rust and
+no C compiler. The toolchain downloads from cache.novavero.ai, and each crate
+downloads from crates.io as `Cargo.lock` pins it.
+
+## What you need
+
+- nova-nix 0.14.0.0 or later on Windows, installed as
+  [Get started on Windows](https://github.com/Novavero-AI/nova-nix/blob/main/docs/get-started/windows.md)
+  describes.
+- A Cargo project with its `Cargo.lock` beside `Cargo.toml`.
+
+## Write default.nix
+
+Save this as `default.nix` next to `Cargo.toml`. It pins nova-pkgs at a
+commit, so the build stays the same when the set moves; replace `<commit>` and
+the placeholder `sha256` as [Pin a package set in a project](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/use-in-a-project.md) shows, and
+`my-program` and `0.1.0` with your package's name and version:
+
+```nix
+let
+  nova-pkgs = builtins.fetchTarball {
+    url = "https://github.com/Novavero-AI/nova-pkgs/archive/<commit>.tar.gz";
+    sha256 = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+  };
+  pkgs = import nova-pkgs { };
+in
+pkgs.rustPlatform.buildRustPackage {
+  pname = "my-program";
+  version = "0.1.0";
+  src = builtins.path {
+    name = "my-program-source";
+    path = ./.;
+    filter = path: type: !(builtins.elem (baseNameOf path) [ "target" "result" ".git" ]);
+  };
+  cargoLock.lockFile = ./Cargo.lock;
+}
+```
+
+`pname` and `version` name the package. The program's file name comes from
+`Cargo.toml`, not from them. `src` is the project folder without `target`,
+`result` and `.git`, so a build with cargo of your own or the `result` link
+does not change the source. The `Cargo.lock` in `src` must have the content of
+the file `cargoLock.lockFile` names, or the build stops.
+
+## Build and run
+
+```powershell
+nova-nix build .
+.\result\bin\my-program.exe
+```
+
+The first build downloads the Rust toolchain and the crates, then compiles.
+`.\result` links the output, whose `bin` holds each program the package
+builds, with its debugging information stripped.
+
+## Try it on supernova
+
+[supernova](https://github.com/Novavero-AI/supernova) is a small full-screen
+animation, written as above. This builds its `v2` tag with no clone:
+
+```console
+> nova-nix build --expr 'import (builtins.fetchTarball "https://github.com/Novavero-AI/supernova/archive/v2.tar.gz")'
+```
+
+Run it. Any key skips to the end, space plays it again, and `q` quits:
+
+```powershell
+.\result\bin\supernova.exe
+```
+
+## Keep the program on your Path
+
+```console
+> nova-nix profile add ./result
+```
+
+The profile's `bin` folder is on your `Path`, so the program runs by its name:
+
+```powershell
+supernova
+```
+
+[Get started on Windows](https://github.com/Novavero-AI/nova-nix/blob/main/docs/get-started/windows.md#keep-a-program-on-your-path)
+shows how to undo a change to a profile.
+
+## Dependencies
+
+- Crates from crates.io are fetched at the checksums `Cargo.lock` records and
+  compiled with the set's toolchain, as are workspace members and path
+  dependencies inside `src`. A dependency from a git repository or another
+  registry is refused, naming the crate.
+- Build scripts and procedural macros run.
+- A crate that compiles C or C++ sources it ships, through the `cc` crate,
+  builds with nothing added from you. `buildRustPackage` gives the `cc` crate
+  the set's `gcc.exe`, `g++.exe` and `ar.exe`, with `-std=gnu17` for C.
+- A build has the tools of the set's stdenv, `rustc` and `cargo`, so a build
+  script that runs another tool, such as CMake or pkg-config, finds none.
+
+How the toolchain is put together is in the
+[bootstrap guide](../bootstrap.md#rust).
