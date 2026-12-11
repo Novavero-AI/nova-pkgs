@@ -23,18 +23,19 @@ evaluator lacks a builtin the set calls.
 
 ## Build GNU Hello on Windows
 
-nova-nix 0.13.0.0 and later substitute from cache.novavero.ai by default on
-Windows, so no clone and no flag is needed:
+On Windows, nova-nix 0.14.0.0 and later find `<nova-pkgs>` on their default
+search path and substitute from cache.novavero.ai, so no clone and no flag is
+needed:
 
 ```console
-> nova-nix build --nix-path nova-pkgs=https://github.com/Novavero-AI/nova-pkgs/archive/nova-pkgs-unstable.tar.gz '<nova-pkgs>' -A hello
+> nova-nix build '<nova-pkgs>' -A hello
 > .\result\bin\hello.exe
 Hello, world!
 ```
 
-The `nova-pkgs-unstable` branch follows main to each commit whose toolchain the
-public cache serves, so the build downloads the toolchain and builds only what
-the cache lacks. The cache holds what CI builds for a store at `C:\nix\store`.
+`<nova-pkgs>` is the archive of the `nova-pkgs-unstable` branch, which follows
+main to each commit whose toolchain the public cache serves, so the build
+downloads the toolchain and builds only what the cache lacks. The cache holds what CI builds for a store at `C:\nix\store`.
 
 A project pins a commit of the set instead, with the hash of its archive:
 
@@ -50,8 +51,10 @@ pkgs.hello
 
 In a clone, `nova-nix build . -A hello` builds the checkout. With
 `substituters =` in nix.conf the build starts from the seed instead, which
-takes hours. A nova-nix older than 0.13.0.0 names the cache on the command
-line: `--substituter https://cache.novavero.ai --trusted-key
+takes hours. nova-nix 0.13.0.0 names the set on the command line, with
+`--nix-path nova-pkgs=https://github.com/Novavero-AI/nova-pkgs/archive/nova-pkgs-unstable.tar.gz`,
+and an older nova-nix names the cache too: `--substituter
+https://cache.novavero.ai --trusted-key
 cache.novavero.ai-1:9gQ7tLWMM+2tdC9H5sKMJltDIPfD7X2GWlZe8Aa8hHQ=`.
 
 `-A` selects a package of the set, and `nova-nix build . -A stage0-pe32.hex0`
