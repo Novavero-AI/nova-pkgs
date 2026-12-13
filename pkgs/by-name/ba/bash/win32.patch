@@ -573,8 +573,41 @@
  #define input_tty() (shell_tty != -1) ? shell_tty : fileno (stderr)
 --- a/nojobs.c
 +++ b/nojobs.c
-@@ -556,17 +556,21 @@
+@@ -467,6 +467,27 @@
+ }
+ #endif /* !HAVE_SIGINTERRUPT && HAVE_POSIX_SIGNALS */
+ 
++#if defined (_WIN32)
++/* The stream BASH_XTRACEFD names is kept by print_cmd.c.  It belongs to the
++   C runtime, whose memory a copy of the shell does not have, so the copy
++   opens the descriptor again, or traces to stderr where it cannot. */
++extern int xtrace_fd;
++extern FILE *xtrace_fp;
++
++static void
++reopen_xtrace_stream (void)
++{
++  if (xtrace_fd < 0)
++    return;
++  xtrace_fp = fdopen (xtrace_fd, "w");
++  if (xtrace_fp == 0)
++    {
++      xtrace_fd = -1;
++      xtrace_fp = stderr;
++    }
++}
++#endif /* _WIN32 */
++
+ /* Fork, handling errors.  Returns the pid of the newly made child, or 0.
+    COMMAND is just for remembering the name of the command; we don't do
+    anything else with it.  ASYNC_P says what to do with the tty.  If
+@@ -554,19 +575,26 @@
+       subshell_environment |= SUBSHELL_IGNTRAP;
+ 
        default_tty_job_signals ();
++#if defined (_WIN32)
++      reopen_xtrace_stream ();
++#endif
      }
    else
 -    {
@@ -619,7 +652,20 @@
  
 --- a/shell.c
 +++ b/shell.c
-@@ -396,6 +396,10 @@
+@@ -365,6 +365,12 @@
+ }
+ #endif /* __CYGWIN__ */
+ 
++#if defined (_WIN32)
++/* The port's main (win32/main.c) runs first: it puts the shell on the stack
++   that a copy of the shell needs, and calls this. */
++#  define main w32_bash_main
++#endif
++
+ #if defined (NO_MAIN_ENV_ARG)
+ /* systems without third argument to main() */
+ int
+@@ -396,6 +402,10 @@
    USE_VAR(saverst);
  #endif
  

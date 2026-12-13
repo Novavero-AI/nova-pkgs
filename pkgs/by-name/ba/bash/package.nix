@@ -5,20 +5,25 @@
 # The port is the C files and replacement headers under win32/, which give
 # bash the POSIX interfaces MinGW-w64 lacks over the Windows API, and
 # win32.patch, which has the shell start a program as a new process where
-# it would fork and exec one.  Windows has no fork, and this bash makes
-# no copy of itself yet: a program, with its pipes and redirections, a #!
-# script and a script with no #! line run, and a subshell, a command
-# substitution, a pipeline holding a builtin or function, a coprocess and
-# a background job other than a program fail with "fork: Function not
-# implemented".  win32/proc.c says how a program is started and waited
-# for, win32/io.c how descriptors and files behave, and win32/signals.c
-# which signals arrive.
+# it would fork and exec one.  Windows has no fork, so where bash needs a
+# copy of itself, for a subshell, a command substitution, a process
+# substitution, a coprocess, a background job or an element of a pipeline,
+# win32/fork.c makes one: a new bash.exe that reads the parent's memory at
+# the same addresses and goes on from the fork with the parent's variables,
+# functions, traps and descriptors.  A program the shell runs by itself is
+# started directly, and one in a pipeline or in the background is started by
+# the copy that stands in for it.  win32/proc.c says how a program is
+# started and waited for, win32/io.c how descriptors and files behave, and
+# win32/signals.c which signals arrive.
 #
-# win32/fork.c holds a fork that makes a copy of the process at the same
-# addresses, and win32/main.c the main that puts a program on the stack the
-# copy needs.  bash is built with the first and not the second, so it does
-# not run on that stack and its fork still answers as above; the checks in
-# tests/ladder run the pair in a program of their own.
+# A copy reads the parent's .data, .bss, heap and stack into the same
+# addresses, so bash.exe has to load at one base in every process, and
+# win32/main.c, which bash's link takes by name, puts the shell on the stack
+# of the region win32/fork.c reserves.  An image with address randomisation
+# keeps one base across processes in the ladder's measurements
+# (tests/ladder/bash.nix), but Windows does not document it, so bash is
+# linked with --disable-dynamicbase and a fork never depends on it.  Where a
+# process still finds the image elsewhere, its fork fails with ENOMEM.
 #
 # A script's PATH keeps the value the script gives it.  The command search
 # and a program's environment split it at `;' and at a `:' that does not
@@ -127,7 +132,7 @@ stdenv.mkDerivation {
   preConfigure = ''
     cp -r "$port" win32
     chmod -R u+w win32
-    for file in io proc signals misc fork; do
+    for file in io proc signals misc fork main; do
       $CC -O2 -D_FILE_OFFSET_BITS=64 -Iwin32/include -c win32/$file.c -o win32/$file.o
     done
     $AR rcs win32/libw32.a win32/io.o win32/proc.o win32/signals.o win32/misc.o win32/fork.o
@@ -149,6 +154,15 @@ stdenv.mkDerivation {
     "ac_cv_func_strdup=no"
     "ac_cv_func_wcsdup=no"
     "ac_cv_sys_interpreter=no"
+  ];
+
+  # What bash's link takes beyond configure's, through the Makefile's own
+  # variables for it: main.o, which libw32.a does not hold, and the fixed
+  # image base.  bashversion, mksignames and mksyntax, which the top
+  # Makefile links with LDFLAGS, take the flag too.
+  makeFlags = [
+    "LOCAL_LIBS=win32/main.o"
+    "ADDON_LDFLAGS=-Wl,--disable-dynamicbase"
   ];
 
   enableParallelBuilding = true;

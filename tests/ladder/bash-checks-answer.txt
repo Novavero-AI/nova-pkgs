@@ -16,6 +16,41 @@ greet exited 4
 relay copied [first]
 relay copied [second]
 no-such-command exited 127
+subshell sees inherited=parent
+subshell exited 3 and left inherited=parent
+command substitution gave [made in a copy] and exited 5
+command substitution of a program gave [[a program in a copy]] and exited 4
+declare -p in a copy: indexed is an indexed array of 2
+declare -p in a copy: keyed is an associative array of 3
+declare -p in a copy: text is the string plain
+declare -p in a copy: missing is not set
+while read in a pipeline got [written by the first element]
+group: one
+group: two
+[subshell: a program]
+process substitution: times gave 4 fields
+process substitution: line 1 is [first]
+process substitution: line 2 is [second]
+process substitution: the loop kept count=2
+coproc doubled 21 to 42
+background job: wait gave 7
+background job: $! was the pid the job saw as BASHPID
+$$ is the shell's in a copy and BASHPID is the copy's own
+trap -p in a copy: trap -- 'echo parent trap' ERR
+subshell body
+EXIT trap ran in the subshell
+inherit_errexit: the copy stopped at false, output []
+umask in a copy: 0200
+command_not_found_handle: ran in a copy with [no-such-command one two words]
+command_not_found_handle: the command exited 127
+nested subshells: outermost>1>2>3>4>5 at level 5
+nested subshells: the shell still has outermost
+500 command substitutions in a row: the last gave 500
+pipeline of ten elements counted to 8
+pipefail: the last element read [the middle element read [first] and fails]
+pipefail: the pipeline exited 0
+BASH_XTRACEFD: the copy traced [+ : traced in a copy]
+a copy sees 100000 elements, the last 100000
 fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
 fork-probe: the copy sees the parent's globals, heap and stack: yes
 fork-probe: a write after the fork stays in the process that made it: yes

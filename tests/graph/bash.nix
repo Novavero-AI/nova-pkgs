@@ -5,9 +5,11 @@
 # the patches with context-to-unified.awk, and bash applies its output, one
 # patch for each in order, then win32.patch.  bash is configured without job
 # control, line editing, history, translations or network redirections, with
-# its own malloc and the cache answers the port gives configure.  The checks
-# run bash itself as the builder, with probe, which the stdenv builds and
-# which holds fork-probe too, and a #! script whose interpreter is bash.
+# its own malloc and the cache answers the port gives configure, and is linked
+# with the port's main at a fixed image base, which its copies of itself need.
+# The checks run bash itself as the builder, with probe, which the stdenv
+# builds and which holds fork-probe too, and a #! script whose interpreter is
+# bash.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
@@ -120,6 +122,14 @@ runTests {
   "bash is configured as a builder's shell, with the port's cache answers" = {
     expr = g.wordsOf "configureFlags" bash;
     expected = configureFlags;
+  };
+
+  "bash links the port's main, at a fixed image base" = {
+    expr = g.wordsOf "makeFlags" bash;
+    expected = [
+      "LOCAL_LIBS=win32/main.o"
+      "ADDON_LDFLAGS=-Wl,--disable-dynamicbase"
+    ];
   };
 
   "the checks run bash itself as the builder, with probe and the #! scripts, whose interpreters are bash and probe" = {

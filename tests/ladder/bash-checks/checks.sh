@@ -1,7 +1,7 @@
-# What pkgs/windows' bash runs, as test/data/bash.nix's checks run it: the
-# builder is bash itself, with this script, and writes one line for each
-# thing checked to $out, which CI compares with
-# test/data/bash-checks-answer.txt.  It stops at the first command that
+# What the package set's bash runs, as tests/ladder/bash.nix's checks run
+# it: the builder is bash itself, with this script, and writes one line for
+# each thing checked to $out, which CI compares with
+# tests/ladder/bash-checks-answer.txt.  It stops at the first command that
 # fails unexpectedly, under set -e with inherit_errexit, and so writes
 # fewer lines.
 #
@@ -10,9 +10,19 @@
 # programs probe, fork-probe and fork-probe-aslr.  The second is scripts',
 # which holds a #! script whose interpreter is this bash and one whose
 # interpreter is probe.
+#
+# Where a POSIX shell forks, this bash starts a copy of itself.  The checks
+# between the programs and fork-probe each need one, and write a line only
+# when the copy has the shell's variables, functions, traps and descriptors.
+# What the copies write themselves goes to the same file, through the
+# descriptor they share.
 
 # The builder's environment sets out, probe and scripts.
 # shellcheck disable=SC2154
+
+# A change a copy makes to a variable stays in the copy, which the checks read
+# back.
+# shellcheck disable=SC2030,SC2031
 
 set -eu
 shopt -s inherit_errexit
@@ -81,6 +91,178 @@ done < relay.out
 status=0
 no-such-command 2> /dev/null || status=$?
 echo "no-such-command exited $status"
+
+# A subshell starts with the shell's variables, keeps its changes to itself,
+# and leaves its exit status in $?.
+inherited=parent
+status=0
+( echo "subshell sees inherited=$inherited"; inherited=subshell; exit 3 ) || status=$?
+echo "subshell exited $status and left inherited=$inherited"
+
+# A command substitution gives its output and its exit status, whether it
+# runs builtins or a program, which the copy starts and waits for.
+status=0
+captured=$(echo "made in a copy"; exit 5) || status=$?
+echo "command substitution gave [$captured] and exited $status"
+status=0
+captured=$(probe args 4 "a program in a copy") || status=$?
+echo "command substitution of a program gave [$captured] and exited $status"
+
+# declare -p in a command substitution finds a variable local to a caller of
+# the function it runs in, which the function holds a nameref to, and says
+# what kind it is.
+kind_of () {
+  local -n nameref=$1
+  local type
+  if type=$(declare -p "$1" 2> /dev/null); then
+    case "${type#* }" in
+      -A*) echo "declare -p in a copy: $1 is an associative array of ${#nameref[@]}" ;;
+      -a*) echo "declare -p in a copy: $1 is an indexed array of ${#nameref[@]}" ;;
+      *) echo "declare -p in a copy: $1 is the string $nameref" ;;
+    esac
+  else
+    echo "declare -p in a copy: $1 is not set"
+  fi
+}
+# shellcheck disable=SC2034 # kind_of reads these through its nameref
+callers_locals () {
+  local -a indexed=(one two)
+  local -A keyed=([a]=1 [b]=2 [c]=3)
+  local text=plain
+  kind_of indexed
+  kind_of keyed
+  kind_of text
+  kind_of missing
+}
+callers_locals
+
+# The elements of a pipeline that are builtins, functions or compound
+# commands run in copies, and so does a program in a pipeline, which a copy
+# starts and waits for.
+echo "written by the first element" | while IFS= read -r line; do
+  echo "while read in a pipeline got [$line]"
+done
+{ echo "group: one"; echo "group: two"; } | probe cat
+( probe args 0 "subshell: a program"; true ) | probe cat
+
+# Process substitution: an array read from a builtin's output, and a loop
+# that reads what other commands write and keeps its variables.
+read -r -d '' -a clock_fields < <(times) || :
+echo "process substitution: times gave ${#clock_fields[@]} fields"
+count=0
+while IFS= read -r line; do
+  count=$((count + 1))
+  echo "process substitution: line $count is [$line]"
+done < <(echo first; echo second)
+echo "process substitution: the loop kept count=$count"
+
+# A coprocess is a copy with a pipe in each direction to the shell.
+# Without job control the shell reaps a coprocess that has ended as it
+# reads its next line, and unsets doubler_PID and doubler with it, so the pid
+# is kept first and the write and the read share a line.
+coproc doubler { read -r number; echo $((number * 2)); }
+doubler_pid=$doubler_PID
+echo 21 >&"${doubler[1]}"; read -r doubled <&"${doubler[0]}"
+wait "$doubler_pid"
+echo "coproc doubled 21 to $doubled"
+
+# A background job: $! is its pid, which the job sees as BASHPID, and wait
+# gives its exit status.
+{ echo "$BASHPID" > background.pid; exit 7; } &
+background=$!
+status=0
+wait "$background" || status=$?
+read -r seen < background.pid
+echo "background job: wait gave $status"
+if [[ $seen == "$background" ]]; then
+  echo "background job: \$! was the pid the job saw as BASHPID"
+fi
+
+# $$ is the shell's in a copy, and BASHPID is the copy's own.
+copy_ids=$(printf '%s %s' "$$" "$BASHPID")
+if [[ ${copy_ids% *} == "$$" && ${copy_ids#* } != "$$" && $BASHPID == "$$" ]]; then
+  echo "\$\$ is the shell's in a copy and BASHPID is the copy's own"
+fi
+
+# Traps: trap -p in a command substitution lists the shell's, and an EXIT
+# trap set in a subshell runs when the subshell ends.
+trap 'echo parent trap' ERR
+echo "trap -p in a copy: $(trap -p ERR)"
+trap - ERR
+( trap 'echo "EXIT trap ran in the subshell"' EXIT; echo "subshell body" )
+
+# inherit_errexit: a command substitution stops at the first command that
+# fails.  It is an argument of echo, whose status is the one that counts, so
+# the shell goes on.
+echo "inherit_errexit: the copy stopped at false, output [$(false; echo "not reached")]"
+
+# The mask 0200 is one msvcrt keeps.  The mask is set to 0 at once after,
+# so that the files the checks write stay writable.
+umask 0200
+copied_mask=$(umask)
+umask 0
+echo "umask in a copy: $copied_mask"
+
+# command_not_found_handle runs in a copy.
+# shellcheck disable=SC2329 # bash calls it for a command it cannot find
+command_not_found_handle () {
+  if [[ $BASHPID != "$$" ]]; then
+    echo "command_not_found_handle: ran in a copy with [$*]"
+  fi
+  return 127
+}
+status=0
+no-such-command one "two words" || status=$?
+echo "command_not_found_handle: the command exited $status"
+unset -f command_not_found_handle
+
+# Subshells nested five deep.
+nested=outermost
+( nested="$nested>1"; ( nested="$nested>2"; ( nested="$nested>3"; ( nested="$nested>4"; ( nested="$nested>5"; echo "nested subshells: $nested at level $BASH_SUBSHELL" ) ) ) ) )
+echo "nested subshells: the shell still has $nested"
+
+# Five hundred command substitutions in a row.  How long they take differs
+# between machines, so it goes to the log, and the answer file holds that
+# they all ran.
+start=$SECONDS
+for ((i = 1; i <= 500; i++)); do
+  last=$(printf '%s' "$i")
+done
+echo "500 command substitutions in a row: the last gave $last"
+echo "500 command substitutions took $((SECONDS - start)) s" >&2
+
+# A pipeline of ten builtins and functions, each element a copy.
+count_up () {
+  local number
+  read -r number
+  echo $((number + 1))
+}
+echo 0 | count_up | count_up | count_up | count_up | count_up | count_up | count_up | count_up | { read -r total; echo "pipeline of ten elements counted to $total"; }
+
+# pipefail: a bash built without job control keeps the status of a
+# pipeline's last element alone, so the option has no effect, and a failing
+# element in the middle leaves the pipeline's status as the last one's.
+set -o pipefail
+status=0
+echo first | { read -r line; echo "the middle element read [$line] and fails"; false; } | { read -r rest; echo "pipefail: the last element read [$rest]"; } || status=$?
+set +o pipefail
+echo "pipefail: the pipeline exited $status"
+
+# BASH_XTRACEFD: a copy traces to the file the variable names, which it opens
+# again.
+exec 3> trace.out
+BASH_XTRACEFD=3
+( set -x; : traced in a copy )
+unset BASH_XTRACEFD
+while IFS= read -r line; do
+  echo "BASH_XTRACEFD: the copy traced [$line]"
+done < trace.out
+
+# A large array is in a copy.  It comes after every other copy, as freeing
+# it does not shrink the heap bash's malloc holds, which each copy reads.
+numbers=({1..100000})
+echo "a copy sees $(printf '%s elements, the last %s' "${#numbers[@]}" "${numbers[99999]}")"
+unset numbers
 
 # fork-probe tries the port's fork from C, and prints a line for each thing
 # it tried that says whether it held, which the answer file holds.  The

@@ -3687,12 +3687,15 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Bash: GNU Bash 5.3 built by the package set's stdenv, which runs here
-  # with no fork: tests/ladder/bash.nix's checks have it run a script of
-  # functions, arrays and namerefs under inherit_errexit, and a program and
-  # a #! script found on a PATH of drive-letter directories joined with
-  # `:', and compare what it wrote with tests/ladder/bash-checks-answer.txt.
-  # The checks also run fork-probe, which tries the port's fork primitive
-  # from C and writes what held to the same file.
+  # with a fork that makes a copy of the shell: tests/ladder/bash.nix's
+  # checks have it run a script of functions, arrays and namerefs under
+  # inherit_errexit, a program and a #! script found on a PATH of
+  # drive-letter directories joined with `:', and the subshells, command and
+  # process substitutions, pipelines, coprocess and background jobs that each
+  # run in a copy of itself, and compare what it wrote with
+  # tests/ladder/bash-checks-answer.txt.  The checks also run fork-probe,
+  # which tries the port's fork primitive from C and writes what held to the
+  # same file.
   #
   # This stage's job takes under 7 minutes on the ARM64 leg under its
   # emulators, and the timeout is twice that.

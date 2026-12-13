@@ -479,10 +479,13 @@ Windows with the stdenv ([`bash`][bash]). It runs on msvcrt.
 Windows has no fork. Where bash would fork and exec a program, this bash
 starts the program as a new process, with the descriptors a forked child
 would keep. A program runs with its pipes and redirections, and so does a
-`#!` script. A subshell, a command substitution or a pipeline holding a
-builtin needs a copy of the running shell, and fails with "fork: Function not
-implemented". nixpkgs' `setup.sh` uses command substitution throughout, so
-the stdenvs keep busybox's `sh`.
+`#!` script. A subshell, a command or process substitution, a pipeline
+holding a builtin or function, a coprocess and a background job run in a copy
+of the shell: a new bash.exe that takes the running shell's memory at the same
+addresses and goes on from there. Without job control, which needs process
+groups, `pipefail` and `PIPESTATUS` have no effect, and nixpkgs' `setup.sh`
+sets `pipefail`. `setup.sh` has not run on this bash, and the stdenvs run
+busybox's `sh`.
 
 ## Rust
 
@@ -531,8 +534,8 @@ x86_64 GCC is shown to still link Rust.
 What remains of the goal includes:
 
 - Packages from a pinned, unpatched nixpkgs building natively on the stdenv,
-  in CI on x64 and ARM64. nixpkgs' stdenv needs a bash that runs subshells
-  and command substitutions ([Bash](#bash)).
+  in CI on x64 and ARM64. nixpkgs' stdenv needs a bash that runs its
+  `setup.sh`, which sets `pipefail` ([Bash](#bash)).
 - Every rung rebuilding to the same bytes, across rebuilds and across x64 and
   ARM64 hosts.
 - An outsider reproducing the ladder from written instructions.
