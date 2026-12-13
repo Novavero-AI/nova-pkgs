@@ -6,9 +6,10 @@
    here, msvcrt calls a trampoline that reinstalls itself and runs them,
    and the process's mask holds back what bash blocks until it unblocks it.
    The other signals reach the shell only from itself, by kill or raise of
-   its own pid.  A signal whose action is the default ends the process with
-   the signal in its exit code's top byte, which waitpid reads back as that
-   signal, as busybox-w32 does.
+   its own pid, and SIGPIPE where a write fails because the pipe's reader
+   has gone (w32_check_broken_pipe).  A signal whose action is the default
+   ends the process with the signal in its exit code's top byte, which
+   waitpid reads back as that signal, as busybox-w32 does.
 
    A copy of the shell that fork.c starts takes the table of handlers and
    the mask, as a forked child does, and registers the handlers with its own
@@ -310,4 +311,27 @@ kill (pid_t pid, int sig)
     }
   CloseHandle (process);
   return 0;
+}
+
+/* A write to FD has just failed.  POSIX ends a process that writes to a
+   pipe whose reader has gone, with SIGPIPE, and where the process ignores
+   or blocks the signal the write fails with EPIPE.  Windows sends no
+   signal, so the shell delivers it to itself where the failure was a pipe
+   with no reader, which msvcrt records in _doserrno as ERROR_NO_DATA or
+   ERROR_BROKEN_PIPE, and sets errno to EPIPE for a process that goes on.
+   The call has to follow the write, before another msvcrt call replaces
+   _doserrno. */
+void
+w32_check_broken_pipe (int fd)
+{
+  DWORD error;
+
+  error = _doserrno;
+  if (error == ERROR_BROKEN_PIPE
+      || (error == ERROR_NO_DATA
+	  && GetFileType ((HANDLE) _get_osfhandle (fd)) == FILE_TYPE_PIPE))
+    {
+      deliver (SIGPIPE);
+      errno = EPIPE;
+    }
 }

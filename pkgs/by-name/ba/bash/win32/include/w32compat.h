@@ -53,6 +53,9 @@ extern int setuid (uid_t);
 extern int setgid (gid_t);
 extern int getgroups (int, gid_t *);
 
+/* Signals. */
+extern void w32_check_broken_pipe (int);
+
 /* Memory, for bash's malloc.  libgcc defines getpagesize, which MinGW-w64
    declares nowhere. */
 extern void *sbrk (ptrdiff_t);

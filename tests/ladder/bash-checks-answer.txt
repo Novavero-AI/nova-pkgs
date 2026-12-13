@@ -48,7 +48,15 @@ nested subshells: the shell still has outermost
 500 command substitutions in a row: the last gave 500
 pipeline of ten elements counted to 8
 pipefail: the last element read [the middle element read [first] and fails]
-pipefail: the pipeline exited 0
+pipefail: the pipeline exited 1
+pipefail: of failures with 4 and 3 the pipeline exited 3
+PIPESTATUS: a builtin, a function, a subshell and a builtin gave 0 4 3 0
+PIPESTATUS: a negated pipeline gave 0 4 0 and exited 1
+lastpipe: 0 4 1
+SIGPIPE: the reader took [y]
+SIGPIPE: the writer that never stops gave 141 0
+SIGPIPE ignored: the reader took [y]
+SIGPIPE ignored: the writer gave 0 0
 BASH_XTRACEFD: the copy traced [+ : traced in a copy]
 a copy sees 100000 elements, the last 100000
 fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes

@@ -482,10 +482,13 @@ would keep. A program runs with its pipes and redirections, and so does a
 `#!` script. A subshell, a command or process substitution, a pipeline
 holding a builtin or function, a coprocess and a background job run in a copy
 of the shell: a new bash.exe that takes the running shell's memory at the same
-addresses and goes on from there. Without job control, which needs process
-groups, `pipefail` and `PIPESTATUS` have no effect, and nixpkgs' `setup.sh`
-sets `pipefail`. `setup.sh` has not run on this bash, and the stdenvs run
-busybox's `sh`.
+addresses and goes on from there. This bash has no job control, which needs
+process groups. A pipeline in the foreground is waited for as a whole, so
+`pipefail` and `PIPESTATUS` work for it, and one in the background gives the
+status of its last element alone. A builtin that writes to a pipe whose reader
+has gone ends as if by SIGPIPE, so `while :; do echo y; done | head -n 1`
+returns. `setup.sh` has not run on this bash, and the stdenvs run busybox's
+`sh`.
 
 ## Rust
 
@@ -535,7 +538,7 @@ What remains of the goal includes:
 
 - Packages from a pinned, unpatched nixpkgs building natively on the stdenv,
   in CI on x64 and ARM64. nixpkgs' stdenv needs a bash that runs its
-  `setup.sh`, which sets `pipefail` ([Bash](#bash)).
+  `setup.sh` ([Bash](#bash)).
 - Every rung rebuilding to the same bytes, across rebuilds and across x64 and
   ARM64 hosts.
 - An outsider reproducing the ladder from written instructions.

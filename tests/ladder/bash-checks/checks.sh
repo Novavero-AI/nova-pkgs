@@ -239,14 +239,41 @@ count_up () {
 }
 echo 0 | count_up | count_up | count_up | count_up | count_up | count_up | count_up | count_up | { read -r total; echo "pipeline of ten elements counted to $total"; }
 
-# pipefail: a bash built without job control keeps the status of a
-# pipeline's last element alone, so the option has no effect, and a failing
-# element in the middle leaves the pipeline's status as the last one's.
+# pipefail: the pipeline takes the exit status of the last element that
+# fails.  PIPESTATUS holds each element's exit status in order, and a `!'
+# before the pipeline negates its status and leaves PIPESTATUS as it is.
+read_and_fail () {
+  read -r _
+  return 4
+}
 set -o pipefail
 status=0
 echo first | { read -r line; echo "the middle element read [$line] and fails"; false; } | { read -r rest; echo "pipefail: the last element read [$rest]"; } || status=$?
-set +o pipefail
 echo "pipefail: the pipeline exited $status"
+status=0
+echo input | read_and_fail | (exit 3) | true || status=$?
+echo "pipefail: of failures with 4 and 3 the pipeline exited $status"
+set +o pipefail
+echo input | read_and_fail | (exit 3) | true
+echo "PIPESTATUS: a builtin, a function, a subshell and a builtin gave ${PIPESTATUS[*]}"
+! echo input | read_and_fail | true
+echo "PIPESTATUS: a negated pipeline gave ${PIPESTATUS[*]} and exited $?"
+
+# lastpipe: the last element runs in this shell, and its status ends PIPESTATUS.
+shopt -s lastpipe
+! echo input | read_and_fail | read -r _
+echo "lastpipe: ${PIPESTATUS[*]}"
+shopt -u lastpipe
+
+# SIGPIPE: a builtin that writes to a pipe whose reader has gone ends as if
+# by SIGPIPE, which is status 141, unless the shell ignores the signal, and
+# then the write fails and the builtin goes on.
+while :; do echo y; done | { read -r first; echo "SIGPIPE: the reader took [$first]"; }
+echo "SIGPIPE: the writer that never stops gave ${PIPESTATUS[*]}"
+trap '' PIPE
+while :; do echo y 2>/dev/null || break; done | { read -r first; echo "SIGPIPE ignored: the reader took [$first]"; }
+echo "SIGPIPE ignored: the writer gave ${PIPESTATUS[*]}"
+trap - PIPE
 
 # BASH_XTRACEFD: a copy traces to the file the variable names, which it opens
 # again.
