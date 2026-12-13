@@ -333,6 +333,25 @@ if [[ abcdefghijklmnopqrstuvwxyz012345-hello =~ ^[a-z0-9]{32}- ]]; then
   echo "regex: a store path's hash and dash matched ^[a-z0-9]{32}-"
 fi
 
+# Pathname expansion: a pattern gives the names in a directory that match
+# it, sorted, and test tells a file from a directory.  The last pattern's
+# directory is a store path, spelled with a drive letter and backslashes.
+: > glob-a.txt
+: > glob-b.txt
+: > glob-c.log
+names=(glob-*.txt)
+echo "glob: glob-*.txt gave ${names[*]}"
+for name in glob-c.*; do
+  if [ -f "$name" ]; then
+    echo "glob: $name is a file"
+  fi
+done
+for name in "$probe"/b*; do
+  if [ -d "$name" ]; then
+    echo "glob: ${name##*/} in probe's output is a directory"
+  fi
+done
+
 # A large array is in a copy.  It comes after every other copy, as freeing
 # it does not shrink the heap bash's malloc holds, which each copy reads.
 numbers=({1..100000})

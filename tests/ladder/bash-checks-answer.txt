@@ -68,6 +68,9 @@ regex: a variable's backreferences matched abba, groups [a] and [b]
 regex: \#! matched a script's first line
 regex: 9lives is not a variable name
 regex: a store path's hash and dash matched ^[a-z0-9]{32}-
+glob: glob-*.txt gave glob-a.txt glob-b.txt
+glob: glob-c.log is a file
+glob: bin in probe's output is a directory
 a copy sees 100000 elements, the last 100000
 fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
 fork-probe: the copy sees the parent's globals, heap and stack: yes

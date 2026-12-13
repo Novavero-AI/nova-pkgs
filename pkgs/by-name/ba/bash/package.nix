@@ -180,6 +180,11 @@ stdenv.mkDerivation {
   # compiles it, which leaves out the asserts that would call msvcrt's
   # _assert.  regex.h alone goes to win32/include, where configure and bash
   # find it, and the library is compiled against the same copy.
+  #
+  # BROKEN_DIRENT_D_INO makes bash take each entry readdir gives.  Without
+  # it, bash skips an entry whose d_ino is 0, and MinGW-w64's readdir gives 0
+  # for every entry, so no pattern would match a file.  bash's configure
+  # sets it for the other Windows hosts whose readdir does the same.
   preConfigure = ''
     cp -r "$port" win32
     cp "$regex/regex.h" win32/include/regex.h
@@ -189,7 +194,7 @@ stdenv.mkDerivation {
     done
     $CC -O2 -DNDEBUG -D_FILE_OFFSET_BITS=64 -Iwin32/include -c "$regex/regex.c" -o win32/regex.o
     $AR rcs win32/libw32.a win32/io.o win32/proc.o win32/signals.o win32/misc.o win32/fork.o win32/regex.o
-    export CPPFLAGS="$CPPFLAGS -I$PWD/win32/include" LIBS="$PWD/win32/libw32.a"
+    export CPPFLAGS="$CPPFLAGS -I$PWD/win32/include -DBROKEN_DIRENT_D_INO" LIBS="$PWD/win32/libw32.a"
   '';
 
   configureFlags = [
