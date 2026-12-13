@@ -13,10 +13,13 @@
 # splits a list of them into words, tests a file or sources it.  Only the
 # builder's two spellings are respelled, the store directory and the build
 # directory, so a backslash a package writes on purpose, as in
-# --program-prefix=a\b, stays.  A store path a package writes into
-# makeFlags, a phase or any other attribute this does not name keeps the
-# builder's spelling.  bash's own working directory is spelled with forward
-# slashes already.
+# --program-prefix=a\b, stays.  The exception is an output's path, which
+# nova-nix spells C:\nix\store\<hash>-<name>, with a backslash after the
+# store directory too, and which no package writes a backslash into on
+# purpose, so every backslash of it is respelled.  A store path a package
+# writes into makeFlags, a phase or any other attribute this does not name
+# keeps the builder's spelling.  bash's own working directory is spelled with
+# forward slashes already.
 builderStoreDir=$NIX_STORE
 builderBuildDir=$NIX_BUILD_TOP
 
@@ -29,6 +32,17 @@ respellPaths() {
     value=${value//"$builderBuildDir"/"${builderBuildDir//\\//}"}
     value=${value//"$builderStoreDir"/"${builderStoreDir//\\//}"}
     printf -v "$variable" '%s' "$value"
+  done
+}
+
+# forwardSlashes VARIABLE...: each variable's value with every backslash
+# respelled as a forward slash.
+forwardSlashes() {
+  local variable value
+  for variable in "$@"; do
+    [[ -v "$variable" ]] || continue
+    value=${!variable}
+    printf -v "$variable" '%s' "${value//\\//}"
   done
 }
 
@@ -48,9 +62,11 @@ respellPaths depsHostHost depsHostHostPropagated depsTargetTarget depsTargetTarg
 # configure script a package names.
 respellPaths CONFIG_SITE AR OBJDUMP STRIP dllSearchPath configureFlags prefix configureScript
 
-# Each output's path, which setup.sh reads as $out and $prefix.
+# Each output's path, which setup.sh reads as $out and $prefix, and which
+# configure writes into the Makefiles it generates, where the backslash before
+# the hash would start an escape.
 # shellcheck disable=SC2086
-respellPaths ${outputs:-out}
+forwardSlashes ${outputs:-out}
 
 # The outputs setup.sh writes a package's setup hook, its propagated inputs
 # and its user environment packages to: a package's dev and bin outputs when
