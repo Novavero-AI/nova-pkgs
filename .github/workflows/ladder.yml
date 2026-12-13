@@ -3695,7 +3695,11 @@ jobs:
   # run in a copy of itself, and compare what it wrote with
   # tests/ladder/bash-checks-answer.txt.  The checks also run fork-probe,
   # which tries the port's fork primitive from C and writes what held to the
-  # same file.
+  # same file.  The setupSh build has bash run nixpkgs' generic stdenv's
+  # setup.sh as a package's builder, through the phases that unpack, patch,
+  # configure, build, check, install and fix up a C program with a makefile,
+  # and the job compares the phases that ran and the program's output with
+  # tests/ladder/setup-sh-answer.txt.
   #
   # This stage's job takes under 7 minutes on the ARM64 leg under its
   # emulators, and the timeout is twice that.
@@ -3742,10 +3746,13 @@ jobs:
           path: ${{ runner.temp }}/handoff
 
       # The settings every build below runs under (the Stdenv job says why
-      # they are set here).
-      - name: State that nova-nix has no default substituter, and keep a failed build's directory
+      # they are set here), and the number of lines of a failed build's log
+      # that nova-nix's report of it shows, which is 25 unless a setting says
+      # otherwise: the setupSh build prints a line for each phase and each
+      # command make runs, so what failed can lie further back.
+      - name: State that nova-nix has no default substituter, keep a failed build's directory and show 200 lines of its log
         shell: bash
-        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true'
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true' 'log-lines = 200'
 
       - name: Serve the handoff
         shell: bash
@@ -3825,6 +3832,32 @@ jobs:
             echo "ok    checks wrote the lines of $expected"
           else
             echo "::error::checks' lines differ from $expected:"
+            diff "$expected" "$lines"
+            exit 1
+          fi
+
+      # tests/ladder/bash.nix's setupSh: bash as the builder of a package
+      # that sources nixpkgs' setup.sh and runs genericBuild on a C program
+      # (tests/ladder/setup-sh).  The build records each phase that ran in
+      # nix-support/phases, and installs the program, which prints a line;
+      # the two, with the carriage returns a console program's lines end in
+      # removed, are compared with tests/ladder/setup-sh-answer.txt.
+      - name: bash runs setup.sh through a package's phases, and the program it builds runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=tests/ladder/setup-sh-answer.txt
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/bash.nix -A setupSh | tail -n 1); then
+            echo "::error::setupSh did not build"
+            exit 1
+          fi
+          dir=$(cygpath -u "$out")
+          lines=$RUNNER_TEMP/setup-sh-lines.txt
+          { cat "$dir/nix-support/phases"; "$dir/bin/hello.exe"; } | tr -d '\r' > "$lines"
+          if cmp "$expected" "$lines"; then
+            echo "ok    setupSh ran the phases and its program wrote the lines of $expected"
+          else
+            echo "::error::setupSh's phases and program differ from $expected:"
             diff "$expected" "$lines"
             exit 1
           fi

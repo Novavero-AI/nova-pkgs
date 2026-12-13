@@ -11,9 +11,21 @@
 # own, loaded at its preferred address.  fork-probe-aslr is the same program
 # left to the loader's address randomisation, to show whether processes of
 # one image share a base.
+#
+# setupSh is a package whose builder is bash, running nixpkgs' generic
+# stdenv's setup.sh as that stdenv's packages do: the stdenv's own builder
+# writes the file a package sources first, from the setup.sh fetched at the
+# fixed revision below, and the package's builder (setup-sh/source-stdenv.sh)
+# sources it and runs genericBuild on a C program with a makefile.  Its
+# output holds the program, which CI runs, and the phases that ran, which
+# CI compares with setup-sh-answer.txt.
 let
   pkgs = import ../.. { };
-  inherit (pkgs) bash busybox-w32;
+  inherit (pkgs) bash busybox-w32 fetchurl gnumake;
+
+  # The bash that runs every builder below, as the checks do, and that the
+  # stdenv names as its shell.
+  shell = "${bash}/bin/bash.exe";
 
   probe = pkgs.stdenv.mkDerivation {
     name = "bash-probe";
@@ -56,14 +68,72 @@ let
     relayInterpreter = "${probe}/bin/probe";
     allowSubstitutes = false;
   };
+
+  # nixpkgs' generic stdenv's setup.sh at one revision, which the stdenv
+  # below sources a build with.
+  setupScript = fetchurl {
+    url = "https://raw.githubusercontent.com/NixOS/nixpkgs/5eb598da22ce76bc18ec85ecc1de66ca838b3514/pkgs/stdenv/generic/setup.sh";
+    sha256 = "6d4bedeeb9a40cca94eed15bea2ce3ab77f65908470c62b62399ba9b04ac02ab";
+  };
+
+  # The stdenv a package sources, with what nixpkgs' sets for a host that is
+  # neither ELF nor Mach-O: bash as the shell, busybox's applets and GNU make
+  # on PATH, and the compiler and the recording hook as setup hooks the
+  # build takes as inputs (setup-sh/stdenv-builder.sh writes the file).
+  setupStdenv = derivation {
+    name = "setup-sh-stdenv";
+    system = "x86_64-windows";
+    builder = shell;
+    args = [
+      "-e"
+      ./setup-sh/stdenv-builder.sh
+    ];
+    inherit shell;
+    initialPath = [
+      pkgs.seedStdenv.applets
+      gnumake
+    ];
+    defaultNativeBuildInputs = [
+      ./setup-sh/record-phases.sh
+      pkgs.stdenv.cc
+    ];
+    defaultBuildInputs = [ ];
+    preHook = ''
+      export NIX_DONT_SET_RPATH=1
+      export NIX_NO_SELF_RPATH=1
+    '';
+    setup = setupScript;
+    allowSubstitutes = false;
+  };
+
+  # The package.  unpackCmd copies the source directory where setup.sh's own
+  # unpack would pass cp options that busybox's cp lacks.  makeFlags give
+  # the makefile the output as its PREFIX, as a package's own do.
+  setupSh = derivation {
+    name = "setup-sh-hello";
+    system = "x86_64-windows";
+    builder = shell;
+    args = [
+      "-e"
+      ./setup-sh/source-stdenv.sh
+      ./setup-sh/package-builder.sh
+    ];
+    stdenv = setupStdenv;
+    src = ./setup-sh/hello;
+    unpackCmd = ''cp -r "$curSrc" "$(stripHash "$curSrc")"'';
+    CC = "gcc";
+    makeFlags = "PREFIX=$(out)";
+    doCheck = "1";
+    allowSubstitutes = false;
+  };
 in
 {
-  inherit probe scripts;
+  inherit probe scripts setupSh;
 
   checks = derivation {
     name = "bash-checks";
     system = "x86_64-windows";
-    builder = "${bash}/bin/bash.exe";
+    builder = shell;
     args = [ ./bash-checks/checks.sh ];
     inherit probe scripts;
     allowSubstitutes = false;

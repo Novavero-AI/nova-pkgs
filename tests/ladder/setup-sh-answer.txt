@@ -1,0 +1,8 @@
+unpackPhase
+patchPhase
+configurePhase
+buildPhase
+checkPhase
+installPhase
+fixupPhase
+hello from a build run by setup.sh

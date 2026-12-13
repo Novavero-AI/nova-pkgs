@@ -1,18 +1,21 @@
 # bash, read back as the build driver reads it: what it and
 # tests/ladder/bash.nix's checks add to the closure of the package set's
-# stdenv.  The leaves it adds are bash's tarball and GNU's twenty official
-# patches, each fetched fixed-output.  A derivation runs busybox's awk over
-# the patches with context-to-unified.awk, and bash applies its output, one
-# patch for each in order, then win32.patch.  A second derivation extracts the
-# files of glibc's regex from the release archive busybox-w32 is built from,
-# which adds no leaf, and bash compiles them into the port's library, where
-# configure finds regcomp and regexec.  bash is configured without job
-# control, line editing, history, translations or network redirections, with
-# its own malloc and the cache answers the port gives configure, and is linked
-# with the port's main at a fixed image base, which its copies of itself need.
+# stdenv.  The leaves it adds are bash's tarball, GNU's twenty official
+# patches and nixpkgs' setup.sh, each fetched fixed-output.  A derivation runs
+# busybox's awk over the patches with context-to-unified.awk, and bash applies
+# its output, one patch for each in order, then win32.patch.  A second
+# derivation extracts the files of glibc's regex from the release archive
+# busybox-w32 is built from, which adds no leaf, and bash compiles them into
+# the port's library, where configure finds regcomp and regexec.  bash is
+# configured without job control, line editing, history, translations or
+# network redirections, with its own malloc and the cache answers the port
+# gives configure, and is linked with the port's main at a fixed image base,
+# which its copies of itself need.
 # The checks run bash itself as the builder, with probe, which the stdenv
 # builds and which holds fork-probe too, and a #! script whose interpreter is
-# bash.
+# bash.  setupSh is a package whose builder is bash too, sourcing the setup.sh
+# of nixpkgs' generic stdenv, fetched from a fixed revision, through a stdenv
+# derivation that has bash as its shell.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
@@ -22,12 +25,21 @@ let
   bashRoot = "pkgs.bash";
   checksRoot = "bash.checks";
   scriptsRoot = "bash.scripts";
+  setupShRoot = "bash.setupSh";
+  appletsRoot = "pkgs.seedStdenv.applets";
+  gnumakeRoot = "pkgs.gnumake";
   roots = [
     stdenvRoot
     bashRoot
     checksRoot
     scriptsRoot
+    setupShRoot
   ];
+
+  # The revision of nixpkgs whose setup.sh the stdenv sources, and the
+  # SHA-256 of that file.
+  nixpkgsRevision = "5eb598da22ce76bc18ec85ecc1de66ca838b3514";
+  setupScriptHash = "6d4bedeeb9a40cca94eed15bea2ce3ab77f65908470c62b62399ba9b04ac02ab";
 
   # The numbers of GNU's official patches, as their file names spell them.
   patchNumbers = builtins.genList (
@@ -59,6 +71,7 @@ let
   bash = g.derivationOf bashRoot;
   checks = g.derivationOf checksRoot;
   scripts = g.derivationOf scriptsRoot;
+  setupSh = g.derivationOf setupShRoot;
 
   # The derivation of the rung with a name, or null where it has none.
   named =
@@ -91,6 +104,15 @@ let
     "regex_internal.h"
     "regexec.c"
   ];
+
+  setupStdenv = named "setup-sh-stdenv";
+  setupScript = named "setup.sh";
+
+  # An argument as a test compares it: the name of a file of this
+  # repository a derivation reads, and any other argument as it is.
+  argumentName =
+    argument:
+    if g.hasPrefix "${g.storeDir}/" argument then g.sourceName (builtins.baseNameOf argument) else argument;
 in
 runTests {
   "derivations added" = {
@@ -104,15 +126,24 @@ runTests {
         "bash-probe"
         "bash-scripts"
         "bash-checks"
+        "setup-sh-stdenv"
+        "setup-sh-hello"
+        "setup.sh"
       ]
       ++ map (number: "bash53-${number}") patchNumbers
     );
   };
 
-  "the leaves it adds are bash's tarball and GNU's official patches, each fetched fixed-output" = {
+  "the leaves it adds are bash's tarball, GNU's official patches and nixpkgs' setup.sh, each fetched fixed-output" = {
     expr = g.leavesOf added;
     expected = {
-      names = g.sorted ([ "bash-5.3.tar.gz" ] ++ map (number: "bash53-${number}") patchNumbers);
+      names = g.sorted (
+        [
+          "bash-5.3.tar.gz"
+          "setup.sh"
+        ]
+        ++ map (number: "bash53-${number}") patchNumbers
+      );
       allFixedFetches = true;
     };
   };
@@ -199,6 +230,79 @@ runTests {
       scripts.env.out
       "${bash.env.out}/bin/bash"
       "${probe.env.out}/bin/probe"
+    ];
+  };
+
+  "setup.sh is nixpkgs' generic stdenv's, at one revision, fixed-output by its SHA-256" = {
+    expr = [
+      (g.variable "url" setupScript)
+      (g.variable "outputHash" setupScript)
+    ];
+    expected = [
+      "https://raw.githubusercontent.com/NixOS/nixpkgs/${nixpkgsRevision}/pkgs/stdenv/generic/setup.sh"
+      setupScriptHash
+    ];
+  };
+
+  "the stdenv's builder is bash, which is its shell, with busybox's applets and GNU make on PATH, a setup hook and the compiler as inputs, and setup.sh" = {
+    expr =
+      let
+        inputs = g.wordsOf "defaultNativeBuildInputs" setupStdenv;
+      in
+      [
+        setupStdenv.builder
+        (map argumentName setupStdenv.args)
+        (g.variable "shell" setupStdenv)
+        (g.wordsOf "initialPath" setupStdenv)
+        (map argumentName (g.take 1 inputs))
+        (g.drop 1 inputs)
+        (g.variable "defaultBuildInputs" setupStdenv)
+        (g.variable "setup" setupStdenv)
+      ];
+    expected = [
+      "${bash.env.out}/bin/bash.exe"
+      [
+        "-e"
+        "stdenv-builder.sh"
+      ]
+      "${bash.env.out}/bin/bash.exe"
+      [
+        (g.outputOf appletsRoot)
+        (g.outputOf gnumakeRoot)
+      ]
+      [ "record-phases.sh" ]
+      [ (g.outputOf stdenvRoot) ]
+      ""
+      setupScript.env.out
+    ];
+  };
+
+  "the package's builder is bash, which sources the stdenv's setup and then the package's builder script, and its makefile gets the output as PREFIX" = {
+    expr = [
+      setupSh.builder
+      (map argumentName setupSh.args)
+      (g.variable "stdenv" setupSh)
+      (g.variable "makeFlags" setupSh)
+      (g.variable "doCheck" setupSh)
+      (g.variable "CC" setupSh)
+      (g.copiedSources [ setupSh ])
+    ];
+    expected = [
+      "${bash.env.out}/bin/bash.exe"
+      [
+        "-e"
+        "source-stdenv.sh"
+        "package-builder.sh"
+      ]
+      setupStdenv.env.out
+      "PREFIX=$(out)"
+      "1"
+      "gcc"
+      [
+        "hello"
+        "package-builder.sh"
+        "source-stdenv.sh"
+      ]
     ];
   };
 }
