@@ -102,6 +102,10 @@
   # toolchain, the Stdenv stage.
   stdenv = [ "stdenv.cc" ];
 
-  # GNU Bash, built by that stdenv, the Bash stage.
-  bash = [ "bash" ];
+  # GNU make, which the stdenv's GCC compiles to run recipes through bash,
+  # and GNU Bash, both built by that stdenv, the Bash stage.
+  bash = [
+    "gnumake-native"
+    "bash"
+  ];
 }

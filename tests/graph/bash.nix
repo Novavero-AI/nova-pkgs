@@ -15,7 +15,10 @@
 # builds and which holds fork-probe too, and a #! script whose interpreter is
 # bash.  setupSh is a package whose builder is bash too, sourcing the setup.sh
 # of nixpkgs' generic stdenv, fetched from a fixed revision, through a stdenv
-# derivation that has bash as its shell.
+# derivation that has bash as its shell.  The make both run is gnumake-native,
+# which adds one derivation and no leaf: it compiles make's archive, the one
+# gnumake does, with the stdenv's GCC, by build_w32.bat's gcc mode, so that
+# make runs a recipe through its shell with -c and not from a batch file.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
@@ -28,12 +31,14 @@ let
   setupShRoot = "bash.setupSh";
   appletsRoot = "pkgs.seedStdenv.applets";
   gnumakeRoot = "pkgs.gnumake";
+  nativeMakeRoot = "pkgs.gnumake-native";
   roots = [
     stdenvRoot
     bashRoot
     checksRoot
     scriptsRoot
     setupShRoot
+    nativeMakeRoot
   ];
 
   # The revision of nixpkgs whose setup.sh the stdenv sources, and the
@@ -72,6 +77,8 @@ let
   checks = g.derivationOf checksRoot;
   scripts = g.derivationOf scriptsRoot;
   setupSh = g.derivationOf setupShRoot;
+  nativeMake = g.derivationOf nativeMakeRoot;
+  tinyccMake = g.derivationOf gnumakeRoot;
 
   # The derivation of the rung with a name, or null where it has none.
   named =
@@ -108,6 +115,67 @@ let
   setupStdenv = named "setup-sh-stdenv";
   setupScript = named "setup.sh";
 
+  # make's archive, which gnumake unpacks and gnumake-native is built from.
+  makeArchives = map (drv: drv.env.out) (
+    builtins.filter (drv: g.isFetch drv && drv.name == "make-4.4.1.tar.gz") (g.needed [ gnumakeRoot ])
+  );
+
+  # The commands of a make's build that compile a source, whose last word
+  # is the source, and those that link.
+  compilesOf = script: builtins.filter (line: g.hasInfix " -c -o " line) (g.lines script);
+  linksOf = script: map g.words (builtins.filter (line: g.hasInfix " -o make.exe " line) (g.lines script));
+  sourceOfCompile =
+    line:
+    let
+      found = g.words line;
+    in
+    builtins.elemAt found (builtins.length found - 1);
+  nativeBuild = g.variable "buildPhase" nativeMake;
+
+  # The edits to make's sources, each replacing the one place in a file
+  # where match is: the directories its search paths name, which resolve
+  # against the current drive's root, and then a negative file time, which
+  # is the oldest time make holds.
+  makeEdits = [
+    {
+      file = "src/read.c";
+      match = "\"/usr/gnu/include\",";
+      replacement = "/**/";
+    }
+    {
+      file = "src/read.c";
+      match = "\"/usr/local/include\",";
+      replacement = "/**/";
+    }
+    {
+      file = "src/read.c";
+      match = "\"/usr/include\",";
+      replacement = "/**/";
+    }
+    {
+      file = "src/remake.c";
+      match = "\"/lib\",";
+      replacement = "/**/";
+    }
+    {
+      file = "src/remake.c";
+      match = "\"/usr/lib\",";
+      replacement = "/**/";
+    }
+    {
+      file = "src/file.c";
+      match = "int offset = ORDINARY_MTIME_MIN + (FILE_TIMESTAMP_HI_RES ? ns : 0);";
+      replacement = "int offset = ORDINARY_MTIME_MIN + (FILE_TIMESTAMP_HI_RES ? ns : 0); if (stamp < 0) return ORDINARY_MTIME_MIN;";
+    }
+  ];
+
+  # kaem reads \" in a quoted argument as a quote.
+  kaemQuote = builtins.replaceStrings [ "\"" ] [ "\\\"" ];
+
+  # build_w32.bat's flags for gcc, less the debugging information, which
+  # names the build directory.
+  nativeFlags = "-mthreads -Wall -std=gnu99 -O2 -I src -I lib -I src/w32/include -DHAVE_CONFIG_H";
+
   # An argument as a test compares it: the name of a file of this
   # repository a derivation reads, and any other argument as it is.
   argumentName =
@@ -126,6 +194,7 @@ runTests {
         "bash-probe"
         "bash-scripts"
         "bash-checks"
+        "gnumake-native-4.4.1"
         "setup-sh-stdenv"
         "setup-sh-hello"
         "setup.sh"
@@ -210,7 +279,7 @@ runTests {
     ];
   };
 
-  "the checks run bash itself as the builder, with probe, GNU make and the #! scripts, whose interpreters are bash and probe" = {
+  "the checks run bash itself as the builder, with probe, gnumake-native and the #! scripts, whose interpreters are bash and probe" = {
     expr = [
       checks.builder
       (builtins.filter (name: name == "checks.sh") (
@@ -229,9 +298,65 @@ runTests {
       [ "checks.sh" ]
       probe.env.out
       scripts.env.out
-      "${g.outputOf gnumakeRoot}/bin/make.exe"
+      "${g.outputOf nativeMakeRoot}/bin/make.exe"
       "${bash.env.out}/bin/bash"
       "${probe.env.out}/bin/probe"
+    ];
+  };
+
+  "gnumake-native is built from the archive gnumake is, by the stdenv's gcc, with no configure" = {
+    expr = [
+      (g.wordsOf "src" nativeMake)
+      (g.variable "dontConfigure" nativeMake)
+      (g.variable "CC" nativeMake)
+      (g.wordsOf "initialPath" nativeMake)
+    ];
+    expected = [
+      makeArchives
+      "1"
+      "gcc"
+      [
+        (g.outputOf appletsRoot)
+        (g.outputOf gnumakeRoot)
+        (g.outputOf stdenvRoot)
+      ]
+    ];
+  };
+
+  "gnumake and gnumake-native make the same six edits to make's sources, in the same order" = {
+    expr = [
+      (builtins.filter (g.hasPrefix "replace ") (g.lines (g.scriptOf tinyccMake)))
+      (builtins.filter (g.hasPrefix "replaceOnce ") (g.lines (g.variable "preConfigure" nativeMake)))
+    ];
+    expected = [
+      (map (edit: ''replace --file ${edit.file} --output ${edit.file} --match-on "${kaemQuote edit.match}" --replace-with "${kaemQuote edit.replacement}"'') makeEdits)
+      (map (edit: "replaceOnce '${edit.file}' '${edit.match}' '${edit.replacement}'") makeEdits)
+    ];
+  };
+
+  "gnumake-native compiles the sources gnumake does but dirent.c with build_w32.bat's flags for gcc, and links no import library" = {
+    expr =
+      let
+        links = linksOf nativeBuild;
+      in
+      [
+        (builtins.all (line: g.hasPrefix "$CC ${nativeFlags} -c -o " line) (compilesOf nativeBuild))
+        (map sourceOfCompile (compilesOf nativeBuild) ++ [ "src/w32/compat/dirent.c" ])
+        (map (g.take 4) links)
+        (builtins.all (link: builtins.all (g.hasSuffix ".o") (g.drop 4 link)) links)
+      ];
+    expected = [
+      true
+      (map sourceOfCompile (compilesOf (g.scriptOf tinyccMake)))
+      [
+        [
+          "$CC"
+          "-mthreads"
+          "-o"
+          "make.exe"
+        ]
+      ]
+      true
     ];
   };
 
@@ -246,7 +371,7 @@ runTests {
     ];
   };
 
-  "the stdenv's builder is bash, which is its shell, with busybox's applets and GNU make on PATH, a setup hook and the compiler as inputs, and setup.sh" = {
+  "the stdenv's builder is bash, which is its shell, with busybox's applets and gnumake-native on PATH, a setup hook and the compiler as inputs, and setup.sh" = {
     expr =
       let
         inputs = g.wordsOf "defaultNativeBuildInputs" setupStdenv;
@@ -270,7 +395,7 @@ runTests {
       "${bash.env.out}/bin/bash.exe"
       [
         (g.outputOf appletsRoot)
-        (g.outputOf gnumakeRoot)
+        (g.outputOf nativeMakeRoot)
       ]
       [ "record-phases.sh" ]
       [ (g.outputOf stdenvRoot) ]

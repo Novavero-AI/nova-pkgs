@@ -3699,7 +3699,10 @@ jobs:
   # setup.sh as a package's builder, through the phases that unpack, patch,
   # configure, build, check, install and fix up a C program with a makefile,
   # and the job compares the phases that ran and the program's output with
-  # tests/ladder/setup-sh-answer.txt.
+  # tests/ladder/setup-sh-answer.txt.  The make both run is gnumake-native,
+  # GNU make compiled by the stdenv's GCC: the TinyCC build runs a recipe
+  # from a batch file whose lines end in CR LF, and bash takes the CR as part
+  # of each line's last word.
   #
   # This stage's job takes under 7 minutes on the ARM64 leg under its
   # emulators, and the timeout is twice that.
@@ -3783,6 +3786,14 @@ jobs:
         if: inputs.mode == 'substitute'
         shell: bash
         run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" bash build
+
+      - name: Build gnumake-native
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$SECONDS
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gnumake-native
+          echo "== gnumake-native built in $((SECONDS - start)) s"
 
       - name: Build bash
         shell: bash

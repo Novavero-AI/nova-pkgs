@@ -78,6 +78,13 @@ rec {
     else
       throw "callPackage: ${toString fn} called without required argument(s): ${builtins.concatStringsSep ", " required}";
 
+  # escapeShellArg arg
+  #
+  # arg, which toString makes a string, as one word of a POSIX shell command
+  # that the shell reads as it is: in single quotes, where each single quote
+  # the string holds is closed, written escaped and reopened.
+  escapeShellArg = arg: "'${builtins.replaceStrings [ "'" ] [ "'\\''" ] (toString arg)}'";
+
   # makeMkDerivation derive fnOrAttrs
   #
   # A stdenv's mkDerivation, for the stdenv whose derive takes a package's

@@ -19,9 +19,14 @@
 # sources it and runs genericBuild on a C program with a makefile.  Its
 # output holds the program, which CI runs, and the phases that ran, which
 # CI compares with setup-sh-answer.txt.
+#
+# The make that runs recipes through bash is gnumake-native, in both.  The
+# TinyCC build, gnumake, runs a recipe that needs a shell from a batch file
+# whose lines end in CR LF, and bash reads the CR as part of each line's last
+# word; gnumake-native's package.nix says why its make runs no such file.
 let
   pkgs = import ../.. { };
-  inherit (pkgs) bash busybox-w32 fetchurl gnumake;
+  inherit (pkgs) bash busybox-w32 fetchurl gnumake-native;
 
   # The bash that runs every builder below, as the checks do, and that the
   # stdenv names as its shell.
@@ -77,9 +82,10 @@ let
   };
 
   # The stdenv a package sources, with what nixpkgs' sets for a host that is
-  # neither ELF nor Mach-O: bash as the shell, busybox's applets and GNU make
-  # on PATH, and the compiler and the recording hook as setup hooks the
-  # build takes as inputs (setup-sh/stdenv-builder.sh writes the file).
+  # neither ELF nor Mach-O: bash as the shell, busybox's applets and
+  # gnumake-native on PATH, and the compiler and the recording hook as setup
+  # hooks the build takes as inputs (setup-sh/stdenv-builder.sh writes the
+  # file).
   setupStdenv = derivation {
     name = "setup-sh-stdenv";
     system = "x86_64-windows";
@@ -91,7 +97,7 @@ let
     inherit shell;
     initialPath = [
       pkgs.seedStdenv.applets
-      gnumake
+      gnumake-native
     ];
     defaultNativeBuildInputs = [
       ./setup-sh/record-phases.sh
@@ -136,7 +142,7 @@ in
     builder = shell;
     args = [ ./bash-checks/checks.sh ];
     inherit probe scripts;
-    make = "${gnumake}/bin/make.exe";
+    make = "${gnumake-native}/bin/make.exe";
     allowSubstitutes = false;
   };
 }

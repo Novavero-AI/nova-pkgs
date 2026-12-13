@@ -9,23 +9,9 @@
 # sys/param.h, strings.h and unistd.h where TinyCC's do not, so make
 # compiles with tinycc-native's predefined __MINGW32__ undefined.
 #
-# nixpkgs' second patch takes /usr/gnu/include, /usr/local/include and
-# /usr/include out of the directories make searches for an included
-# makefile, and /lib and /usr/lib out of those it searches for -l<name>.
-# On Windows those resolve against the current drive's root, which no
-# derivation names, so each is replaced here by an empty comment (kaem drops
-# an argument that is empty or a single space).  Its first patch
-# concerns the Unix shell and its third Mes's C library; neither applies.
-#
-# make holds a file's time as an unsigned number, so a time before 1970,
-# negative as the C runtime gives it, wraps around to the newest time make
-# can hold.  The store dates every file one second after 1970 began, UTC,
-# and in a time zone west of UTC, such as US Eastern, msvcrt gives that
-# time as -1, as does the UCRT.  Each header in the store would be newer
-# than anything compiled from it: make would print "Timestamp out of
-# range" for each and compile a package's objects again on every make it
-# ran.  src/file.c is edited to take a negative time as the oldest time
-# make holds, which a time before 1970 is.
+# make's sources take the edits common.nix lists, which are nixpkgs' second
+# patch and a time before 1970.  Its first patch concerns the Unix shell and
+# its third Mes's C library; neither applies.
 #
 # The link takes user32 for wsprintfA and an import library for advapi32,
 # whose InitializeSecurityDescriptor make calls before every child process
@@ -39,14 +25,15 @@
 }:
 let
   inherit (stage0-pe32) kaem;
+  inherit (import ./common.nix { inherit fetchurl; })
+    version
+    tarball
+    sources
+    objectOf
+    edits
+    ;
 
   pname = "gnumake";
-  version = "4.4.1";
-
-  tarball = fetchurl {
-    url = "mirror://gnu/make/make-${version}.tar.gz";
-    hash = "sha256-3Rb7HWe/q3mnL16DkHNcSePo5wtJRaFasfgd23hlj7M=";
-  };
 
   # TinyCC's import library format, with the one name make takes from
   # advapi32.dll.
@@ -57,51 +44,16 @@ let
     InitializeSecurityDescriptor
   '';
 
-  # build_w32.bat's sources for tcc, in its order.  src/misc.c and
-  # src/w32/subproc/misc.c share a name, so each object is named for its
-  # whole path.
-  sources = [
-    "src/ar.c"
-    "src/arscan.c"
-    "src/commands.c"
-    "src/default.c"
-    "src/dir.c"
-    "src/expand.c"
-    "src/file.c"
-    "src/function.c"
-    "src/getopt.c"
-    "src/getopt1.c"
-    "src/guile.c"
-    "src/hash.c"
-    "src/implicit.c"
-    "src/job.c"
-    "src/load.c"
-    "src/loadapi.c"
-    "src/main.c"
-    "src/misc.c"
-    "src/output.c"
-    "src/read.c"
-    "src/remake.c"
-    "src/remote-stub.c"
-    "src/rule.c"
-    "src/shuffle.c"
-    "src/signame.c"
-    "src/strcache.c"
-    "src/variable.c"
-    "src/version.c"
-    "src/vpath.c"
-    "src/w32/pathstuff.c"
-    "src/w32/w32os.c"
-    "src/w32/compat/posixfcn.c"
-    "src/w32/subproc/misc.c"
-    "src/w32/subproc/sub_proc.c"
-    "src/w32/subproc/w32err.c"
-    "lib/fnmatch.c"
-    "lib/glob.c"
-    "lib/getloadavg.c"
-    "src/w32/compat/dirent.c"
-  ];
-  objectOf = source: builtins.replaceStrings [ "/" ".c" ] [ "-" ".o" ] source;
+  # kaem reads \" in a quoted argument as a quote, which the C text of an
+  # edit has in its strings.
+  kaemQuote = builtins.replaceStrings [ "\"" ] [ "\\\"" ];
+  replaceCommand =
+    edit:
+    "replace --file ${edit.file} --output ${edit.file} --match-on \"${kaemQuote edit.match}\" --replace-with \"${kaemQuote edit.replacement}\"";
+
+  # build_w32.bat's sources for tcc, which compiles src/w32/compat/dirent.c
+  # last, as TinyCC's C library has no dirent.
+  tccSources = sources ++ [ "src/w32/compat/dirent.c" ];
 
   cc = "${tinycc-native.compiler}/bin/tcc.exe";
 
@@ -129,20 +81,15 @@ kaem.runCommand "${pname}-${version}" tinycc-native.env ''
   cp lib/glob.in.h lib/glob.h
   cp lib/fnmatch.in.h lib/fnmatch.h
 
-  replace --file src/read.c --output src/read.c --match-on "\"/usr/gnu/include\"," --replace-with "/**/"
-  replace --file src/read.c --output src/read.c --match-on "\"/usr/local/include\"," --replace-with "/**/"
-  replace --file src/read.c --output src/read.c --match-on "\"/usr/include\"," --replace-with "/**/"
-  replace --file src/remake.c --output src/remake.c --match-on "\"/lib\"," --replace-with "/**/"
-  replace --file src/remake.c --output src/remake.c --match-on "\"/usr/lib\"," --replace-with "/**/"
-  replace --file src/file.c --output src/file.c --match-on "int offset = ORDINARY_MTIME_MIN + (FILE_TIMESTAMP_HI_RES ? ns : 0);" --replace-with "int offset = ORDINARY_MTIME_MIN + (FILE_TIMESTAMP_HI_RES ? ns : 0); if (stamp < 0) return ORDINARY_MTIME_MIN;"
+  ${builtins.concatStringsSep "\n" (map replaceCommand edits)}
 
   ${builtins.concatStringsSep "\n" (
-    map (source: "${cc} ${cflags} -c -o ${objectOf source} ${source}") sources
+    map (source: "${cc} ${cflags} -c -o ${objectOf source} ${source}") tccSources
   )}
 
   mkdir -p ''${out}/bin
   ${cc} -B ${tinycc-native.libs}/lib -o ''${out}/bin/make.exe ${
-    builtins.concatStringsSep " " (map objectOf sources)
+    builtins.concatStringsSep " " (map objectOf tccSources)
   } -luser32 ${advapi32}
   chmod 555 ''${out}/bin/make.exe
 ''
