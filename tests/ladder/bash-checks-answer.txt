@@ -71,6 +71,10 @@ regex: a store path's hash and dash matched ^[a-z0-9]{32}-
 glob: glob-*.txt gave glob-a.txt glob-b.txt
 glob: glob-c.log is a file
 glob: bin in probe's output is a directory
+a program by a relative path printed [relative]
+a program by a relative path exited 0
+bash -c ran a list that printed [listed]
+bash -c exited 0
 a copy sees 100000 elements, the last 100000
 fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
 fork-probe: the copy sees the parent's globals, heap and stack: yes

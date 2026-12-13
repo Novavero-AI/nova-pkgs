@@ -352,6 +352,25 @@ for name in "$probe"/b*; do
   fi
 done
 
+# A program named by a path relative to the working directory, as a
+# makefile's recipe names one it built, run from a copy that changed to the
+# program's directory.
+status=0
+( cd "$probe\\bin" && ./probe args 0 relative ) > relative.out || status=$?
+while IFS= read -r line; do
+  echo "a program by a relative path printed $line"
+done < relative.out
+echo "a program by a relative path exited $status"
+
+# bash -c, as make runs a recipe through its SHELL: a list whose first
+# command writes a file the second reads.
+status=0
+"$BASH" -c 'probe args 0 listed > listed.out && probe cat < listed.out' > listed-copy.out || status=$?
+while IFS= read -r line; do
+  echo "bash -c ran a list that printed $line"
+done < listed-copy.out
+echo "bash -c exited $status"
+
 # A large array is in a copy.  It comes after every other copy, as freeing
 # it does not shrink the heap bash's malloc holds, which each copy reads.
 numbers=({1..100000})
