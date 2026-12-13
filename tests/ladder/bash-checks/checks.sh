@@ -374,11 +374,13 @@ echo "bash -c exited $status"
 
 # GNU make running recipes through this bash as its SHELL, as setup.sh's
 # phases run make: a builtin, a redirection, and a list whose first command
-# writes a file the second reads.  SHELL is the program's path with its
+# writes a file the second reads.  The builtin's word is quoted, which takes
+# it to the shell: make runs a line of plain words itself, as a program, and
+# its Windows build counts echo among those.  SHELL is the program's path with its
 # .exe, as setup.sh gives it: make takes a shell only at the exact path it
 # names.  A target that fails is made again with make's account of the jobs
 # it starts, which goes to the log.
-printf 'echoed:\n\techo made\nredirected:\n\tprobe args 0 made > made.out\nlisted:\n\tprobe args 0 a > made-list.out && probe cat < made-list.out\n' > recipes.mk
+printf 'echoed:\n\techo "made"\nredirected:\n\tprobe args 0 made > made.out\nlisted:\n\tprobe args 0 a > made-list.out && probe cat < made-list.out\n' > recipes.mk
 for target in echoed redirected listed; do
   status=0
   "$make" -s -f recipes.mk SHELL="$shell" "$target" > "make-$target.out" || status=$?
