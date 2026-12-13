@@ -27,6 +27,7 @@ extern "C" {
 
 /* Descriptors and files. */
 extern int w32_open (const char *, int, ...);
+extern int w32_mkstemp (char *);
 extern int w32_close (int);
 extern int w32_dup (int);
 extern int w32_dup2 (int, int);

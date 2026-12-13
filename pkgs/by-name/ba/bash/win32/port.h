@@ -70,6 +70,13 @@ extern DWORD w32_fork_failure;
 extern int w32_bash_main (int argc, char **argv, char **envp);
 
 /* ---------------------------------------------------------------------- */
+/* Descriptors and files (io.c)                                           */
+/* ---------------------------------------------------------------------- */
+
+/* The errno that a Windows error code stands for. */
+extern int w32_errno_from_error (DWORD error);
+
+/* ---------------------------------------------------------------------- */
 /* Starting processes (proc.c)                                            */
 /* ---------------------------------------------------------------------- */
 
@@ -125,9 +132,6 @@ extern int w32_children_full (void);
 
 /* Keep PROCESS, the process with id PID, as a child until waitpid reaps it. */
 extern void w32_child_add (DWORD pid, HANDLE process);
-
-/* The errno that a Windows error code stands for. */
-extern int w32_errno_from_error (DWORD error);
 
 /* ---------------------------------------------------------------------- */
 /* Signals (signals.c)                                                    */

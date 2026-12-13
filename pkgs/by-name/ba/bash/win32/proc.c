@@ -217,32 +217,6 @@ put_environment (struct buffer *b, char *const *envp)
 /* Spawning                                                               */
 /* ---------------------------------------------------------------------- */
 
-int
-w32_errno_from_error (DWORD error)
-{
-  switch (error)
-    {
-    case ERROR_FILE_NOT_FOUND:
-    case ERROR_PATH_NOT_FOUND:
-    case ERROR_INVALID_NAME:
-    case ERROR_BAD_PATHNAME:
-      return ENOENT;
-    case ERROR_ACCESS_DENIED:
-    case ERROR_SHARING_VIOLATION:
-      return EACCES;
-    case ERROR_BAD_EXE_FORMAT:
-    case ERROR_EXE_MACHINE_TYPE_MISMATCH:
-      return ENOEXEC;
-    case ERROR_NOT_ENOUGH_MEMORY:
-    case ERROR_OUTOFMEMORY:
-      return ENOMEM;
-    case ERROR_FILENAME_EXCED_RANGE:
-      return E2BIG;
-    default:
-      return EINVAL;
-    }
-}
-
 /* PATH with backslashes, and .exe added where PATH names no file and has
    no extension of its own, as an interpreter line names a program. */
 static char *

@@ -8,7 +8,14 @@
    on POSIX, each appending as it did here.
 
    Every file opens in binary mode: bash reads and writes bytes, and a
-   script's output is the same on Windows as elsewhere. */
+   script's output is the same on Windows as elsewhere.  Every file also
+   opens with the sharing POSIX gives, which includes deleting and renaming
+   it while a descriptor holds it open.  msvcrt's open leaves that out, and
+   bash unlinks the file of a here-document or a ${ command; } while it
+   holds the file open. */
+
+/* Declares rand_s, which w32_mkstemp draws its names from. */
+#define _CRT_RAND_S
 
 #include <errno.h>
 #include <stdarg.h>
@@ -22,6 +29,8 @@
 #include <sys/stat.h>
 #include <termios.h>
 #include <unistd.h>
+
+#include "port.h"
 
 #undef close
 #undef dup
@@ -40,6 +49,23 @@
 
 /* How many bytes of a file say whether it is a program: "#!" or "MZ". */
 #define MAGIC_BYTES 2
+
+/* What other opens of a file are allowed while a descriptor holds it: all
+   of them, deleting and renaming included. */
+#define OPEN_SHARE_MODE (FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE)
+
+/* A temporary file's template ends in TEMP_NAME_SUFFIX, which w32_mkstemp
+   replaces with as many characters of TEMP_NAME_LETTERS. */
+#define TEMP_NAME_SUFFIX "XXXXXX"
+#define TEMP_NAME_SUFFIX_LEN (sizeof (TEMP_NAME_SUFFIX) - 1)
+#define TEMP_NAME_LETTERS \
+  "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+#define TEMP_NAME_LETTER_COUNT (sizeof (TEMP_NAME_LETTERS) - 1)
+
+/* How many names w32_mkstemp tries.  Each is one of 62^6, so a name that
+   exists is another process's file and the next try finds a free one; the
+   bound stops a directory that answers EEXIST for every name. */
+#define TEMP_NAME_TRIES 100
 
 /* A descriptor's flags beyond msvcrt's own. */
 #define FD_FLAG_CLOEXEC 0x1
@@ -103,6 +129,125 @@ device_fd (const char *path)
   return (int) n;
 }
 
+/* The mask msvcrt applies to the mode of a file it creates, as w32_umask
+   set it. */
+static int
+current_umask (void)
+{
+  int mask;
+
+  mask = _umask (0);
+  _umask (mask);
+  return mask;
+}
+
+/* The errno that a Windows error code stands for. */
+int
+w32_errno_from_error (DWORD error)
+{
+  switch (error)
+    {
+    case ERROR_FILE_NOT_FOUND:
+    case ERROR_PATH_NOT_FOUND:
+    case ERROR_INVALID_NAME:
+    case ERROR_BAD_PATHNAME:
+    case ERROR_INVALID_DRIVE:
+    case ERROR_BAD_NETPATH:
+    case ERROR_BAD_NET_NAME:
+      return ENOENT;
+    case ERROR_ACCESS_DENIED:
+    case ERROR_SHARING_VIOLATION:
+      return EACCES;
+    case ERROR_FILE_EXISTS:
+    case ERROR_ALREADY_EXISTS:
+      return EEXIST;
+    case ERROR_TOO_MANY_OPEN_FILES:
+      return EMFILE;
+    case ERROR_DISK_FULL:
+      return ENOSPC;
+    case ERROR_BAD_EXE_FORMAT:
+    case ERROR_EXE_MACHINE_TYPE_MISMATCH:
+      return ENOEXEC;
+    case ERROR_NOT_ENOUGH_MEMORY:
+    case ERROR_OUTOFMEMORY:
+      return ENOMEM;
+    case ERROR_FILENAME_EXCED_RANGE:
+      return E2BIG;
+    default:
+      return EINVAL;
+    }
+}
+
+/* Open PATH as msvcrt's _open does for FLAGS, with ATTRIBUTES for a file it
+   creates, but with OPEN_SHARE_MODE: no other open, delete or rename of the
+   file fails for this descriptor.  The descriptor is binary, is not
+   inherited by a program msvcrt starts, and appends where FLAGS says and
+   the file is on a disk, as _open has it.  FLAGS beyond the access mode,
+   O_CREAT, O_EXCL, O_TRUNC and O_APPEND, O_NONBLOCK among them, have no
+   effect.  Returns the descriptor, or -1 with errno set. */
+static int
+open_shared (const char *path, int flags, DWORD attributes)
+{
+  DWORD desired_access, disposition;
+  int fd, crt_flags;
+  HANDLE handle;
+
+  switch (flags & O_ACCMODE)
+    {
+    case O_RDONLY:
+      desired_access = GENERIC_READ;
+      break;
+    case O_WRONLY:
+      desired_access = GENERIC_WRITE;
+      break;
+    case O_RDWR:
+      desired_access = GENERIC_READ | GENERIC_WRITE;
+      break;
+    default:
+      errno = EINVAL;
+      return -1;
+    }
+
+  /* O_EXCL means nothing without O_CREAT. */
+  if ((flags & O_CREAT) == 0)
+    disposition = (flags & O_TRUNC) ? TRUNCATE_EXISTING : OPEN_EXISTING;
+  else if (flags & O_EXCL)
+    disposition = CREATE_NEW;
+  else
+    disposition = (flags & O_TRUNC) ? CREATE_ALWAYS : OPEN_ALWAYS;
+
+  handle = CreateFileA (path, desired_access, OPEN_SHARE_MODE, 0,
+			disposition, attributes, 0);
+  if (handle == INVALID_HANDLE_VALUE)
+    {
+      errno = w32_errno_from_error (GetLastError ());
+      return -1;
+    }
+
+  crt_flags = O_BINARY | O_NOINHERIT;
+  if ((flags & O_APPEND) && GetFileType (handle) == FILE_TYPE_DISK)
+    crt_flags |= O_APPEND;
+  fd = _open_osfhandle ((intptr_t) handle, crt_flags);
+  if (fd < 0)
+    {
+      CloseHandle (handle);
+      return -1;
+    }
+  if (valid_fd (fd))
+    fd_flags[fd] = (flags & O_APPEND) ? FD_FLAG_APPEND : 0;
+  return fd;
+}
+
+/* A file open creates is read-only where its mode, less the mask, gives the
+   owner no write, as msvcrt makes it. */
+static DWORD
+created_attributes (int flags, int mode)
+{
+  if ((flags & O_CREAT) && ((mode & ~current_umask ()) & S_IWUSR) == 0)
+    return FILE_ATTRIBUTE_READONLY;
+  return FILE_ATTRIBUTE_NORMAL;
+}
+
 int
 w32_open (const char *path, int flags, ...)
 {
@@ -123,11 +268,49 @@ w32_open (const char *path, int flags, ...)
     return w32_dup (fd);
 
   device = device_name (path);
-  fd = _open (device ? device : path,
-	      (flags & ~O_NONBLOCK & ~O_TEXT) | O_BINARY | O_NOINHERIT, mode);
-  if (fd >= 0 && valid_fd (fd))
-    fd_flags[fd] = (flags & O_APPEND) ? FD_FLAG_APPEND : 0;
-  return fd;
+  return open_shared (device ? device : path, flags,
+		      created_attributes (flags, mode));
+}
+
+/* mkstemp: replace the TEMP_NAME_SUFFIX that ends NAME with letters and
+   digits that name no file, create the file and open it for reading and
+   writing.  The caller may unlink the file while it holds it open, as bash
+   does with the file of a ${ command; }.  The file is not read-only, whatever
+   the mask, as Windows refuses to delete a read-only file. */
+int
+w32_mkstemp (char *name)
+{
+  size_t len, i;
+  int tries, fd, error;
+  unsigned int bits;
+
+  len = name ? strlen (name) : 0;
+  if (len < TEMP_NAME_SUFFIX_LEN
+      || memcmp (name + len - TEMP_NAME_SUFFIX_LEN, TEMP_NAME_SUFFIX,
+		 TEMP_NAME_SUFFIX_LEN) != 0)
+    {
+      errno = EINVAL;
+      return -1;
+    }
+
+  for (tries = 0; tries < TEMP_NAME_TRIES; tries++)
+    {
+      for (i = len - TEMP_NAME_SUFFIX_LEN; i < len; i++)
+	{
+	  error = rand_s (&bits);
+	  if (error != 0)
+	    {
+	      errno = error;
+	      return -1;
+	    }
+	  name[i] = TEMP_NAME_LETTERS[bits % TEMP_NAME_LETTER_COUNT];
+	}
+      fd = open_shared (name, O_RDWR | O_CREAT | O_EXCL, FILE_ATTRIBUTE_NORMAL);
+      if (fd >= 0 || errno != EEXIST)
+	return fd;
+    }
+  errno = EEXIST;
+  return -1;
 }
 
 int

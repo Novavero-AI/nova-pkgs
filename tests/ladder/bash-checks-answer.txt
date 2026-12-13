@@ -46,6 +46,10 @@ command_not_found_handle: the command exited 127
 nested subshells: outermost>1>2>3>4>5 at level 5
 nested subshells: the shell still has outermost
 500 command substitutions in a row: the last gave 500
+here-document: 131072 bytes read back whole
+here-string to probe cat: 131072 bytes copied whole
+here-strings in command substitutions: 30 of 30 read back whole
+${ command; } substitution: 131072 bytes read back whole
 pipeline of ten elements counted to 8
 pipefail: the last element read [the middle element read [first] and fails]
 pipefail: the pipeline exited 1

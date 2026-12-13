@@ -1,6 +1,6 @@
 /* fcntl.h -- msvcrt's, with fcntl and the POSIX names of /dev.  open is
-   renamed to w32_open, which opens every file in binary mode and maps
-   /dev/null, /dev/tty and /dev/fd/N (io.c says how). */
+   renamed to w32_open, which opens every file in binary mode, shared for
+   deleting, and maps /dev/null, /dev/tty and /dev/fd/N (io.c says how). */
 
 #include_next <fcntl.h>
 

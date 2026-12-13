@@ -236,6 +236,40 @@ done
 echo "500 command substitutions in a row: the last gave $last"
 echo "500 command substitutions took $((SECONDS - start)) s" >&2
 
+# A here-document, a here-string or a ${ command; } substitution too large for
+# a pipe is held in a temporary file, which bash deletes while it has the file
+# open.  The string is 131072 bytes, twice the 65536 the port gives a pipe,
+# made by doubling a string of 32 bytes twelve times.  It is not exported, as
+# Windows holds at most 32 KB in one environment variable.
+big=0123456789abcdefghijklmnopqrstuv
+for ((i = 0; i < 12; i++)); do
+  big=$big$big
+done
+IFS= read -r line <<EOT
+$big
+EOT
+if [[ $line == "$big" ]]; then
+  echo "here-document: ${#big} bytes read back whole"
+fi
+probe cat <<< "$big" > big.out
+IFS= read -r line < big.out
+if [[ $line == "$big" ]]; then
+  echo "here-string to probe cat: ${#big} bytes copied whole"
+fi
+whole=0
+for ((i = 1; i <= 30; i++)); do
+  copy=$(IFS= read -r line <<< "$big"; printf '%s' "$line")
+  if [[ $copy == "$big" ]]; then
+    whole=$((whole + 1))
+  fi
+done
+echo "here-strings in command substitutions: $whole of 30 read back whole"
+copy=${ printf '%s\n' "$big"; }
+if [[ $copy == "$big" ]]; then
+  echo "\${ command; } substitution: ${#big} bytes read back whole"
+fi
+unset big line copy
+
 # A pipeline of ten builtins and functions, each element a copy.
 count_up () {
   local number
