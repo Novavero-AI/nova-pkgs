@@ -8,7 +8,12 @@
    The other signals reach the shell only from itself, by kill or raise of
    its own pid.  A signal whose action is the default ends the process with
    the signal in its exit code's top byte, which waitpid reads back as that
-   signal, as busybox-w32 does. */
+   signal, as busybox-w32 does.
+
+   A copy of the shell that fork.c starts takes the table of handlers and
+   the mask, as a forked child does, and registers the handlers with its own
+   msvcrt, which has none.  What is pending is the process's own, and the
+   copy starts with none. */
 
 #include <errno.h>
 #include <stdlib.h>
@@ -20,13 +25,16 @@
 #include <string.h>
 #include <unistd.h>
 
+#include "port.h"
+
 /* Where a signal sits in a process's exit code (proc.c reads it back). */
 #define EXIT_SIGNAL_SHIFT 24
 
 typedef void (*handler_t) (int);
 
 static handler_t handlers[NSIG];
-static sigset_t blocked, pending;
+static sigset_t blocked;
+static sigset_t pending W32_NO_COPY;
 
 static int
 valid_signal (int sig)
@@ -88,6 +96,29 @@ trampoline (int sig)
   deliver (sig);
 }
 
+/* Register SIG's handler with msvcrt, which raises the signals crt_signal
+   names: the trampoline for a handler of bash's, and msvcrt's own
+   treatment of the two actions it has. */
+static void
+register_with_crt (int sig)
+{
+  handler_t h;
+
+  h = handlers[sig];
+  if (crt_signal (sig))
+    signal (sig, (h == SIG_DFL || h == SIG_IGN) ? h : trampoline);
+}
+
+void
+w32_signals_reregister (void)
+{
+  int sig;
+
+  for (sig = 1; sig < NSIG; sig++)
+    if (handlers[sig] != SIG_DFL)
+      register_with_crt (sig);
+}
+
 /* Deliver what is pending and no longer blocked. */
 static void
 deliver_pending (void)
@@ -119,9 +150,7 @@ sigaction (int sig, const struct sigaction *act, struct sigaction *old)
   if (act)
     {
       handlers[sig] = act->sa_handler;
-      if (crt_signal (sig))
-	signal (sig, (act->sa_handler == SIG_DFL || act->sa_handler == SIG_IGN)
-		? act->sa_handler : trampoline);
+      register_with_crt (sig);
     }
   return 0;
 }

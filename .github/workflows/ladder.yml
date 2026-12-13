@@ -3691,6 +3691,8 @@ jobs:
   # functions, arrays and namerefs under inherit_errexit, and a program and
   # a #! script found on a PATH of drive-letter directories joined with
   # `:', and compare what it wrote with tests/ladder/bash-checks-answer.txt.
+  # The checks also run fork-probe, which tries the port's fork primitive
+  # from C and writes what held to the same file.
   #
   # This stage's job takes under 7 minutes on the ARM64 leg under its
   # emulators, and the timeout is twice that.

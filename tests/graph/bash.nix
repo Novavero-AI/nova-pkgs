@@ -6,8 +6,8 @@
 # patch for each in order, then win32.patch.  bash is configured without job
 # control, line editing, history, translations or network redirections, with
 # its own malloc and the cache answers the port gives configure.  The checks
-# run bash itself as the builder, with probe, which the stdenv builds, and a
-# #! script whose interpreter is bash.
+# run bash itself as the builder, with probe, which the stdenv builds and
+# which holds fork-probe too, and a #! script whose interpreter is bash.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;

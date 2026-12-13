@@ -1,10 +1,16 @@
 # The package set's bash, as the Bash (Windows) CI jobs check it.  checks is
 # a build whose builder is bash itself, running bash-checks/checks.sh,
 # which writes what it checked to $out for CI to compare with
-# bash-checks-answer.txt; probe, which the stdenv builds, is the program
-# it runs, and scripts holds the #! scripts it runs.  Each forbids
+# bash-checks-answer.txt; probe, which the stdenv builds, holds the
+# programs it runs, and scripts holds the #! scripts it runs.  Each forbids
 # substitutes, as the checks kaem builds do (see check.nix), so CI builds
 # them on every run.
+#
+# probe holds probe, which checks.sh drives to see how bash starts programs,
+# and fork-probe, which is the port's fork.c and main.c in a program of its
+# own, loaded at its preferred address.  fork-probe-aslr is the same program
+# left to the loader's address randomisation, to show whether processes of
+# one image share a base.
 let
   pkgs = import ../.. { };
   inherit (pkgs) bash busybox-w32;
@@ -12,12 +18,20 @@ let
   probe = pkgs.stdenv.mkDerivation {
     name = "bash-probe";
     src = ./bash-checks;
+    port = ../../pkgs/by-name/ba/bash/win32;
     dontConfigure = true;
     allowSubstitutes = false;
-    buildPhase = "$CC -O2 -o probe.exe probe.c";
+    buildPhase = ''
+      $CC -O2 -o probe.exe probe.c
+      cp -r "$port" win32
+      chmod -R u+w win32
+      sources="win32/io.c win32/proc.c win32/signals.c win32/misc.c win32/fork.c win32/main.c fork-probe.c"
+      $CC -O2 -D_FILE_OFFSET_BITS=64 -Iwin32/include -Iwin32 -Wl,--disable-dynamicbase -o fork-probe.exe $sources
+      $CC -O2 -D_FILE_OFFSET_BITS=64 -Iwin32/include -Iwin32 -o fork-probe-aslr.exe $sources
+    '';
     installPhase = ''
       mkdir -p "$out/bin"
-      cp probe.exe "$out/bin/probe.exe"
+      cp probe.exe fork-probe.exe fork-probe-aslr.exe "$out/bin"
     '';
   };
 

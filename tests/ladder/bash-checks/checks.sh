@@ -6,9 +6,10 @@
 # fewer lines.
 #
 # PATH is two store directories spelled as the builder spells them, with
-# drive letters, joined with `:': probe's, a program, and scripts', a #!
-# script whose interpreter is this bash and one whose interpreter is
-# probe.
+# drive letters, joined with `:'.  The first is probe's, which holds the
+# programs probe, fork-probe and fork-probe-aslr.  The second is scripts',
+# which holds a #! script whose interpreter is this bash and one whose
+# interpreter is probe.
 
 # The builder's environment sets out, probe and scripts.
 # shellcheck disable=SC2154
@@ -80,3 +81,39 @@ done < relay.out
 status=0
 no-such-command 2> /dev/null || status=$?
 echo "no-such-command exited $status"
+
+# fork-probe tries the port's fork from C, and prints a line for each thing
+# it tried that says whether it held, which the answer file holds.  The
+# second run has the region's preferred address taken, so that the region is
+# elsewhere, and the third makes an access violation on the shell stack,
+# which a process that fails it does not survive.  Detail goes to the build
+# log, as does what the measuring runs find, which differs between machines:
+# the address map, and the image base of processes of one program with and
+# without address randomisation.
+status=0
+fork-probe > fork-probe.out || status=$?
+while IFS= read -r line; do
+  echo "fork-probe: $line"
+done < fork-probe.out
+echo "fork-probe exited $status"
+
+status=0
+fork-probe fallback > fork-probe-fallback.out || status=$?
+while IFS= read -r line; do
+  echo "fork-probe fallback: $line"
+done < fork-probe-fallback.out
+echo "fork-probe fallback exited $status"
+
+status=0
+fork-probe fault > fork-probe-fault.out || status=$?
+while IFS= read -r line; do
+  echo "fork-probe fault: $line"
+done < fork-probe-fault.out
+echo "fork-probe fault exited $status"
+
+status=0
+fork-probe measure >&2 || status=$?
+echo "fork-probe measure exited $status"
+status=0
+fork-probe-aslr measure >&2 || status=$?
+echo "fork-probe-aslr measure exited $status"

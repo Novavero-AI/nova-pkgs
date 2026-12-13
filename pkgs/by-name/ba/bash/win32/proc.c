@@ -8,9 +8,12 @@
    it as msvcrt passes descriptors to a child, in STARTUPINFO's
    lpReserved2, and as its standard handles, so a program built on any C
    runtime finds its standard input and output.  The handles it inherits
-   are listed, so no other handle of the shell's reaches it.
+   are listed, so no other handle of the shell's reaches it.  A copy of the
+   shell that fork.c starts is given its descriptors the same way, by the
+   same code, and keeps all of them.
 
-   Each process started is kept here by its pid until waitpid reaps it. */
+   Each process started, a program or a copy, is kept here by its pid until
+   waitpid reaps it. */
 
 #include <errno.h>
 #include <stdio.h>
@@ -29,6 +32,8 @@
 #include <sys/times.h>
 #include <sys/wait.h>
 #include <unistd.h>
+
+#include "port.h"
 
 extern int w32_append (int);
 
@@ -52,21 +57,30 @@ extern int w32_append (int);
 /* The most a Windows command line holds, in characters. */
 #define MAX_COMMAND_LINE 32767
 
+/* The children belong to the process and not to the shell's memory, so a
+   copy of the shell starts with none, as a forked child does. */
 static struct child
 {
   pid_t pid;
   HANDLE process;
-} children[MAX_CHILDREN];
-static int nchildren;
+} children[MAX_CHILDREN] W32_NO_COPY;
+static int nchildren W32_NO_COPY;
 
 /* The user and system time of the children reaped so far, in 100 ns. */
-static ULONGLONG child_user_time, child_system_time;
+static ULONGLONG child_user_time W32_NO_COPY, child_system_time W32_NO_COPY;
 
-pid_t
-fork (void)
+int
+w32_children_full (void)
 {
-  errno = ENOSYS;
-  return -1;
+  return nchildren == MAX_CHILDREN;
+}
+
+void
+w32_child_add (DWORD pid, HANDLE process)
+{
+  children[nchildren].pid = (pid_t) pid;
+  children[nchildren].process = process;
+  nchildren++;
 }
 
 /* ---------------------------------------------------------------------- */
@@ -203,8 +217,8 @@ put_environment (struct buffer *b, char *const *envp)
 /* Spawning                                                               */
 /* ---------------------------------------------------------------------- */
 
-static int
-errno_from_error (DWORD error)
+int
+w32_errno_from_error (DWORD error)
 {
   switch (error)
     {
@@ -264,6 +278,114 @@ close_handles (HANDLE *handles, int n)
       CloseHandle (handles[i]);
 }
 
+/* The descriptors of a process as it is told of them, and the handles it
+   inherits.  Each open descriptor that KIND passes is duplicated as an
+   inheritable handle, which goes in lpReserved2 with the flags msvcrt
+   reads, and in the list of handles the process inherits, so that no other
+   handle of the shell's reaches it.  EXTRA holds NEXTRA more inheritable
+   handles for that list.  Returns 0, or -1 with errno set and nothing made. */
+int
+w32_launch_open (struct launch *launch, enum launch_kind kind,
+		 const unsigned char *exclude, int nexclude,
+		 const HANDLE *extra, int nextra)
+{
+  int fd, mode;
+  intptr_t os;
+  DWORD type;
+  SIZE_T size;
+  int i;
+
+  if (nextra < 0 || nextra > LAUNCH_EXTRA_HANDLES)
+    {
+      errno = EINVAL;
+      return -1;
+    }
+  launch->nfds = 0;
+  launch->ninherited = 0;
+  for (fd = 0; fd < W32_MAX_FDS; fd++)
+    {
+      launch->handles[fd] = INVALID_HANDLE_VALUE;
+      launch->flags[fd] = 0;
+      os = _get_osfhandle (fd);
+      if (os == -1)
+	continue;
+      if (kind == LAUNCH_EXEC && (w32_cloexec (fd) || (fd < nexclude && exclude[fd])))
+	continue;
+      if (!DuplicateHandle (GetCurrentProcess (), (HANDLE) os, GetCurrentProcess (),
+			    &launch->handles[fd], 0, TRUE, DUPLICATE_SAME_ACCESS))
+	{
+	  launch->handles[fd] = INVALID_HANDLE_VALUE;
+	  continue;
+	}
+      launch->inherited[launch->ninherited++] = launch->handles[fd];
+      type = GetFileType ((HANDLE) os) & ~FILE_TYPE_REMOTE;
+      mode = _setmode (fd, O_BINARY);
+      if (mode != -1)
+	_setmode (fd, mode);
+      launch->flags[fd] = CRT_FOPEN
+	| (type == FILE_TYPE_PIPE ? CRT_FPIPE : 0)
+	| (type == FILE_TYPE_CHAR ? CRT_FDEV : 0)
+	| (w32_append (fd) ? CRT_FAPPEND : 0)
+	| (mode == O_TEXT ? CRT_FTEXT : 0);
+      launch->nfds = fd + 1;
+    }
+  for (i = 0; i < nextra; i++)
+    launch->inherited[launch->ninherited++] = extra[i];
+
+  /* lpReserved2: the count, a flag byte for each descriptor, then each
+     descriptor's handle, unaligned. */
+  memcpy (launch->reserved, &launch->nfds, sizeof (int));
+  memcpy (launch->reserved + sizeof (int), launch->flags, launch->nfds);
+  memcpy (launch->reserved + sizeof (int) + launch->nfds, launch->handles,
+	  launch->nfds * sizeof (HANDLE));
+  launch->reserved_bytes = (WORD) (sizeof (int) + launch->nfds * (1 + sizeof (HANDLE)));
+  for (i = 0; i < 3; i++)
+    launch->standard[i] = launch->nfds > i ? launch->handles[i] : INVALID_HANDLE_VALUE;
+
+  /* The handle list that keeps every other handle from the process needs
+     the extended form of STARTUPINFO; with no handle to inherit, the
+     process inherits none and the plain form does. */
+  launch->attribute_list = 0;
+  if (launch->ninherited > 0)
+    {
+      size = 0;
+      if (InitializeProcThreadAttributeList (0, 1, 0, &size)
+	  || GetLastError () != ERROR_INSUFFICIENT_BUFFER
+	  || size > sizeof (launch->attributes))
+	{
+	  errno = ENOMEM;
+	  goto fail;
+	}
+      launch->attribute_list = (LPPROC_THREAD_ATTRIBUTE_LIST) launch->attributes;
+      if (!InitializeProcThreadAttributeList (launch->attribute_list, 1, 0, &size))
+	{
+	  errno = w32_errno_from_error (GetLastError ());
+	  goto fail;
+	}
+      if (!UpdateProcThreadAttribute (launch->attribute_list, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+				      launch->inherited, launch->ninherited * sizeof (HANDLE), 0, 0))
+	{
+	  errno = w32_errno_from_error (GetLastError ());
+	  DeleteProcThreadAttributeList (launch->attribute_list);
+	  goto fail;
+	}
+    }
+  return 0;
+
+fail:
+  launch->attribute_list = 0;
+  close_handles (launch->handles, W32_MAX_FDS);
+  return -1;
+}
+
+void
+w32_launch_close (struct launch *launch)
+{
+  if (launch->attribute_list)
+    DeleteProcThreadAttributeList (launch->attribute_list);
+  close_handles (launch->handles, W32_MAX_FDS);
+}
+
 /* Start PATH with ARGV and ENVP, giving it the shell's descriptors but
    those that close on exec and those EXCLUDE marks, a byte for each of
    the first NEXCLUDE descriptors, as bash's fd_bitmap holds them.
@@ -273,20 +395,16 @@ w32_spawnve (const char *path, char *const *argv, char *const *envp,
 	     const unsigned char *exclude, int nexclude)
 {
   struct buffer command = { 0, 0, 0 }, environment = { 0, 0, 0 };
-  HANDLE handles[W32_MAX_FDS], inherited[W32_MAX_FDS];
-  unsigned char flags[W32_MAX_FDS];
-  int nfds, ninherited, fd, mode, saved;
-  char *app, *reserved;
-  intptr_t os;
-  DWORD type;
+  struct launch launch;
   STARTUPINFOEXA si;
   PROCESS_INFORMATION pi;
-  SIZE_T attrsize;
   char *const *a;
+  char *app;
+  int saved;
   pid_t pid;
   BOOL ok;
 
-  if (nchildren == MAX_CHILDREN)
+  if (w32_children_full ())
     {
       errno = EAGAIN;
       return -1;
@@ -311,94 +429,32 @@ w32_spawnve (const char *path, char *const *argv, char *const *envp,
      the program writes to them. */
   fflush (0);
 
-  nfds = 0;
-  ninherited = 0;
-  for (fd = 0; fd < W32_MAX_FDS; fd++)
+  if (w32_launch_open (&launch, LAUNCH_EXEC, exclude, nexclude, 0, 0) != 0)
     {
-      handles[fd] = INVALID_HANDLE_VALUE;
-      flags[fd] = 0;
-      os = _get_osfhandle (fd);
-      if (os == -1 || w32_cloexec (fd) || (fd < nexclude && exclude[fd]))
-	continue;
-      if (!DuplicateHandle (GetCurrentProcess (), (HANDLE) os, GetCurrentProcess (),
-			    &handles[fd], 0, TRUE, DUPLICATE_SAME_ACCESS))
-	{
-	  handles[fd] = INVALID_HANDLE_VALUE;
-	  continue;
-	}
-      inherited[ninherited++] = handles[fd];
-      type = GetFileType ((HANDLE) os) & ~FILE_TYPE_REMOTE;
-      mode = _setmode (fd, O_BINARY);
-      if (mode != -1)
-	_setmode (fd, mode);
-      flags[fd] = CRT_FOPEN
-	| (type == FILE_TYPE_PIPE ? CRT_FPIPE : 0)
-	| (type == FILE_TYPE_CHAR ? CRT_FDEV : 0)
-	| (w32_append (fd) ? CRT_FAPPEND : 0)
-	| (mode == O_TEXT ? CRT_FTEXT : 0);
-      nfds = fd + 1;
-    }
-
-  /* lpReserved2: the count, a flag byte for each descriptor, then each
-     descriptor's handle, unaligned. */
-  reserved = malloc (sizeof (int) + nfds * (1 + sizeof (HANDLE)));
-  if (reserved == 0)
-    {
-      close_handles (inherited, ninherited);
+      saved = errno;
       free (app);
-      goto nomem;
+      free (command.bytes);
+      free (environment.bytes);
+      errno = saved;
+      return -1;
     }
-  memcpy (reserved, &nfds, sizeof (int));
-  memcpy (reserved + sizeof (int), flags, nfds);
-  memcpy (reserved + sizeof (int) + nfds, handles, nfds * sizeof (HANDLE));
 
-  /* The handle list that keeps every other handle from the program needs
-     the extended form of STARTUPINFO; with no handle to inherit, the
-     program inherits none and the plain form does. */
   memset (&si, 0, sizeof (si));
-  si.StartupInfo.cb = ninherited > 0 ? sizeof (si) : sizeof (si.StartupInfo);
+  si.StartupInfo.cb = launch.ninherited > 0 ? sizeof (si) : sizeof (si.StartupInfo);
   si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-  si.StartupInfo.hStdInput = nfds > 0 ? handles[0] : INVALID_HANDLE_VALUE;
-  si.StartupInfo.hStdOutput = nfds > 1 ? handles[1] : INVALID_HANDLE_VALUE;
-  si.StartupInfo.hStdError = nfds > 2 ? handles[2] : INVALID_HANDLE_VALUE;
-  si.StartupInfo.cbReserved2 = (WORD) (sizeof (int) + nfds * (1 + sizeof (HANDLE)));
-  si.StartupInfo.lpReserved2 = (LPBYTE) reserved;
+  si.StartupInfo.hStdInput = launch.standard[0];
+  si.StartupInfo.hStdOutput = launch.standard[1];
+  si.StartupInfo.hStdError = launch.standard[2];
+  si.StartupInfo.cbReserved2 = launch.reserved_bytes;
+  si.StartupInfo.lpReserved2 = launch.reserved;
+  si.lpAttributeList = launch.attribute_list;
 
-  si.lpAttributeList = 0;
-  if (ninherited > 0)
-    {
-      attrsize = 0;
-      InitializeProcThreadAttributeList (0, 1, 0, &attrsize);
-      si.lpAttributeList = malloc (attrsize);
-      if (si.lpAttributeList == 0
-	  || !InitializeProcThreadAttributeList (si.lpAttributeList, 1, 0, &attrsize)
-	  || !UpdateProcThreadAttribute (si.lpAttributeList, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-					 inherited, ninherited * sizeof (HANDLE), 0, 0))
-	{
-	  saved = errno_from_error (GetLastError ());
-	  free (si.lpAttributeList);
-	  close_handles (inherited, ninherited);
-	  free (reserved);
-	  free (app);
-	  free (command.bytes);
-	  free (environment.bytes);
-	  errno = saved;
-	  return -1;
-	}
-    }
-
-  ok = CreateProcessA (app, command.bytes, 0, 0, ninherited > 0,
-		       ninherited > 0 ? EXTENDED_STARTUPINFO_PRESENT : 0,
+  ok = CreateProcessA (app, command.bytes, 0, 0, launch.ninherited > 0,
+		       launch.ninherited > 0 ? EXTENDED_STARTUPINFO_PRESENT : 0,
 		       environment.bytes, 0, &si.StartupInfo, &pi);
-  saved = ok ? 0 : errno_from_error (GetLastError ());
+  saved = ok ? 0 : w32_errno_from_error (GetLastError ());
 
-  if (si.lpAttributeList)
-    {
-      DeleteProcThreadAttributeList (si.lpAttributeList);
-      free (si.lpAttributeList);
-    }
-  close_handles (inherited, ninherited);
-  free (reserved);
+  w32_launch_close (&launch);
   free (app);
   free (command.bytes);
   free (environment.bytes);
@@ -410,9 +466,7 @@ w32_spawnve (const char *path, char *const *argv, char *const *envp,
     }
   CloseHandle (pi.hThread);
   pid = (pid_t) pi.dwProcessId;
-  children[nchildren].pid = pid;
-  children[nchildren].process = pi.hProcess;
-  nchildren++;
+  w32_child_add (pi.dwProcessId, pi.hProcess);
   return pid;
 
 nomem:
@@ -735,50 +789,36 @@ times (struct tms *t)
   return clock ();
 }
 
-/* bash's malloc takes its memory from sbrk.  The break moves through a
-   region reserved on the first call, whose pages are committed as it
-   grows and released as it shrinks. */
-#define HEAP_RESERVE_BYTES ((SIZE_T) 4 << 30)
-
-static char *heap_base, *heap_break, *heap_committed;
+/* bash's malloc takes its memory from sbrk.  The break moves through the
+   heap of the shell region (fork.c), whose pages are committed as it grows
+   and released as it shrinks, and which a copy of the shell finds at the
+   same addresses with the same contents. */
+static char *heap_break;
 
 void *
 sbrk (ptrdiff_t increment)
 {
-  char *old, *want, *commit_to;
-  SIZE_T page;
+  char *heap, *old, *want;
+  SIZE_T size;
 
-  if (heap_base == 0)
+  heap = w32_shell_heap (&size);
+  if (heap == 0)
     {
-      heap_base = VirtualAlloc (0, HEAP_RESERVE_BYTES, MEM_RESERVE, PAGE_NOACCESS);
-      if (heap_base == 0)
-	{
-	  errno = ENOMEM;
-	  return (void *) -1;
-	}
-      heap_break = heap_committed = heap_base;
+      errno = ENOMEM;
+      return (void *) -1;
     }
+  if (heap_break == 0)
+    heap_break = heap;
   old = heap_break;
-  if ((increment > 0 && (SIZE_T) increment > (SIZE_T) (heap_base + HEAP_RESERVE_BYTES - heap_break))
-      || (increment < 0 && (SIZE_T) -increment > (SIZE_T) (heap_break - heap_base)))
+  if ((increment > 0 && (SIZE_T) increment > (SIZE_T) (heap + size - heap_break))
+      || (increment < 0 && (SIZE_T) -increment > (SIZE_T) (heap_break - heap)))
     {
       errno = ENOMEM;
       return (void *) -1;
     }
   want = heap_break + increment;
-  page = (SIZE_T) getpagesize ();
-  commit_to = heap_base + (((SIZE_T) (want - heap_base) + page - 1) / page) * page;
-  if (commit_to > heap_committed)
-    {
-      if (VirtualAlloc (heap_committed, commit_to - heap_committed, MEM_COMMIT, PAGE_READWRITE) == 0)
-	{
-	  errno = ENOMEM;
-	  return (void *) -1;
-	}
-    }
-  else if (commit_to < heap_committed)
-    VirtualFree (commit_to, heap_committed - commit_to, MEM_DECOMMIT);
-  heap_committed = commit_to;
+  if (w32_shell_heap_commit ((SIZE_T) (want - heap)) != 0)
+    return (void *) -1;
   heap_break = want;
   return old;
 }

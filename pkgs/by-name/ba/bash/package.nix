@@ -14,6 +14,12 @@
 # for, win32/io.c how descriptors and files behave, and win32/signals.c
 # which signals arrive.
 #
+# win32/fork.c holds a fork that makes a copy of the process at the same
+# addresses, and win32/main.c the main that puts a program on the stack the
+# copy needs.  bash is built with the first and not the second, so it does
+# not run on that stack and its fork still answers as above; the checks in
+# tests/ladder run the pair in a program of their own.
+#
 # A script's PATH keeps the value the script gives it.  The command search
 # and a program's environment split it at `;' and at a `:' that does not
 # end a drive letter, so C:\a\bin:C:\b\bin names two directories, and a
@@ -24,15 +30,15 @@
 # The configuration is a builder's: no job control, which needs process
 # groups, no line editing or history, which an interactive shell alone
 # uses, no translations and no network redirections.  bash's own malloc
-# takes its memory from a region win32/proc.c reserves.  The cache answers
-# are what the port provides and configure cannot test here: /dev/fd and
-# /dev/stdin as w32_open maps them, getcwd allocating as w32_getcwd does,
-# and getenv left to msvcrt, whose declaration differs from the one bash
-# would redefine.  strdup and wcsdup are bash's own: msvcrt's allocate from
-# msvcrt's heap, and bash frees what they return with its own malloc's
-# free.  A #! line is bash's to read: Windows starts no #! script, and
-# configure's check that the system does passes only because busybox-w32's
-# sh, which runs configure, reads the line itself.
+# takes its memory from the heap of the region win32/fork.c reserves.  The
+# cache answers are what the port provides and configure cannot test here:
+# /dev/fd and /dev/stdin as w32_open maps them, getcwd allocating as
+# w32_getcwd does, and getenv left to msvcrt, whose declaration differs
+# from the one bash would redefine.  strdup and wcsdup are bash's own:
+# msvcrt's allocate from msvcrt's heap, and bash frees what they return
+# with its own malloc's free.  A #! line is bash's to read: Windows starts
+# no #! script, and configure's check that the system does passes only
+# because busybox-w32's sh, which runs configure, reads the line itself.
 #
 # GNU publishes the patches as context diffs, which busybox's patch does
 # not read, so a derivation writes each as the unified diff it is
@@ -121,10 +127,10 @@ stdenv.mkDerivation {
   preConfigure = ''
     cp -r "$port" win32
     chmod -R u+w win32
-    for file in io proc signals misc; do
+    for file in io proc signals misc fork; do
       $CC -O2 -D_FILE_OFFSET_BITS=64 -Iwin32/include -c win32/$file.c -o win32/$file.o
     done
-    $AR rcs win32/libw32.a win32/io.o win32/proc.o win32/signals.o win32/misc.o
+    $AR rcs win32/libw32.a win32/io.o win32/proc.o win32/signals.o win32/misc.o win32/fork.o
     export CPPFLAGS="$CPPFLAGS -I$PWD/win32/include" LIBS="$PWD/win32/libw32.a"
   '';
 

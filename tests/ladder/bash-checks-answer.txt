@@ -16,3 +16,37 @@ greet exited 4
 relay copied [first]
 relay copied [second]
 no-such-command exited 127
+fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
+fork-probe: the copy sees the parent's globals, heap and stack: yes
+fork-probe: a write after the fork stays in the process that made it: yes
+fork-probe: a pipe carries the copy's bytes to the parent: yes
+fork-probe: a close-on-exec descriptor is open in the copy and still close-on-exec: yes
+fork-probe: a descriptor that appends still appends in the copy: yes
+fork-probe: a copy can fork a copy of its own: yes
+fork-probe: longjmp in the copy returns to a setjmp from before the fork: yes
+fork-probe: fork 1 MiB down the stack gives a copy that returns through every frame: yes
+fork-probe: waitpid reports a copy's exit code, and a signal that ended it as that signal: yes
+fork-probe: a signal the parent ignores is ignored in the copy, and one it catches is caught: yes
+fork-probe: a signal pending in the parent is not pending in the copy, and the blocked mask is the same: yes
+fork-probe: the copy has the parent's umask and locale: yes
+fork-probe: an environment array in the heap, as bash's is, is the copy's environment too: yes
+fork-probe: a copy has no children, and waitpid says so while its parent has one: yes
+fork-probe: fork returns in the parent and in the copy with every register a function keeps as it was: yes
+fork-probe: a function's locals are the same in the copy after fork returns: yes
+fork-probe: argv[0], a heap block and a stack variable lie in one region: yes
+fork-probe: the region holds an unmapped guard, the stack and the heap in that order, and the thread's stack is the region's: yes
+fork-probe: a copy that finds the image at another address is refused with ENOMEM, which bash does not retry, and no copy is left: yes
+fork-probe: 200 forks leave the process's handle count as it was: yes
+fork-probe: 0 failures
+fork-probe exited 0
+fork-probe fallback: the region is not at the preferred base: yes
+fork-probe fallback: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
+fork-probe fallback: the copy sees the parent's globals, heap and stack: yes
+fork-probe fallback: a write after the fork stays in the process that made it: yes
+fork-probe fallback: 0 failures
+fork-probe fallback exited 0
+fork-probe fault: a fault on the shell stack runs the program's SIGSEGV handler: yes
+fork-probe fault: 0 failures
+fork-probe fault exited 0
+fork-probe measure exited 0
+fork-probe-aslr measure exited 0
