@@ -279,7 +279,7 @@ runTests {
     ];
   };
 
-  "the checks run bash itself as the builder, with probe, gnumake-native and the #! scripts, whose interpreters are bash and probe" = {
+  "the checks run bash itself as the builder, with probe, gnumake-native, busybox's ls and the #! scripts, whose interpreters are bash and probe" = {
     expr = [
       checks.builder
       (builtins.filter (name: name == "checks.sh") (
@@ -290,6 +290,7 @@ runTests {
       (g.variable "probe" checks)
       (g.variable "scripts" checks)
       (g.variable "make" checks)
+      (g.variable "ls" checks)
       (g.variable "interpreter" scripts)
       (g.variable "relayInterpreter" scripts)
     ];
@@ -299,6 +300,7 @@ runTests {
       probe.env.out
       scripts.env.out
       "${g.outputOf nativeMakeRoot}/bin/make.exe"
+      "${g.outputOf appletsRoot}/bin/ls.exe"
       "${bash.env.out}/bin/bash"
       "${probe.env.out}/bin/probe"
     ];

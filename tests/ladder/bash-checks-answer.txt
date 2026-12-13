@@ -81,6 +81,8 @@ make redirected through bash exited 0
 make listed through bash printed [a]
 make listed through bash exited 0
 make redirected through bash wrote [made]
+autoconf's working directory check passes
+autoconf's working directory check passes in POSIX mode
 a copy sees 100000 elements, the last 100000
 fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
 fork-probe: the copy sees the parent's globals, heap and stack: yes

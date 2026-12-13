@@ -593,6 +593,24 @@
  int
  netopen (char *path)
  {
+--- a/lib/sh/pathcanon.c
++++ b/lib/sh/pathcanon.c
+@@ -115,6 +115,15 @@
+       stub_char = DIRSEP;
+ #if defined (__CYGWIN__)
+       base = (ISALPHA((unsigned char)result[0]) && result[1] == ':') ? result + 3 : result + 1;
++#elif defined (_WIN32)
++      /* The drive, its colon and the separator after them are the root.
++	 Without that the colon is a path element, and the check that each
++	 element exists stats a bare `X:', which msvcrt does not find.  A
++	 bare `X:' or `X:name' is relative to the drive's working directory
++	 on Windows, so it is no root, and cd's fallback to chdir handles it
++	 in default mode.  After `X:', result[2] is at worst the NUL. */
++      base = result + ((ISALPHA ((unsigned char)result[0]) && result[1] == ':'
++		       && ISDIRSEP (result[2])) ? 3 : 1);
+ #else
+       base = result + 1;
+ #endif
 --- a/lib/sh/random.c
 +++ b/lib/sh/random.c
 @@ -30,6 +30,7 @@

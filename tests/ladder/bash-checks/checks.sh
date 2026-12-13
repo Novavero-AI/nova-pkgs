@@ -18,7 +18,7 @@
 # descriptor they share.
 
 # The builder's environment sets out, probe, scripts, make, GNU make's
-# program, and shell, this bash's program.
+# program, shell, this bash's program, and ls, busybox's.
 # shellcheck disable=SC2154
 
 # A change a copy makes to a variable stays in the copy, which the checks read
@@ -395,6 +395,31 @@ done
 while IFS= read -r line; do
   echo "make redirected through bash wrote $line"
 done < made.out
+
+# The check every configure script autoconf writes makes before anything
+# else: that pwd names a directory, and that busybox's ls -di gives . the same
+# entry before and after a cd to what pwd named.  configure runs it after
+# set -o posix, where cd fails if bash cannot canonicalise the directory's
+# name and default mode goes on to chdir, so it runs in both modes.  What each
+# step gave goes to the log.
+autoconf_working_directory () {
+  local ac_pwd ac_ls_di ac_pwd_ls_di
+  ac_pwd=$(pwd)
+  ac_ls_di=$("$ls" -di .) || ac_ls_di="ls exited $?"
+  ac_pwd_ls_di=$(cd "$ac_pwd" && "$ls" -di .) || ac_pwd_ls_di="cd and ls exited $?"
+  echo "autoconf's check in $1 mode: pwd gave [$ac_pwd], ls -di . gave [$ac_ls_di], and after cd [$ac_pwd_ls_di]" >&2
+  [ -n "$ac_pwd" ] && [ "$ac_ls_di" = "$ac_pwd_ls_di" ]
+}
+if autoconf_working_directory default; then
+  echo "autoconf's working directory check passes"
+else
+  echo "autoconf's working directory check fails"
+fi
+if ( set -o posix; autoconf_working_directory POSIX ); then
+  echo "autoconf's working directory check passes in POSIX mode"
+else
+  echo "autoconf's working directory check fails in POSIX mode"
+fi
 
 # A large array is in a copy.  It comes after every other copy, as freeing
 # it does not shrink the heap bash's malloc holds, which each copy reads.

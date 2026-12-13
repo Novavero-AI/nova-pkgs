@@ -143,6 +143,7 @@ in
     args = [ ./bash-checks/checks.sh ];
     inherit probe scripts shell;
     make = "${gnumake-native}/bin/make.exe";
+    ls = "${pkgs.seedStdenv.applets}/bin/ls.exe";
     allowSubstitutes = false;
   };
 }
