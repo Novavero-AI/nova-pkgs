@@ -487,8 +487,9 @@ process groups. A pipeline in the foreground is waited for as a whole, so
 `pipefail` and `PIPESTATUS` work for it, and one in the background gives the
 status of its last element alone. A builtin that writes to a pipe whose reader
 has gone ends as if by SIGPIPE, so `while :; do echo y; done | head -n 1`
-returns. `setup.sh` has not run on this bash, and the stdenvs run busybox's
-`sh`.
+returns. `[[ string =~ regex ]]` and `BASH_REMATCH` work, with the POSIX
+extended regex of glibc that busybox-w32 carries, which matches bytes.
+`setup.sh` has not run on this bash, and the stdenvs run busybox's `sh`.
 
 ## Rust
 

@@ -3,7 +3,10 @@
 # stdenv.  The leaves it adds are bash's tarball and GNU's twenty official
 # patches, each fetched fixed-output.  A derivation runs busybox's awk over
 # the patches with context-to-unified.awk, and bash applies its output, one
-# patch for each in order, then win32.patch.  bash is configured without job
+# patch for each in order, then win32.patch.  A second derivation extracts the
+# files of glibc's regex from the release archive busybox-w32 is built from,
+# which adds no leaf, and bash compiles them into the port's library, where
+# configure finds regcomp and regexec.  bash is configured without job
 # control, line editing, history, translations or network redirections, with
 # its own malloc and the cache answers the port gives configure, and is linked
 # with the port's main at a fixed image base, which its copies of itself need.
@@ -65,8 +68,29 @@ let
     in
     if found == [ ] then null else builtins.head found;
   unified = named "bash-5.3-patches";
+  regex = named "bash-5.3-regex";
   probe = named "bash-probe";
   fetchedPatches = map (number: named "bash53-${number}") patchNumbers;
+
+  # busybox-w32 and the release archive it is built from, which the regex
+  # derivation reads and the stdenv's builder already needs.
+  busybox = g.derivationOf "pkgs.busybox-w32";
+  archives = map (drv: drv.env.out) (
+    builtins.filter (drv: g.isFetch drv && g.hasPrefix "busybox-w32-" drv.name) (
+      g.needed [ "pkgs.busybox-w32" ]
+    )
+  );
+
+  # The files of the archive's win32/ directory that make the regex.
+  regexMembers = map (file: "busybox-w32/win32/${file}") [
+    "actype.h"
+    "regcomp.c"
+    "regex.c"
+    "regex.h"
+    "regex_internal.c"
+    "regex_internal.h"
+    "regexec.c"
+  ];
 in
 runTests {
   "derivations added" = {
@@ -75,6 +99,7 @@ runTests {
       [
         "bash-5.3p20"
         "bash-5.3-patches"
+        "bash-5.3-regex"
         "bash-5.3.tar.gz"
         "bash-probe"
         "bash-scripts"
@@ -117,6 +142,28 @@ runTests {
       (map (number: "${unified.env.out}/bash53-${number}.patch") patchNumbers)
       [ "win32.patch" ]
     ];
+  };
+
+  "busybox's tar takes the files of glibc's regex by name from the archive busybox-w32 is built from, and the derivation reads nothing else" = {
+    expr = [
+      regex.builder
+      [ (g.variable "archive" regex) ]
+      (g.wordsOf "members" regex)
+      (map g.sourceName regex.inputs.srcs)
+      (g.sorted (map (drv: drv.env.out) (g.inputsOf regex)))
+    ];
+    expected = [
+      "${busybox.env.out}/bin/busybox.exe"
+      archives
+      regexMembers
+      [ "bash-regex.sh" ]
+      (g.sorted ([ busybox.env.out ] ++ archives))
+    ];
+  };
+
+  "bash takes the regex's files as an input" = {
+    expr = g.variable "regex" bash;
+    expected = regex.env.out;
   };
 
   "bash is configured as a builder's shell, with the port's cache answers" = {

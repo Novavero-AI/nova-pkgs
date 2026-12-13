@@ -654,5 +654,7 @@ kaem.runCommand "${pname}-${version}"
     chmod 555 ''${out}/bin/busybox.exe
   ''
 // {
+  # The release archive busybox-w32 is built from.
+  src = tarball;
   srcs = [ tarball ] ++ map fetchMingwCrt mingwCrt;
 }

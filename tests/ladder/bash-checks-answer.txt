@@ -58,6 +58,16 @@ SIGPIPE: the writer that never stops gave 141 0
 SIGPIPE ignored: the reader took [y]
 SIGPIPE ignored: the writer gave 0 0
 BASH_XTRACEFD: the copy traced [+ : traced in a copy]
+regex: abc matched ^a(b)c$ with 2 elements, [abc] and [b]
+regex: abd against ^a(b)c$ exited 1
+regex: a bracket expression and an interval matched, group [2026]
+regex: ab1 against ^[[:alpha:]]+$ exited 1
+regex: with nocasematch ABC matched ^a(b)c$, group [B]
+regex: without nocasematch ABC against ^a(b)c$ exited 1
+regex: a variable's backreferences matched abba, groups [a] and [b]
+regex: \#! matched a script's first line
+regex: 9lives is not a variable name
+regex: a store path's hash and dash matched ^[a-z0-9]{32}-
 a copy sees 100000 elements, the last 100000
 fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
 fork-probe: the copy sees the parent's globals, heap and stack: yes

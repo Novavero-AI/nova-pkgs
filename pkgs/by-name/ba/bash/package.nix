@@ -36,6 +36,18 @@
 # NAME.exe where NAME is no program, as busybox-w32's does.  /dev/null and /dev/tty open as NUL
 # and CON, and /dev/fd/N as a duplicate of descriptor N.
 #
+# `[[ string =~ regex ]]' and BASH_REMATCH need regcomp and regexec, which
+# msvcrt and MinGW-w64 lack, and bash built without them makes `=~' a syntax
+# error.  The regex is glibc's POSIX regex as busybox-w32 carries it, taken
+# from the release archive busybox-w32 is built from: a derivation extracts
+# regex.c, which includes regcomp.c, regexec.c and regex_internal.c, and the
+# headers they read, and regex.c is compiled into win32/libw32.a with regex.h
+# in win32/include, where configure finds regex.h, regcomp and regexec
+# itself.  The files are the GNU C Library's, under the GNU Lesser General
+# Public License, version 2.1 or later, as each file's header says, so bash,
+# which is GPL-3.0-or-later, links them.  The regex reads bytes: `.' and a
+# bracket expression match one byte, as in the C locale.
+#
 # The configuration is a builder's: no job control, which needs process
 # groups, no line editing or history, which an interactive shell alone
 # uses, no translations and no network redirections.  bash's own malloc
@@ -120,10 +132,41 @@ let
     patches = officialPatches;
     converter = ./context-to-unified.awk;
   };
+
+  # The files of busybox-w32's win32/ directory that make the regex: regex.c,
+  # which includes regcomp.c, regexec.c and regex_internal.c, their header
+  # regex_internal.h, regex.h, which bash reads too, and actype.h, which
+  # regcomp.c includes for the character classes of a busybox build.  This
+  # build leaves those out, so actype.h adds nothing to the object.  Each file
+  # lands at the top of $out.
+  regexMembers = map (file: "busybox-w32/win32/${file}") [
+    "actype.h"
+    "regcomp.c"
+    "regex.c"
+    "regex.h"
+    "regex_internal.c"
+    "regex_internal.h"
+    "regexec.c"
+  ];
+  regex = derivation {
+    name = "bash-${version}-regex";
+    system = "x86_64-windows";
+    builder = "${busybox-w32}/bin/busybox.exe";
+    args = [
+      "sh"
+      "-e"
+      (builtins.toFile "bash-regex.sh" ''
+        mkdir "$out"
+        tar xf "$archive" -C "$out" --strip-components=2 $members
+      '')
+    ];
+    archive = busybox-w32.src;
+    members = regexMembers;
+  };
 in
 stdenv.mkDerivation {
   name = "bash-${version}p${toString patchLevel}";
-  inherit src;
+  inherit src regex;
 
   patches = map (patch: "${unifiedPatches}/${patch.name}.patch") officialPatches ++ [ ./win32.patch ];
 
@@ -132,14 +175,20 @@ stdenv.mkDerivation {
   # The port's library, built before configure so that configure's link
   # tests find what it provides.  configure writes _FILE_OFFSET_BITS 64 into
   # config.h, and the library is compiled with it, so the two agree on what
-  # struct stat is; the build phase stops if config.h says otherwise.
+  # struct stat is; the build phase stops if config.h says otherwise.  The
+  # library holds the regex too, compiled with -DNDEBUG as busybox-w32
+  # compiles it, which leaves out the asserts that would call msvcrt's
+  # _assert.  regex.h alone goes to win32/include, where configure and bash
+  # find it, and the library is compiled against the same copy.
   preConfigure = ''
     cp -r "$port" win32
+    cp "$regex/regex.h" win32/include/regex.h
     chmod -R u+w win32
     for file in io proc signals misc fork main; do
       $CC -O2 -D_FILE_OFFSET_BITS=64 -Iwin32/include -c win32/$file.c -o win32/$file.o
     done
-    $AR rcs win32/libw32.a win32/io.o win32/proc.o win32/signals.o win32/misc.o win32/fork.o
+    $CC -O2 -DNDEBUG -D_FILE_OFFSET_BITS=64 -Iwin32/include -c "$regex/regex.c" -o win32/regex.o
+    $AR rcs win32/libw32.a win32/io.o win32/proc.o win32/signals.o win32/misc.o win32/fork.o win32/regex.o
     export CPPFLAGS="$CPPFLAGS -I$PWD/win32/include" LIBS="$PWD/win32/libw32.a"
   '';
 

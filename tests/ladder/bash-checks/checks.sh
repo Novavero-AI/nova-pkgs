@@ -24,6 +24,10 @@
 # back.
 # shellcheck disable=SC2030,SC2031
 
+# The regex checks match literal strings, and a match of a literal is what
+# they check.
+# shellcheck disable=SC2050,SC2319
+
 set -eu
 shopt -s inherit_errexit
 
@@ -284,6 +288,50 @@ unset BASH_XTRACEFD
 while IFS= read -r line; do
   echo "BASH_XTRACEFD: the copy traced [$line]"
 done < trace.out
+
+# Regular expressions: [[ string =~ regex ]] is true where the POSIX extended
+# regex matches anywhere in the string, and sets BASH_REMATCH to the whole
+# match and then each group.  A failed match exits 1.
+if [[ abc =~ ^a(b)c$ ]]; then
+  echo "regex: abc matched ^a(b)c\$ with ${#BASH_REMATCH[@]} elements, [${BASH_REMATCH[0]}] and [${BASH_REMATCH[1]}]"
+fi
+status=0
+[[ abd =~ ^a(b)c$ ]] || status=$?
+echo "regex: abd against ^a(b)c\$ exited $status"
+if [[ build-2026 =~ ^[a-z]+-([0-9]{4})$ ]]; then
+  echo "regex: a bracket expression and an interval matched, group [${BASH_REMATCH[1]}]"
+fi
+status=0
+[[ ab1 =~ ^[[:alpha:]]+$ ]] || status=$?
+echo "regex: ab1 against ^[[:alpha:]]+\$ exited $status"
+
+# nocasematch makes the match ignore case.
+shopt -s nocasematch
+if [[ ABC =~ ^a(b)c$ ]]; then
+  echo "regex: with nocasematch ABC matched ^a(b)c\$, group [${BASH_REMATCH[1]}]"
+fi
+shopt -u nocasematch
+status=0
+[[ ABC =~ ^a(b)c$ ]] || status=$?
+echo "regex: without nocasematch ABC against ^a(b)c\$ exited $status"
+
+# A regex from a variable, with backreferences.
+pattern='^(.)(.)\2\1$'
+if [[ abba =~ $pattern ]]; then
+  echo "regex: a variable's backreferences matched abba, groups [${BASH_REMATCH[1]}] and [${BASH_REMATCH[2]}]"
+fi
+
+# The tests nixpkgs' setup.sh makes, as it writes them: a #! line, a variable
+# name and the hash that begins a store path's name.
+if [[ '#!/bin/sh' =~ \#! ]]; then
+  echo "regex: \\#! matched a script's first line"
+fi
+if ! [[ 9lives =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]]; then
+  echo "regex: 9lives is not a variable name"
+fi
+if [[ abcdefghijklmnopqrstuvwxyz012345-hello =~ ^[a-z0-9]{32}- ]]; then
+  echo "regex: a store path's hash and dash matched ^[a-z0-9]{32}-"
+fi
 
 # A large array is in a copy.  It comes after every other copy, as freeing
 # it does not shrink the heap bash's malloc holds, which each copy reads.
