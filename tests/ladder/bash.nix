@@ -136,6 +136,7 @@ in
     builder = shell;
     args = [ ./bash-checks/checks.sh ];
     inherit probe scripts;
+    make = "${gnumake}/bin/make.exe";
     allowSubstitutes = false;
   };
 }

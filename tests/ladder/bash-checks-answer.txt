@@ -75,6 +75,12 @@ a program by a relative path printed [relative]
 a program by a relative path exited 0
 bash -c ran a list that printed [listed]
 bash -c exited 0
+make echoed through bash printed made
+make echoed through bash exited 0
+make redirected through bash exited 0
+make listed through bash printed [a]
+make listed through bash exited 0
+make redirected through bash wrote [made]
 a copy sees 100000 elements, the last 100000
 fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
 fork-probe: the copy sees the parent's globals, heap and stack: yes

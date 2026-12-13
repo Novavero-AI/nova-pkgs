@@ -17,7 +17,8 @@
 # What the copies write themselves goes to the same file, through the
 # descriptor they share.
 
-# The builder's environment sets out, probe and scripts.
+# The builder's environment sets out, probe, scripts and make, GNU make's
+# program.
 # shellcheck disable=SC2154
 
 # A change a copy makes to a variable stays in the copy, which the checks read
@@ -370,6 +371,26 @@ while IFS= read -r line; do
   echo "bash -c ran a list that printed $line"
 done < listed-copy.out
 echo "bash -c exited $status"
+
+# GNU make running recipes through this bash as its SHELL, as setup.sh's
+# phases run make: a builtin, a redirection, and a list whose first command
+# writes a file the second reads.  A target that fails is made again with
+# make's account of the jobs it starts, which goes to the log.
+printf 'echoed:\n\techo made\nredirected:\n\tprobe args 0 made > made.out\nlisted:\n\tprobe args 0 a > made-list.out && probe cat < made-list.out\n' > recipes.mk
+for target in echoed redirected listed; do
+  status=0
+  "$make" -s -f recipes.mk SHELL="$BASH" "$target" > "make-$target.out" || status=$?
+  if [ "$status" -ne 0 ]; then
+    "$make" --debug=j -f recipes.mk SHELL="$BASH" "$target" >&2 || true
+  fi
+  while IFS= read -r line; do
+    echo "make $target through bash printed $line"
+  done < "make-$target.out"
+  echo "make $target through bash exited $status"
+done
+while IFS= read -r line; do
+  echo "make redirected through bash wrote $line"
+done < made.out
 
 # A large array is in a copy.  It comes after every other copy, as freeing
 # it does not shrink the heap bash's malloc holds, which each copy reads.
