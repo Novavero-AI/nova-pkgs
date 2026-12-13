@@ -17,8 +17,8 @@
 # What the copies write themselves goes to the same file, through the
 # descriptor they share.
 
-# The builder's environment sets out, probe, scripts and make, GNU make's
-# program.
+# The builder's environment sets out, probe, scripts, make, GNU make's
+# program, and shell, this bash's program.
 # shellcheck disable=SC2154
 
 # A change a copy makes to a variable stays in the copy, which the checks read
@@ -374,14 +374,16 @@ echo "bash -c exited $status"
 
 # GNU make running recipes through this bash as its SHELL, as setup.sh's
 # phases run make: a builtin, a redirection, and a list whose first command
-# writes a file the second reads.  A target that fails is made again with
-# make's account of the jobs it starts, which goes to the log.
+# writes a file the second reads.  SHELL is the program's path with its
+# .exe, as setup.sh gives it: make takes a shell only at the exact path it
+# names.  A target that fails is made again with make's account of the jobs
+# it starts, which goes to the log.
 printf 'echoed:\n\techo made\nredirected:\n\tprobe args 0 made > made.out\nlisted:\n\tprobe args 0 a > made-list.out && probe cat < made-list.out\n' > recipes.mk
 for target in echoed redirected listed; do
   status=0
-  "$make" -s -f recipes.mk SHELL="$BASH" "$target" > "make-$target.out" || status=$?
+  "$make" -s -f recipes.mk SHELL="$shell" "$target" > "make-$target.out" || status=$?
   if [ "$status" -ne 0 ]; then
-    "$make" --debug=j -f recipes.mk SHELL="$BASH" "$target" >&2 || true
+    "$make" --debug=j -f recipes.mk SHELL="$shell" "$target" >&2 || true
   fi
   while IFS= read -r line; do
     echo "make $target through bash printed $line"

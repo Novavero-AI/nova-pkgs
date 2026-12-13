@@ -141,7 +141,7 @@ in
     system = "x86_64-windows";
     builder = shell;
     args = [ ./bash-checks/checks.sh ];
-    inherit probe scripts;
+    inherit probe scripts shell;
     make = "${gnumake-native}/bin/make.exe";
     allowSubstitutes = false;
   };
