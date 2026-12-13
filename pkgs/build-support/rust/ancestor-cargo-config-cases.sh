@@ -5,7 +5,7 @@
 #
 # Where cygpath exists, as on a Windows runner, each case is run again with
 # the directory spelled with backslashes.  A build passes its directory with
-# forward slashes, which the stdenv's setup.sh respells NIX_BUILD_TOP into,
+# forward slashes, which the stdenv's pre-hook respells NIX_BUILD_TOP into,
 # so the second run covers the check's own respelling of a Windows path.
 # The cases work in a temporary directory, so they stand only where no
 # cargo configuration file sits above that directory, which the first

@@ -1,19 +1,22 @@
-# The stdenv, read back as the build driver reads it: what its wrappers and
-# tests/ladder/stdenv.nix's checks, GNU Hello, the set's other five packages
-# built with it, flags and prng, add to the closure of the tools it is made
-# of, busybox-w32, GNU make, the seed stdenv's applets and the native x86_64
-# binutils and GCC.  The leaves it adds are the archives of Hello, sed and
-# zlib, every derivation but those fetches is x86_64-windows, and it reads no
-# input source but the stdenv's own files, the packages' source directories,
-# the flags and prng checks' sources and what evaluation writes as text.  Its
-# builds run its own setup.sh, which runs the seed stdenv's and then the
-# fixup phase, with the applets, GNU make and the wrappers on PATH and
-# neither toolchain's bin directory, whose programs GNU make would run before
-# a wrapper of the same name; CC, CXX and LD name the wrappers, AR binutils'
-# archiver, and nothing sets the C_INCLUDE_PATH the seed stdenv sets for
-# TinyCC; OBJDUMP and STRIP name binutils' programs, WINDRES the windres
-# wrapper, and the fixup looks for a DLL in GCC's bin directory first.  The
-# wrappers are written from gcc-native-x86_64's drivers and
+# The stdenv, read back as the build driver reads it: what its wrappers, the
+# stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, the set's
+# other five packages built with it, flags, prng and phases, add to the
+# closure of the tools it is made of, busybox-w32, GNU make, the seed stdenv's
+# applets, the native x86_64 binutils and GCC, and bash and gnumake-native
+# with the bootstrap stdenv's wrappers they are built with.  The leaves it adds are nixpkgs'
+# setup.sh and the archives of Hello, sed and zlib, every derivation but those
+# fetches is x86_64-windows, and it reads no input source but the stdenv's own
+# files, the packages' source directories, the checks' sources and what
+# evaluation writes as text.  Its builds are run by bash, which sources the
+# stdenv derivation's setup, nixpkgs' setup.sh behind the stdenv's hooks,
+# with bash, the applets and gnumake-native on PATH, and the wrappers its
+# hooks' cc input puts there, and neither toolchain's bin directory, whose programs GNU
+# make would run before a wrapper of the same name; CC, CXX and LD name the
+# wrappers, AR binutils' archiver, and nothing sets the C_INCLUDE_PATH the
+# seed stdenv sets for TinyCC; OBJDUMP and STRIP name binutils' programs,
+# WINDRES the windres wrapper, and the fixup looks for a DLL in GCC's bin
+# directory first.  Its wrappers are the bootstrap stdenv's, each begun by
+# bash, and those are written from gcc-native-x86_64's drivers and
 # binutils-native-x86_64's linker.
 { dump }:
 let
@@ -23,17 +26,23 @@ let
   target = "x86_64-w64-mingw32";
   busyboxRoot = "pkgs.busybox-w32";
   gnumakeRoot = "pkgs.gnumake";
+  nativeMakeRoot = "pkgs.gnumake-native";
   appletsRoot = "pkgs.seedStdenv.applets";
   binutilsNativeRoot = "pkgs.binutils-native-x86_64";
   gccNativeRoot = "pkgs.gcc-native-x86_64";
+  bashRoot = "pkgs.bash";
   toolRoots = [
     busyboxRoot
     gnumakeRoot
     appletsRoot
     binutilsNativeRoot
     gccNativeRoot
+    nativeMakeRoot
+    bashRoot
   ];
+  bootstrapWrappersRoot = "pkgs.bootstrapStdenv.cc";
   wrappersRoot = "pkgs.stdenv.cc";
+  stdenvRoot = "pkgs.stdenv";
   helloRoot = "stdenv.hello";
   seedHelloRoot = "seed-stdenv.hello";
 
@@ -47,9 +56,11 @@ let
   ];
   roots = [
     wrappersRoot
+    stdenvRoot
     helloRoot
     "stdenv.flags"
     "stdenv.prng"
+    "stdenv.phases"
   ] ++ packageRoots;
   archives = [
     "hello-2.12.3.tar.gz"
@@ -59,14 +70,28 @@ let
 
   hello = g.derivationOf helloRoot;
   seedHello = g.derivationOf seedHelloRoot;
+  stdenv = g.derivationOf stdenvRoot;
   wrappers = g.derivationOf wrappersRoot;
+  bootstrapWrappers = g.derivationOf bootstrapWrappersRoot;
   binutilsProgram = program: "${g.outputOf binutilsNativeRoot}/bin/${program}.exe";
+  bashProgram = "${g.outputOf bashRoot}/bin/bash.exe";
 
-  # The script a derivation's builder runs: the second argument, after
-  # busybox's applet name, sh.
-  scriptOf = drv: if builtins.length drv.args == 2 then builtins.elemAt drv.args 1 else null;
-  nameOfPath = path: if path == null then null else g.sourceName (builtins.baseNameOf path);
+  # The name of a file of this repository a derivation reads, from its store
+  # path.
+  nameOfPath = path: g.sourceName (builtins.baseNameOf path);
   configSiteOf = drv: g.variable "CONFIG_SITE" drv;
+
+  # What a derivation's arguments are, the files of this repository by their
+  # names and any other argument as it is.
+  argumentNames =
+    drv:
+    map (argument: if g.hasPrefix "${g.storeDir}/" argument then nameOfPath argument else argument) drv.args;
+
+  # The revision of nixpkgs whose setup.sh the stdenv sources, and the
+  # SHA-256 of that file.
+  nixpkgsRevision = "5eb598da22ce76bc18ec85ecc1de66ca838b3514";
+  setupScriptHash = "6d4bedeeb9a40cca94eed15bea2ce3ab77f65908470c62b62399ba9b04ac02ab";
+  setupScript = builtins.head (builtins.filter (drv: drv.name == "setup.sh") (g.needed [ stdenvRoot ]));
 in
 runTests (
   g.rung {
@@ -77,57 +102,114 @@ runTests (
     titles = {
       names = "derivations added";
       platform = "every derivation it adds but the fetch is x86_64-windows";
-      leaves = "the leaves it adds are the archives of hello, sed and zlib, each fetched fixed-output";
+      leaves = "the leaves it adds are nixpkgs' setup.sh and the archives of hello, sed and zlib, each fetched fixed-output";
       copied = "it reads no input source but what evaluation writes as text, the stdenv's own files, the packages' source directories and the flags and prng checks' sources";
     };
     names = archives ++ [
-      "gcc-wrapper-16.2.0"
+      "bash-gcc-wrapper-16.2.0"
       "hello"
+      "setup.sh"
       "stdenv-flags"
+      "stdenv-phases"
       "stdenv-prng"
+      "stdenv-windows"
       "sed"
       "zlib"
       "libgreet"
       "zdemo"
       "greeter"
     ];
-    leaves = archives;
-    # Two scripts named setup.sh, the stdenv's and the seed stdenv's it runs,
-    # and the source directories of libgreet, zdemo and greeter.
+    leaves = [ "setup.sh" ] ++ archives;
+    # The builder script of each derivation made with the stdenv, its
+    # config.site and the source directories of libgreet, zdemo and greeter.
     copied = [
-      "cc-wrapper.sh"
+      "bundle-dlls.sh"
       "config.site"
-      "ld-wrapper.sh"
-      "link.specs"
-      "setup.sh"
-      "setup.sh"
+      "configure.sh"
+      "default-builder.sh"
+      "dependency-flags.sh"
+      "source-stdenv.sh"
       "src"
       "src"
       "src"
+      "stdenv-builder.sh"
       "stdenv-flags"
+      "stdenv-phases"
       "stdenv-prng"
-      "windres-wrapper.sh"
-      "wrap.sh"
+      "unpack.sh"
+      "wrap-bash.sh"
     ];
     texts = [ ];
   }
   // {
-    "hello built with it runs its own setup.sh under busybox's sh, which runs the seed stdenv's, with a config.site that is not the seed stdenv's" = {
+    "hello built with it is run by bash, which sources the stdenv's setup and then genericBuild, with a config.site that is not the seed stdenv's" = {
       expr = [
         hello.builder
-        (nameOfPath (scriptOf hello))
-        (scriptOf hello == scriptOf seedHello)
-        (g.variable "seedSetup" hello == scriptOf seedHello)
+        (argumentNames hello)
+        (g.variable "stdenv" hello)
         (nameOfPath (configSiteOf hello))
         (configSiteOf hello == configSiteOf seedHello)
+        (hello.env ? seedSetup)
+        (hello.env ? CONFIG_SHELL)
       ];
       expected = [
-        "${g.outputOf busyboxRoot}/bin/busybox.exe"
-        "setup.sh"
-        false
-        true
+        bashProgram
+        [
+          "-e"
+          "source-stdenv.sh"
+          "default-builder.sh"
+        ]
+        stdenv.env.out
         "config.site"
         false
+        false
+        false
+      ];
+    };
+
+    "the stdenv is a derivation whose builder is bash, which is its shell, fetched setup.sh behind its hooks, and a preHook that sets no self rpath and has busybox's sh leave make to PATH" = {
+      expr = [
+        stdenv.builder
+        (argumentNames stdenv)
+        (g.variable "shell" stdenv)
+        (g.variable "setup" stdenv)
+        (map nameOfPath (g.take 4 (g.wordsOf "defaultNativeBuildInputs" stdenv)))
+        (g.drop 4 (g.wordsOf "defaultNativeBuildInputs" stdenv))
+        (map (line: g.hasInfix line (g.variable "preHook" stdenv)) [
+          "export NIX_NO_SELF_RPATH=1"
+          "export BB_OVERRIDE_APPLETS=make"
+        ])
+      ];
+      expected = [
+        bashProgram
+        [
+          "-e"
+          "stdenv-builder.sh"
+        ]
+        bashProgram
+        setupScript.env.out
+        [
+          "dependency-flags.sh"
+          "unpack.sh"
+          "configure.sh"
+          "bundle-dlls.sh"
+        ]
+        [ wrappers.env.out ]
+        [
+          true
+          true
+        ]
+      ];
+    };
+
+    "setup.sh is nixpkgs' generic stdenv's, at one revision, fixed-output by its SHA-256" = {
+      expr = [
+        (g.variable "url" setupScript)
+        (g.variable "outputHash" setupScript)
+      ];
+      expected = [
+        "https://raw.githubusercontent.com/NixOS/nixpkgs/${nixpkgsRevision}/pkgs/stdenv/generic/setup.sh"
+        setupScriptHash
       ];
     };
 
@@ -146,16 +228,16 @@ runTests (
       ];
     };
 
-    "its builds' PATH is the seed stdenv's applets, GNU make and the wrappers, with neither toolchain's bin directory on it" = {
+    "its builds' PATH is bash, the seed stdenv's applets and gnumake-native, and the wrappers its hooks' cc input adds, with neither toolchain's bin directory on it" = {
       expr = [
-        (g.wordsOf "initialPath" hello)
+        (g.wordsOf "initialPath" stdenv)
         (g.wordsOf "buildInputs" hello)
       ];
       expected = [
         [
+          (g.outputOf bashRoot)
           (g.outputOf appletsRoot)
-          (g.outputOf gnumakeRoot)
-          (g.outputOf wrappersRoot)
+          (g.outputOf nativeMakeRoot)
         ]
         [ ]
       ];
@@ -184,8 +266,8 @@ runTests (
       ];
     };
 
-    "the wrappers are written from gcc-native-x86_64's drivers and binutils-native-x86_64's linker and resource compiler" = {
-      expr = map (name: g.variable name wrappers) [
+    "the bootstrap stdenv's wrappers are written from gcc-native-x86_64's drivers and binutils-native-x86_64's linker and resource compiler" = {
+      expr = map (name: g.variable name bootstrapWrappers) [
         "compilers"
         "linker"
         "windres"
@@ -194,6 +276,26 @@ runTests (
         "${g.outputOf gccNativeRoot}/bin"
         "${g.outputOf binutilsNativeRoot}/bin/ld.exe"
         (binutilsProgram "windres")
+      ];
+    };
+
+    "the stdenv's wrappers are those, each begun by the bash that runs it, which bash writes" = {
+      expr = [
+        wrappers.builder
+        (argumentNames wrappers)
+        (g.variable "bootstrapCc" wrappers)
+        (g.variable "applets" wrappers)
+        (g.variable "interpreter" wrappers)
+      ];
+      expected = [
+        bashProgram
+        [
+          "-e"
+          "wrap-bash.sh"
+        ]
+        bootstrapWrappers.env.out
+        (g.outputOf appletsRoot)
+        "${g.outputOf bashRoot}/bin/bash"
       ];
     };
   }

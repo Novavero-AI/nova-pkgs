@@ -23,10 +23,10 @@ upstream's prebuilt binaries ([Rust](#rust)).
 The derivation graph carries this. In the stdenv's closure every builder is
 the output of an earlier rung, except hex0's, which is the seed, and the two
 builtins. Every leaf is a fixed-output fetch, of the seed or of a source: an
-archive, or a single file, such as MinGW-w64's `dirent.c` and the MinGW-w64
-runtime sources busybox-w32 compiles. The other inputs are files from this
-repository, such as the stdenvs' `setup.sh` and the patches, and scripts
-evaluation writes. The graph tests ([`tests/graph`][graph-tests], run by
+archive, or a single file, such as MinGW-w64's `dirent.c`, the MinGW-w64
+runtime sources busybox-w32 compiles and nixpkgs' `setup.sh`. The other inputs
+are files from this repository, such as the stdenvs' scripts and setup hooks
+and the patches, and scripts evaluation writes. The graph tests ([`tests/graph`][graph-tests], run by
 [`tests/run.sh`][run-tests]) pin this stage by stage.
 [`stage0-pe32.nix`][graph-stage0] checks that the chain's leaves are the seed
 and the five source archives it builds from, and that each step's builder is
@@ -72,7 +72,7 @@ audit](#the-process-audit)).
 
 ![The seed ladder's eleven stages in rungs.nix, from the 1,623-byte seed
 through stage0, GNU Mes, TinyCC, GCC 4.6.4, 10 and 16 and the x86_64 cross
-and native toolchains to the stdenv and the bash it builds, with an arrow
+and native toolchains to bash and the stdenv that runs with it, with an arrow
 from what builds each rung to the rung](bootstrap-ladder.svg)
 
 The ladder follows nixpkgs' minimal bootstrap rung for rung where it has
@@ -118,10 +118,13 @@ CI job each:
 9. **Native x86_64.** binutils 2.46 and GCC 16.2.0 that run on x86_64 and
    write x86_64, built by the cross toolchain, with the programs GCC's own
    build runs on the build machine compiled by GCC 16.
-10. **Stdenv.** The stdenv's compiler and linker wrappers over that
+10. **Bash.** The bootstrap stdenv's compiler and linker wrappers over that
     toolchain, with the seed stdenv's shell, applets and make
-    ([`pkgs/stdenv/windows`][stdenv]).
-11. **Bash.** GNU Bash 5.3, built by the stdenv ([Bash](#bash)).
+    ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]), GNU make compiled with
+    them to run each recipe through bash, and GNU Bash 5.3 built with them
+    ([Bash](#bash)).
+11. **Stdenv.** The stdenv's wrappers and the stdenv derivation that bash
+    sources ([`pkgs/stdenv/windows`][stdenv]).
 
 Each stage's job also builds checks that run what it built (a `--version`, C
 and C++ programs linked and run, GNU Hello on each stdenv) and compares their
@@ -130,15 +133,35 @@ answer files in [`tests/ladder`][test-data] from GCC 4.6.4 on.
 
 ## The stdenvs
 
-The ladder ends in two stdenvs with one `mkDerivation` interface, both made
+The ladder has three stdenvs with one `mkDerivation` interface, each made
 only of tools built from the seed:
 
-- `stdenv` ([`pkgs/stdenv/windows`][stdenv]) is the seed stdenv's shell and
-  tools with the ladder's native x86_64 GCC and binutils behind compiler and
-  linker wrappers. It builds for `x86_64-windows`, and its fixup phase copies
-  each DLL an output's programs and libraries import, and Windows does not
-  provide, beside them. The packages of the set, GNU Hello among them, build
-  with it.
+- `stdenv` ([`pkgs/stdenv/windows`][stdenv]) is nixpkgs' generic stdenv: bash
+  is every package's builder, and sources a `setup` file that holds nixpkgs'
+  `setup.sh`, fetched at a pinned revision and unchanged, so a package's
+  phases and the hooks `setup.sh` runs are nixpkgs'. The Windows differences
+  are a preHook and setup hooks in [`setup-hooks`][setup-hooks], each with a
+  header that says why. The preHook respells the variables that hold paths
+  with forward slashes, and the hooks unpack a source directory or an archive
+  with busybox's `cp` and `tar` and remove the prebuilt files no build uses,
+  run `configure` through bash with `--build`, give the compiler and the
+  linker each dependency's include and lib directories, and copy each DLL an
+  output's programs and libraries import, and Windows does not provide,
+  beside them. Two of nixpkgs' default hooks are left out because busybox-w32
+  lacks a command they run: `multiple-outputs.sh` (`readlink -m`), so a
+  package has one output, and `patch-shebangs.sh` (`stat --printf`), so
+  `patchShebangs` is not defined. `__structuredAttrs` is refused. Its tools
+  are the seed stdenv's applets and `gnumake-native`, GNU make compiled by
+  the bootstrap stdenv's GCC (the `gnumake` the other stdenvs run is compiled
+  by TinyCC, and runs a recipe from a batch file whose lines end in CR LF,
+  which bash reads wrongly), and a compiler and linker behind wrappers that
+  are the bootstrap stdenv's, each begun by bash. It builds for `x86_64-windows`, and the packages of the set, GNU Hello among
+  them, build with it.
+- `bootstrapStdenv` ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]) is the
+  seed stdenv's shell and tools with the ladder's native x86_64 GCC and
+  binutils behind compiler and linker wrappers, and a straight-line `setup.sh`
+  run by busybox's `sh`. It builds bash and `gnumake-native`, as
+  `x86_64-windows` derivations.
 - `seedStdenv` ([`pkgs/stdenv/windows/seed`][seed-stdenv]) is busybox-w32's
   `sh` and applets, GNU make and TinyCC. It builds binutils, MinGW-w64's
   headers and runtimes, and the GCC rungs but gcc46, as `i686-windows`
@@ -207,8 +230,9 @@ stage0-pe32's own CI prints for the same commit, where `cmd.exe` runs the
 
 A rung is a `derivation` call, or a function that makes one: in a
 `package.nix` under [`pkgs/by-name`][by-name], or, for the seed stdenv's
-applets and the stdenv's wrappers, in [`seed/default.nix`][seed-stdenv] and
-[`default.nix`][stdenv-nix] of the stdenvs. Its inputs are earlier rungs'
+applets and the stdenvs' wrappers, in [`seed/default.nix`][seed-stdenv],
+[`bootstrap/default.nix`][bootstrap-nix] and [`default.nix`][stdenv-nix] of
+the stdenvs. Its inputs are earlier rungs'
 outputs, named by interpolating them into its attributes: a store path in a
 string carries its derivation as context, so the `.drv` lists that
 derivation as an input and nova-nix builds it first. What changes as the
@@ -220,8 +244,10 @@ rungs made:
 | stage0's steps, hex0 to kaem, and mescc-tools-extra's programs | the program the step's command runs | the step's files, as arguments |
 | stage0's bin directories, then Mes, TinyCC, GNU make, busybox-w32 and MinGW-w64's `dirent` | kaem | a script that runs earlier rungs' programs by their store paths |
 | binutils, MinGW-w64's headers and runtimes, and the GCC rungs but gcc46 | busybox-w32's `busybox.exe sh` | the seed stdenv's `setup.sh`: unpack, patch, configure, build and install |
-| the seed stdenv's applets, gcc46 and the stdenv's wrappers | busybox-w32's `busybox.exe sh` | a script of their own |
-| the stdenv's packages | busybox-w32's `busybox.exe sh` | the stdenv's `setup.sh`: the seed stdenv's phases, then a fixup phase |
+| the seed stdenv's applets, gcc46 and the bootstrap stdenv's wrappers | busybox-w32's `busybox.exe sh` | a script of their own |
+| `gnumake-native` and bash | busybox-w32's `busybox.exe sh` | the bootstrap stdenv's `setup.sh`: the seed stdenv's phases, then a fixup phase |
+| the stdenv's wrappers and its `setup` | bash | a script of their own |
+| the stdenv's packages | bash | nixpkgs' `setup.sh`, sourced from the stdenv's `setup`: nixpkgs' phases |
 
 Nothing else starts a build. No `cmd.exe` runs, and until busybox-w32
 exists, no shell but kaem.
@@ -256,6 +282,8 @@ gives every package the same builder and tools: busybox-w32's `sh` runs
 `setup.sh`, the `initialPath` holds the applets, GNU make and tinycc-native's
 compiler, and `CC` is tinycc-native, which compiles binutils and GCC 4.6.4. A
 later GCC rung names the GCC before it in its inputs and configures with it.
+The bootstrap stdenv's `mkDerivation` is that one with the native x86_64
+toolchain, and adds a fixup phase; it builds bash, and bash builds the rest.
 
 ## Sources
 
@@ -310,10 +338,10 @@ The stdenv builds for the system `x86_64-windows` and the GNU triple
 (`builtins.currentSystem`), and on ARM64 Windows too, where the same x64
 executable runs under emulation. It is the system upstream Nix gives itself
 when built for Windows, and the double nixpkgs makes of a `*-w64-mingw32`
-triple. Every rung before the Stdenv stage is an `i686-windows` derivation,
+triple. Every rung before the Bash stage is an `i686-windows` derivation,
 the native x86_64 toolchain included, since the seed stdenv's 32-bit tools
-build it, and x64 Windows runs those through WoW64. The stdenv's wrappers,
-and what the stdenv builds, are `x86_64-windows`.
+build it, and x64 Windows runs those through WoW64. Bash, `gnumake-native`,
+the stdenvs' wrappers, and what the stdenv builds, are `x86_64-windows`.
 
 `x86_64-w64-mingw32` is MinGW-w64's own triple, the one its build guide
 configures binutils and GCC for, and the one nixpkgs'
@@ -472,9 +500,17 @@ cache.
 
 ## Bash
 
-Both stdenvs run busybox-w32's `sh`, which is not bash, and nixpkgs'
-`setup.sh` needs bash 5. The Bash stage builds GNU Bash 5.3 for x86_64
-Windows with the stdenv ([`bash`][bash]). It runs on msvcrt.
+The seed stdenv and the bootstrap stdenv run busybox-w32's `sh`, which is not
+bash, and nixpkgs' `setup.sh` needs bash 5. The Bash stage builds GNU Bash 5.3
+for x86_64 Windows with the bootstrap stdenv ([`bash`][bash]), and the stdenv
+runs every build with it. It runs on msvcrt.
+
+The stage also builds `gnumake-native`, which is the stdenv's make. `gnumake`,
+compiled by TinyCC, runs a recipe that needs a shell by writing it to a batch
+file whose lines end in CR LF, which busybox's `sh` reads and bash does not:
+bash keeps the CR as part of each line's last word. GNU make compiled by GCC
+runs the recipe as `$(SHELL) -c "<line>"`, so the stdenv's make is the
+bootstrap stdenv's GCC build of the same sources.
 
 Windows has no fork. Where bash would fork and exec a program, this bash
 starts the program as a new process, with the descriptors a forked child
@@ -488,8 +524,9 @@ process groups. A pipeline in the foreground is waited for as a whole, so
 status of its last element alone. A builtin that writes to a pipe whose reader
 has gone ends as if by SIGPIPE, so `while :; do echo y; done | head -n 1`
 returns. `[[ string =~ regex ]]` and `BASH_REMATCH` work, with the POSIX
-extended regex of glibc that busybox-w32 carries, which matches bytes.
-`setup.sh` has not run on this bash, and the stdenvs run busybox's `sh`.
+extended regex of glibc that busybox-w32 carries, which matches bytes. A
+`#!` line is read as a Windows path: `#!/bin/sh` names no file there, so the
+stdenv's wrappers begin with bash's own store path.
 
 ## Rust
 
@@ -519,7 +556,7 @@ crate it names, at the checksum the lock records, into one directory source.
 refuses a crate from anywhere but crates.io. A crate whose build script
 compiles C or C++ through the `cc` crate gets the native GCC's `gcc.exe` and
 `g++.exe` and the native binutils' `ar.exe` by their paths, since the
-stdenv's compilers are `sh` scripts Windows cannot start, with `-std=gnu17`
+stdenv's compilers are bash scripts Windows cannot start, with `-std=gnu17`
 for C, as the stdenv's `gcc` gives it. cargo reads the `.cargo/config.toml` and `.cargo/config`
 of every directory above the one it runs in, and a Windows build has no
 filesystem of its own to keep the store's directories from holding one, so
@@ -528,8 +565,8 @@ either, naming the file.
 
 A crate's archive is in the package's `srcs`, so `sources.nix` lists it.
 [`ladder-sources.nix`][ladder-sources] is the same list without the Rust
-toolchain's archives, which only the Stdenv stage reads, after its handoff
-push, so no handoff carries them. That stage also builds a Rust program with
+toolchain's archives, which only the Stdenv stage reads, after its push to
+the handoff, so no handoff carries them. That stage also builds a Rust program with
 the toolchain the run's own rungs made, so a change to a rung under the native
 x86_64 GCC is shown to still link Rust.
 
@@ -538,8 +575,7 @@ x86_64 GCC is shown to still link Rust.
 What remains of the goal includes:
 
 - Packages from a pinned, unpatched nixpkgs building natively on the stdenv,
-  in CI on x64 and ARM64. nixpkgs' stdenv needs a bash that runs its
-  `setup.sh` ([Bash](#bash)).
+  in CI on x64 and ARM64.
 - Every rung rebuilding to the same bytes, across rebuilds and across x64 and
   ARM64 hosts.
 - An outsider reproducing the ladder from written instructions.
@@ -549,6 +585,7 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [audit-cases]: ../.github/bootstrap/process-audit-cases.sh
 [audit]: ../.github/bootstrap/process-audit.sh
 [bash]: ../pkgs/by-name/ba/bash/package.nix
+[bootstrap-nix]: ../pkgs/stdenv/windows/bootstrap/default.nix
 [builddir]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder/BuildDir.hs
 [builder]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder.hs
 [by-name]: ../pkgs/by-name
@@ -585,6 +622,7 @@ The GCC 4.6.4 C++ rung fails intermittently on the ARM64 leg.
 [seed-ladder]: ../.github/workflows/seed-ladder.yml
 [seed-stdenv]: ../pkgs/stdenv/windows/seed/default.nix
 [seed-yml]: ../.github/workflows/seed.yml
+[setup-hooks]: ../pkgs/stdenv/windows/setup-hooks
 [sources]: ../ci/sources.nix
 [stage0]: ../pkgs/by-name/st/stage0-pe32/package.nix
 [stage0-check]: ../tests/stage0-windows.sh

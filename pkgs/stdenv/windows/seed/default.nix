@@ -1,7 +1,7 @@
 # nova-nix seed stdenv: mkDerivation on tools built from the seed, which
-# the seed ladder's rungs build with.  The package set's stdenv
-# (../default.nix) is its builder and tools with the ladder's native x86_64
-# toolchain.
+# the seed ladder's rungs build with.  The package set's bootstrap stdenv
+# (../bootstrap/default.nix) is its builder and tools with the ladder's
+# native x86_64 toolchain.
 #
 # The same interface as the package set's stdenv, so a package builds
 # with either:

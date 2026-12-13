@@ -1,6 +1,8 @@
 # The seed ladder's rungs: the attributes of ../default.nix that CI's ladder
 # jobs build, one list for each stage, in the order its job's steps build
-# them.
+# them.  The stages run in the order of this file, each after the one above
+# it: the package set's stdenv runs every build with the bash of the stage
+# before it.
 #
 # CI builds the ladder on each Windows leg as a chain of jobs, one for each
 # stage, each starting from the store paths the job before it built, which
@@ -98,14 +100,20 @@
     "gcc-native-x86_64"
   ];
 
-  # The package set's stdenv: its compiler and linker wrappers on that
-  # toolchain, the Stdenv stage.
-  stdenv = [ "stdenv.cc" ];
-
-  # GNU make, which the stdenv's GCC compiles to run recipes through bash,
-  # and GNU Bash, both built by that stdenv, the Bash stage.
+  # The bootstrap stdenv's compiler and linker wrappers on that toolchain,
+  # GNU make, which its GCC compiles to run recipes through bash, and GNU
+  # Bash built with them, the Bash stage.
   bash = [
+    "bootstrapStdenv.cc"
     "gnumake-native"
     "bash"
+  ];
+
+  # The package set's stdenv: its compiler and linker wrappers, each begun
+  # by that bash, and the stdenv derivation that bash sources as every
+  # build's setup, the Stdenv stage.
+  stdenv = [
+    "stdenv.cc"
+    "stdenv"
   ];
 }

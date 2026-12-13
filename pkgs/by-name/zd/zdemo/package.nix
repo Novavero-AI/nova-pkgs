@@ -3,9 +3,13 @@
 # CPPFLAGS and lib/ on LDFLAGS, so the compiler finds zlib.h and the linker
 # resolves -lz against libz.a (static).  zdemo compresses and round-trips a
 # string and prints the linked zlib's version.
+#
+# The makefile's prefix is /usr/local unless given one, and the install phase
+# passes make none of its own, so the package gives it the output.
 { stdenv, zlib }:
 stdenv.mkDerivation {
   name = "zdemo";
   src = ./src;
   buildInputs = [ zlib ];
+  makeFlags = [ "prefix=$(out)" ];
 }

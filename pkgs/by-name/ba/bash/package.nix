@@ -1,6 +1,7 @@
 # GNU Bash 5.3 with GNU's official patches, for x86_64 Windows, built by
-# the package set's stdenv and running on msvcrt alone, with no Cygwin or
-# MSYS2 runtime.
+# the package set's bootstrap stdenv, whose builder is busybox-w32's sh,
+# since the package set's stdenv is bash's, and running on msvcrt alone, with
+# no Cygwin or MSYS2 runtime.
 #
 # The port is the C files and replacement headers under win32/, which give
 # bash the POSIX interfaces MinGW-w64 lacks over the Windows API, and

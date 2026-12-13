@@ -1,7 +1,9 @@
-# bash, read back as the build driver reads it: what it and
-# tests/ladder/bash.nix's checks add to the closure of the package set's
-# stdenv.  The leaves it adds are bash's tarball, GNU's twenty official
-# patches and nixpkgs' setup.sh, each fetched fixed-output.  A derivation runs
+# bash, read back as the build driver reads it: what the bootstrap stdenv's
+# wrappers, gnumake-native, bash and tests/ladder/bash.nix's checks add to the
+# closure of the tools they are made of, busybox-w32, GNU make, the seed
+# stdenv's applets and the native x86_64 binutils and GCC.  The leaves it adds are bash's tarball
+# and GNU's twenty official patches, each fetched fixed-output.  A derivation
+# runs
 # busybox's awk over the patches with context-to-unified.awk, and bash applies
 # its output, one patch for each in order, then win32.patch.  A second
 # derivation extracts the files of glibc's regex from the release archive
@@ -11,40 +13,38 @@
 # network redirections, with its own malloc and the cache answers the port
 # gives configure, and is linked with the port's main at a fixed image base,
 # which its copies of itself need.
-# The checks run bash itself as the builder, with probe, which the stdenv
-# builds and which holds fork-probe too, and a #! script whose interpreter is
-# bash.  setupSh is a package whose builder is bash too, sourcing the setup.sh
-# of nixpkgs' generic stdenv, fetched from a fixed revision, through a stdenv
-# derivation that has bash as its shell.  The make both run is gnumake-native,
-# which adds one derivation and no leaf: it compiles make's archive, the one
-# gnumake does, with the stdenv's GCC, by build_w32.bat's gcc mode, so that
-# make runs a recipe through its shell with -c and not from a batch file.
+# The checks run bash itself as the builder, with probe, which the bootstrap
+# stdenv builds and which holds fork-probe too, a #! script whose interpreter
+# is bash, and gnumake-native as make.  gnumake-native adds one derivation
+# and no leaf: it compiles make's archive, the one gnumake does, with the
+# bootstrap stdenv's GCC, by build_w32.bat's gcc mode, so that make runs a
+# recipe through its shell with -c and not from a batch file.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
   g = import ../lib/graph.nix { inherit dump; };
 
-  stdenvRoot = "pkgs.stdenv.cc";
+  toolRoots = [
+    "pkgs.busybox-w32"
+    gnumakeRoot
+    appletsRoot
+    "pkgs.binutils-native-x86_64"
+    "pkgs.gcc-native-x86_64"
+  ];
+  wrappersRoot = "pkgs.bootstrapStdenv.cc";
   bashRoot = "pkgs.bash";
   checksRoot = "bash.checks";
-  scriptsRoot = "bash.scripts";
-  setupShRoot = "bash.setupSh";
   appletsRoot = "pkgs.seedStdenv.applets";
   gnumakeRoot = "pkgs.gnumake";
   nativeMakeRoot = "pkgs.gnumake-native";
+  scriptsRoot = "bash.scripts";
   roots = [
-    stdenvRoot
+    wrappersRoot
     bashRoot
     checksRoot
     scriptsRoot
-    setupShRoot
     nativeMakeRoot
   ];
-
-  # The revision of nixpkgs whose setup.sh the stdenv sources, and the
-  # SHA-256 of that file.
-  nixpkgsRevision = "5eb598da22ce76bc18ec85ecc1de66ca838b3514";
-  setupScriptHash = "6d4bedeeb9a40cca94eed15bea2ce3ab77f65908470c62b62399ba9b04ac02ab";
 
   # The numbers of GNU's official patches, as their file names spell them.
   patchNumbers = builtins.genList (
@@ -72,11 +72,10 @@ let
     "ac_cv_sys_interpreter=no"
   ];
 
-  added = g.addedBy [ stdenvRoot ] roots;
+  added = g.addedBy toolRoots roots;
   bash = g.derivationOf bashRoot;
   checks = g.derivationOf checksRoot;
   scripts = g.derivationOf scriptsRoot;
-  setupSh = g.derivationOf setupShRoot;
   nativeMake = g.derivationOf nativeMakeRoot;
   tinyccMake = g.derivationOf gnumakeRoot;
 
@@ -111,9 +110,6 @@ let
     "regex_internal.h"
     "regexec.c"
   ];
-
-  setupStdenv = named "setup-sh-stdenv";
-  setupScript = named "setup.sh";
 
   # make's archive, which gnumake unpacks and gnumake-native is built from.
   makeArchives = map (drv: drv.env.out) (
@@ -202,12 +198,6 @@ let
   # build_w32.bat's flags for gcc, less the debugging information, which
   # names the build directory.
   nativeFlags = "-mthreads -Wall -std=gnu99 -O2 -I src -I lib -I src/w32/include -DHAVE_CONFIG_H";
-
-  # An argument as a test compares it: the name of a file of this
-  # repository a derivation reads, and any other argument as it is.
-  argumentName =
-    argument:
-    if g.hasPrefix "${g.storeDir}/" argument then g.sourceName (builtins.baseNameOf argument) else argument;
 in
 runTests {
   "derivations added" = {
@@ -221,24 +211,18 @@ runTests {
         "bash-probe"
         "bash-scripts"
         "bash-checks"
+        "gcc-wrapper-16.2.0"
         "gnumake-native-4.4.1"
-        "setup-sh-stdenv"
-        "setup-sh-hello"
-        "setup.sh"
       ]
       ++ map (number: "bash53-${number}") patchNumbers
     );
   };
 
-  "the leaves it adds are bash's tarball, GNU's official patches and nixpkgs' setup.sh, each fetched fixed-output" = {
+  "the leaves it adds are bash's tarball and GNU's official patches, each fetched fixed-output" = {
     expr = g.leavesOf added;
     expected = {
       names = g.sorted (
-        [
-          "bash-5.3.tar.gz"
-          "setup.sh"
-        ]
-        ++ map (number: "bash53-${number}") patchNumbers
+        [ "bash-5.3.tar.gz" ] ++ map (number: "bash53-${number}") patchNumbers
       );
       allFixedFetches = true;
     };
@@ -333,7 +317,7 @@ runTests {
     ];
   };
 
-  "gnumake-native is built from the archive gnumake is, by the stdenv's gcc, with no configure" = {
+  "gnumake-native is built from the archive gnumake is, by the bootstrap stdenv's gcc, with no configure" = {
     expr = [
       (g.wordsOf "src" nativeMake)
       (g.variable "dontConfigure" nativeMake)
@@ -347,7 +331,7 @@ runTests {
       [
         (g.outputOf appletsRoot)
         (g.outputOf gnumakeRoot)
-        (g.outputOf stdenvRoot)
+        (g.outputOf wrappersRoot)
       ]
     ];
   };
@@ -405,79 +389,6 @@ runTests {
         ]
       ]
       true
-    ];
-  };
-
-  "setup.sh is nixpkgs' generic stdenv's, at one revision, fixed-output by its SHA-256" = {
-    expr = [
-      (g.variable "url" setupScript)
-      (g.variable "outputHash" setupScript)
-    ];
-    expected = [
-      "https://raw.githubusercontent.com/NixOS/nixpkgs/${nixpkgsRevision}/pkgs/stdenv/generic/setup.sh"
-      setupScriptHash
-    ];
-  };
-
-  "the stdenv's builder is bash, which is its shell, with busybox's applets and gnumake-native on PATH, a setup hook and the compiler as inputs, and setup.sh" = {
-    expr =
-      let
-        inputs = g.wordsOf "defaultNativeBuildInputs" setupStdenv;
-      in
-      [
-        setupStdenv.builder
-        (map argumentName setupStdenv.args)
-        (g.variable "shell" setupStdenv)
-        (g.wordsOf "initialPath" setupStdenv)
-        (map argumentName (g.take 1 inputs))
-        (g.drop 1 inputs)
-        (g.variable "defaultBuildInputs" setupStdenv)
-        (g.variable "setup" setupStdenv)
-      ];
-    expected = [
-      "${bash.env.out}/bin/bash.exe"
-      [
-        "-e"
-        "stdenv-builder.sh"
-      ]
-      "${bash.env.out}/bin/bash.exe"
-      [
-        (g.outputOf appletsRoot)
-        (g.outputOf nativeMakeRoot)
-      ]
-      [ "record-phases.sh" ]
-      [ (g.outputOf stdenvRoot) ]
-      ""
-      setupScript.env.out
-    ];
-  };
-
-  "the package's builder is bash, which sources the stdenv's setup and then the package's builder script, and its makefile gets the output as PREFIX" = {
-    expr = [
-      setupSh.builder
-      (map argumentName setupSh.args)
-      (g.variable "stdenv" setupSh)
-      (g.variable "makeFlags" setupSh)
-      (g.variable "doCheck" setupSh)
-      (g.variable "CC" setupSh)
-      (g.copiedSources [ setupSh ])
-    ];
-    expected = [
-      "${bash.env.out}/bin/bash.exe"
-      [
-        "-e"
-        "source-stdenv.sh"
-        "package-builder.sh"
-      ]
-      setupStdenv.env.out
-      "PREFIX=$(out)"
-      "1"
-      "gcc"
-      [
-        "hello"
-        "package-builder.sh"
-        "source-stdenv.sh"
-      ]
     ];
   };
 }

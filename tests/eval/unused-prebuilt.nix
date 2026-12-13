@@ -35,8 +35,8 @@ let
     builtins.concatMap (group: if group.archive == archive then group.paths else [ ]) groups;
   allPaths = builtins.concatMap (group: group.paths) groups;
 
-  # A path is printable ASCII without white space, which the seed stdenv's
-  # setup.sh splits the list at.
+  # A path is printable ASCII without white space, which the stdenvs split
+  # the list at.
   printable = path: builtins.match "[!-~]*" path != null;
 
   # Why a path the list names is not one an archive could name and both

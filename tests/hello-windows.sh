@@ -13,8 +13,10 @@
 # under it alters the toolchain's rungs, and the cache lacks them until the
 # ladder on main publishes them.  The change may be to this package set or to
 # the nova-nix that builds it.  While the cache lacks a rung, the script says
-# so in a `::notice::`, builds no Hello and exits 0.  The stdenv's wrappers
-# (stdenv.cc) take moments, so ones a change alters are built here.
+# so in a `::notice::`, builds no Hello and exits 0.  Bash, the bootstrap
+# stdenv's wrappers it is built with and the stdenv's own wrappers and
+# derivation take the cache's where a change leaves them alone, and are built
+# here where it alters them.
 #
 # CI runs it as E2E (stdenv hello) in .github/workflows/ci.yml.  The
 # arguments, the environment and the exit status below are the interface
@@ -155,7 +157,10 @@ take_toolchain() (
 )
 
 take_wrappers() (
-  bash .github/cache/substitute-rungs.sh "$nova_nix" stdenv build
+  local stage
+  for stage in bash stdenv; do
+    bash .github/cache/substitute-rungs.sh "$nova_nix" "$stage" build
+  done
 )
 
 # Hello's derivation forbids substitutes, so nova-nix builds it here even
@@ -176,8 +181,8 @@ build_hello() (
     exit 1
   }
   echo "out path: $out"
-  # setup.sh installs with `make install prefix=`, so autotools lands
-  # the binary under bin/, not at the output root.
+  # configure is given --prefix=$out, so make install lands the binary
+  # under bin/, not at the output root.
   hello="$(cygpath -u "$out")/bin/hello.exe"
   [ -f "$hello" ] || { echo "::error::no bin/hello.exe in $out"; exit 1; }
   # hello.exe ends its line with a carriage return, as a native
@@ -195,7 +200,7 @@ step "Take the native toolchain from the public cache" take_toolchain
 held=$(sed -n 's/^held=//p' "$scratch/outputs")
 case $held in
   true)
-    step "Take the stdenv's wrappers from the public cache, or build them" take_wrappers
+    step "Take bash and the stdenv from the public cache, or build them" take_wrappers
     step "Build hello through the real stdenv" build_hello
     echo "hello built through the real stdenv"
     ;;

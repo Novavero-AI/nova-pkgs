@@ -1,11 +1,11 @@
-# GNU make 4.4.1 compiled by the package set's stdenv, so by its native
-# x86_64 GCC, for builds whose shell is bash, as nixpkgs' bootstrap rebuilds
-# make with each stage's compiler.
+# GNU make 4.4.1 compiled by the bootstrap stdenv, so by the native x86_64
+# GCC, for the package set's stdenv, whose builds' shell is bash, as
+# nixpkgs' bootstrap rebuilds make with each stage's compiler.
 #
-# gnumake, which the seed stdenv and the stdenv run, is compiled by TinyCC,
-# and src/config.h.W32 defines BATCH_MODE_ONLY_SHELL where __TINYC__ is
-# defined.  Such a make runs each recipe that needs a shell by writing it to
-# a temporary file, which src/job.c opens with _fdopen (fd, "wt") so that
+# gnumake, which the seed stdenv and the bootstrap stdenv run, is compiled by
+# TinyCC, and src/config.h.W32 defines BATCH_MODE_ONLY_SHELL where __TINYC__
+# is defined.  Such a make runs each recipe that needs a shell by writing it
+# to a temporary file, which src/job.c opens with _fdopen (fd, "wt") so that
 # each line ends in CR LF, and running $(SHELL) on the file.  busybox-w32's
 # sh runs such a file.  bash keeps the CR as part of each line's last word,
 # so `> made.out` opens made.out<CR>, which Windows refuses, and `grep -q x
@@ -19,8 +19,8 @@
 # compiles but src/w32/compat/dirent.c, which MinGW-w64's C library supplies
 # (src/w32/include/dirent.h takes its <dirent.h> where __MINGW32__ is
 # defined), and build_w32.bat's flags for gcc less -gdwarf-2 -g3, since GCC's
-# debugging information names the directory it ran in and the stdenv has no
-# phase that strips it (pkgs/stdenv/windows/config.site says why).
+# debugging information names the directory it ran in and the bootstrap
+# stdenv has no phase that strips it (pkgs/stdenv/windows/config.site says why).
 # __MINGW32__ stays defined, as GCC defines it: the config reads it as
 # MinGW's headers being present, which GCC's are, where gnumake undefines
 # the one TinyCC defines.  -mthreads stays, which defines _MT and links

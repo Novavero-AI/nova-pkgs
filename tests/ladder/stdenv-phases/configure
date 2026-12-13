@@ -1,0 +1,13 @@
+#! /bin/sh
+# Stands in for a package's configure script as autoconf writes one: it
+# begins #! /bin/sh, takes --prefix and --build among its flags, writes
+# those into the file make reads, and keeps every flag it was given, one to
+# a line, for the makefile's check.
+for flag in "$@"; do
+  case $flag in
+    --prefix=*) prefix=${flag#--prefix=} ;;
+    --build=*) build=${flag#--build=} ;;
+  esac
+done
+printf 'prefix = %s\nbuild = %s\n' "$prefix" "$build" > config.mk
+printf '%s\n' "$@" > config.flags

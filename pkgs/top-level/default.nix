@@ -13,11 +13,15 @@
 #   pkgs/stdenv/windows/seed/             the seed ladder's stdenv, on tools
 #                                         built from the seed: mkDerivation,
 #                                         setup.sh
-#   pkgs/stdenv/windows/                  the package set's stdenv: the
+#   pkgs/stdenv/windows/bootstrap/        the stdenv that builds bash: the
 #                                         seed stdenv's tools with the
 #                                         ladder's native x86_64 toolchain,
 #                                         through compiler and linker
-#                                         wrappers
+#                                         wrappers, run by busybox's sh
+#   pkgs/stdenv/windows/                  the package set's stdenv, as
+#                                         nixpkgs' generic stdenv is: bash
+#                                         runs every build, sourcing
+#                                         nixpkgs' setup.sh
 #   pkgs/build-support/rust/              rustPlatform: upstream's Rust
 #                                         toolchain, linked by the ladder's
 #                                         GCC, and buildRustPackage
@@ -50,7 +54,17 @@ let
     callPackage = lib.callPackageWith final;
 
     stdenv = final.callPackage ../stdenv/windows { };
+    bootstrapStdenv = final.callPackage ../stdenv/windows/bootstrap { };
     seedStdenv = final.callPackage ../stdenv/windows/seed { };
+
+    # The stdenv's builder is bash and its make is gnumake-native, so bash
+    # and gnumake-native are built by the bootstrap stdenv, whose builder is
+    # busybox's sh and whose make is gnumake.
+    bash = final.callPackage ../by-name/ba/bash/package.nix { stdenv = final.bootstrapStdenv; };
+    gnumake-native = final.callPackage ../by-name/gn/gnumake-native/package.nix {
+      stdenv = final.bootstrapStdenv;
+    };
+
     rustPlatform = final.callPackage ../build-support/rust { };
     fetchurl = import ../build-support/fetchurl;
     fetchzip = import ../build-support/fetchzip;

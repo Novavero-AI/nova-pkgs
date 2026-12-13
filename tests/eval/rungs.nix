@@ -25,8 +25,8 @@ let
     x86_64 = "x86_64-windows";
     gcc-x86_64 = "gcc-x86_64-windows";
     native-x86_64 = "native-x86_64-windows";
-    stdenv = "stdenv-windows";
     bash = "bash-windows";
+    stdenv = "stdenv-windows";
   };
 
   # The rung each stage ends on, so that a workflow read as building nothing
@@ -41,8 +41,8 @@ let
     x86_64 = "mingw-w64-crt-x86_64";
     gcc-x86_64 = "gcc-x86_64";
     native-x86_64 = "gcc-native-x86_64";
-    stdenv = "stdenv.cc";
     bash = "bash";
+    stdenv = "stdenv";
   };
 
   select =

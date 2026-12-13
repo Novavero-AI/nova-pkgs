@@ -38,9 +38,9 @@
 <line x1="20" y1="1174" x2="620" y2="1174" class="rule"/>
 <text x="620" y="1196" class="stage" text-anchor="end">Native x86_64</text>
 <line x1="20" y1="1272" x2="620" y2="1272" class="rule"/>
-<text x="620" y="1294" class="stage" text-anchor="end">Stdenv</text>
+<text x="620" y="1294" class="stage" text-anchor="end">Bash</text>
 <line x1="20" y1="1370" x2="620" y2="1370" class="rule"/>
-<text x="620" y="1392" class="stage" text-anchor="end">Bash</text>
+<text x="620" y="1392" class="stage" text-anchor="end">Stdenv</text>
 <rect x="52" y="360" width="410" height="64" rx="8" class="group"/>
 <text x="472" y="388" class="groupname" text-anchor="start">the seed</text>
 <text x="472" y="406" class="groupname" text-anchor="start">stdenv</text>
@@ -75,7 +75,9 @@
 <path d="M200,1160 L314.2,1210" class="side" marker-end="url(#muted-tip)"/>
 <path d="M120,1258 L119,1308" class="partspine" marker-end="url(#accent-tip)"/>
 <path d="M314.2,1258 L275,1308" class="part" marker-end="url(#muted-tip)"/>
-<path d="M170,1356 L170,1406" class="side" marker-end="url(#muted-tip)"/>
+<path d="M320,1332 L350,1332" class="side" marker-end="url(#muted-tip)"/>
+<path d="M170,1356 L170,1406" class="partspine" marker-end="url(#accent-tip)"/>
+<path d="M450,1356 L290,1406" class="side" marker-end="url(#muted-tip)"/>
 <rect x="20" y="36" width="192" height="48" rx="6" class="spinebox"/>
 <text x="116" y="56" class="label" text-anchor="middle">hex0-seed.exe</text>
 <text x="116" y="75" class="sub" text-anchor="middle">the seed, 1,623 bytes</text>
@@ -158,11 +160,14 @@
 <text x="357" y="1230" class="label" text-anchor="middle">binutils-native-x86_64</text>
 <text x="357" y="1249" class="sub" text-anchor="middle">2.46</text>
 <rect x="20" y="1308" width="300" height="48" rx="6" class="spinebox"/>
-<text x="170" y="1328" class="label" text-anchor="middle">stdenv</text>
+<text x="170" y="1328" class="label" text-anchor="middle">bootstrap stdenv</text>
 <text x="170" y="1347" class="sub" text-anchor="middle">wrappers over the native toolchain</text>
-<rect x="70" y="1406" width="200" height="48" rx="6" class="box"/>
-<text x="170" y="1426" class="label" text-anchor="middle">bash</text>
-<text x="170" y="1445" class="sub" text-anchor="middle">GNU Bash 5.3</text>
+<rect x="350" y="1308" width="200" height="48" rx="6" class="box"/>
+<text x="450" y="1328" class="label" text-anchor="middle">bash</text>
+<text x="450" y="1347" class="sub" text-anchor="middle">GNU Bash 5.3</text>
+<rect x="20" y="1406" width="300" height="48" rx="6" class="spinebox"/>
+<text x="170" y="1426" class="label" text-anchor="middle">stdenv</text>
+<text x="170" y="1445" class="sub" text-anchor="middle">nixpkgs' setup.sh, run by bash</text>
 <rect x="20" y="1486" width="30" height="16" rx="4" class="spinebox"/>
 <text x="62" y="1499" class="sub" text-anchor="start">the compiler line, from the seed to the stdenv</text>
 <rect x="20" y="1512" width="30" height="16" rx="4" class="box"/>

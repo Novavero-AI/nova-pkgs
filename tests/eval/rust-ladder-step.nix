@@ -1,9 +1,9 @@
 # ladder.yml's Stdenv job against the Rust program it builds, so that a change
 # to a rung under the native toolchain is shown to still link Rust, where the
 # toolchain is built.  The job builds tests/ladder/rust.nix's checks after it
-# hands its store to the Bash stage, so that stage's handoff does not carry
-# the Rust toolchain, and before the check of its audit of the processes it
-# started, which then covers the build; it compares what the program prints
+# pushes its store to the handoff, so that the push does not carry the Rust
+# toolchain, and before the check of its audit of the processes it started,
+# which then covers the build; it compares what the program prints
 # with rust-checks-answer.txt; and it holds the program to naming neither the
 # store directory nor its build directory, as it holds GNU Hello.
 let
@@ -41,7 +41,7 @@ let
   );
 in
 runTests {
-  "the Stdenv job builds the Rust checks, and checks that the program names no store or build directory, between its push to the Bash stage's handoff and its audit's check" = {
+  "the Stdenv job builds the Rust checks, and checks that the program names no store or build directory, between its push to the handoff and its audit's check" = {
     expr = {
       missing = builtins.filter (needle: position needle == null) steps;
       inOrder = !(builtins.elem null positions) && inOrder positions;

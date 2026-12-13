@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fail unless the package set's fetchers and importCargoLock refuse what
+# Fail unless the package set's fetchers, importCargoLock and stdenv refuse what
 # they refuse with the message they give: evaluating each of these makes
 # nova-nix exit non-zero and say the message.  The Nix tests check that the
 # refusals happen (tests/eval/fetchurl.nix, fetchzip.nix, cargo-lock.nix);
@@ -129,6 +129,18 @@ cargoLock "a crate from a git repository, naming it and its source" git \
 
 cargoLock "a registry crate with no checksum, naming it" unchecked \
   "importCargoLock: itoa-1.0.19 has no checksum in the lock"
+
+# stdenv LABEL ATTRIBUTES MESSAGE: the stdenv's mkDerivation called with
+# the attributes ATTRIBUTES, whose name is read.
+stdenv() {
+  refuse "stdenv refuses $1" \
+    "((import ./default.nix { }).stdenv.mkDerivation { name = \"x\"; $2 }).name" \
+    "$3"
+}
+
+stdenv "__structuredAttrs, which its pre-hook cannot respell" \
+  '__structuredAttrs = true;' \
+  "stdenv.mkDerivation: x sets __structuredAttrs, which this stdenv does not support"
 
 [ "$nova_nix" = --list ] && exit 0
 if [ "$failures" -ne 0 ]; then

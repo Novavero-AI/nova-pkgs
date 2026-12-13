@@ -78,7 +78,7 @@ expect light README.md docs/bootstrap.md changelog.d/x.md
 expect full default.nix
 expect full lib/default.nix
 expect full pkgs/by-name/he/hello/package.nix
-expect full pkgs/stdenv/windows/setup.sh
+expect full pkgs/stdenv/windows/default.nix
 expect full pkgs/top-level/default.nix
 expect full ci/rungs.nix
 expect full ci/nova-nix.json

@@ -1,12 +1,13 @@
 # The Rust toolchain, read back as the build driver reads it: what rustc,
 # cargo, libgcc_eh.a, winpthreads, the vendored crates and
-# tests/ladder/rust.nix's checks add to the closure of the tools the stdenv is
-# made of.  The leaves it adds are the archives of rustc, rust-std and cargo
-# and the crates the checks' lock names, each fetched fixed-output at the
-# hash its upstream publishes, and it reads no input source but the stdenv's
-# own files, the vendor script, the checks' workspace and their lock, and what
-# evaluation writes as text.  The checks are built by cargo with the ladder's
-# GCC as the linker and with flags that name the ladder's dlltool,
+# tests/ladder/rust.nix's checks add to the closure of the tools and the
+# stdenv they are built with.  The leaves it adds are the archives of rustc,
+# rust-std and cargo and the crates the checks' lock names, each fetched
+# fixed-output at the hash its upstream publishes, and it reads no input
+# source but the two builder scripts and config.site every package made with
+# the stdenv has, the vendor script, the checks' workspace and their lock,
+# and what evaluation writes as text.  The checks are built by cargo with the
+# ladder's GCC as the linker and with flags that name the ladder's dlltool,
 # libgcc_eh.a and libpthread.a, in no variable that Windows folds into
 # RUSTFLAGS.
 { dump }:
@@ -86,6 +87,7 @@ let
   binutilsNativeRoot = "pkgs.binutils-native-x86_64";
   gccNativeRoot = "pkgs.gcc-native-x86_64";
   wrappersRoot = "pkgs.stdenv.cc";
+  stdenvRoot = "pkgs.stdenv";
   headersRoot = "pkgs.mingw-w64-headers-latest";
   checksRoot = "rust.checks";
   toolRoots = [
@@ -95,6 +97,7 @@ let
     binutilsNativeRoot
     gccNativeRoot
     wrappersRoot
+    stdenvRoot
     headersRoot
   ];
 
@@ -164,11 +167,11 @@ runTests {
     ];
   };
 
-  # Two scripts named setup.sh, the stdenv's and the seed stdenv's it runs,
-  # the vendor script, the script that looks for a cargo configuration above
-  # the build's directory, the checks' workspace and the lock the vendored
-  # crates are those of.
-  "it reads no input source but what evaluation writes as text, the stdenv's own files, the vendor script, the checks' workspace and their lock" = {
+  # The scripts bash runs as every package's builder and the config.site every
+  # package's configure reads, the vendor script, the script that looks for a
+  # cargo configuration above the build's directory, the checks' workspace and
+  # the lock the vendored crates are those of.
+  "it reads no input source but what evaluation writes as text, the builder scripts and config.site of a package made with the stdenv, the vendor script, the checks' workspace and their lock" = {
     expr = {
       copied = g.copiedSourcesOnce added;
       written = g.writtenSources added;
@@ -178,9 +181,9 @@ runTests {
         "Cargo.lock"
         "ancestor-cargo-config.sh"
         "config.site"
+        "default-builder.sh"
         "rust-checks"
-        "setup.sh"
-        "setup.sh"
+        "source-stdenv.sh"
         "vendor.sh"
       ];
       written = [ "libgcc-eh.sh" ];

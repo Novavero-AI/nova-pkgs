@@ -1,47 +1,82 @@
-# nova-nix stdenv: mkDerivation for x86_64 Windows on the seed
-# ladder's native x86_64 toolchain, the package set's stdenv.
-#
-# The seed stdenv's interface, so a package builds with either:
+# nova-nix stdenv: mkDerivation for x86_64 Windows on the seed ladder's
+# native x86_64 toolchain, the package set's stdenv, built as nixpkgs' generic
+# stdenv is: bash runs every package's build, which sources the file a stdenv
+# derivation holds, its $out/setup, and runs the phases that file defines.
 #
 #   { stdenv }:
 #   stdenv.mkDerivation { name = "foo"; src = ...; }
 #
-# with the seed stdenv's builder and tools (./seed): busybox-w32's
-# sh runs that stdenv's setup.sh, through this one's, which adds the fixup
-# phase it has not (./setup.sh says how), with busybox-w32's applets as the
-# coreutils, sed, grep and awk and gnumake as make.  The compilers and the
-# linker are gcc-native-x86_64's and binutils-native-x86_64's, which run on
-# x86_64 Windows and write x86_64-w64-mingw32, so this stdenv's system is
-# x86_64-windows, and everything it builds is x86_64.  setup.sh's header
-# lists what it reads, the seed stdenv's tools among them; here CC, CXX,
-# LD, AR, CONFIG_SITE and buildTriple name this stdenv's, and nothing sets
-# C_INCLUDE_PATH, which TinyCC alone needs.
+# makes, as nixpkgs' mkDerivation does, a derivation whose builder is bash,
+# whose arguments are -e, source-stdenv.sh and the package's own builder
+# script, or default-builder.sh, which runs genericBuild (a package's own
+# args replace them), and whose stdenv attribute is the derivation below.
+# source-stdenv.sh sources $stdenv/setup first.  $out/setup is nixpkgs'
+# generic stdenv's setup.sh, fetched at one revision and unchanged, behind
+# the commands of the preHook (pre-hook.sh), with the setup hooks in
+# setup-hooks sourced as the stdenv's default native build inputs, which is
+# where nixpkgs sources a cc wrapper's.  stdenv-builder.sh writes the file.
+# What Windows needs of setup.sh, which it has no hook for, each of these
+# does, and its header says why:
 #
-# A build reaches the compilers and the linker through cc, nixpkgs'
-# stdenv.cc: gcc, cc, g++, c++, ld and windres, scripts that give every
-# build C at -std=gnu17, links with no time stamp and no include or library
-# directory from the environment (cc-wrapper.sh, link.specs and
-# ld-wrapper.sh say how).  They have no extension: busybox takes a file
-# that begins with #! for a program, and its sh and GNU make each run one
-# through the sh that line names.  GNU make looks for a command with .exe
-# in every directory of PATH before it looks for it with no extension in
-# any, so it runs a wrapper only while PATH holds no program of the same
-# name: neither toolchain's bin directory is on it.  CC, CXX and LD name
-# the wrappers, as the setup hooks of nixpkgs' cc and bintools wrappers
-# name theirs, and AR binutils' archiver by its path: busybox's sh runs its
-# own ar applet for a command named ar, sparing make alone, which the seed
-# stdenv's setup.sh names in BB_OVERRIDE_APPLETS, and the applets' ar.exe
-# comes first on PATH.  GNU ar writes an archive's symbol index unless told
-# not to, so it does not matter that configure finds no ranlib.  OBJDUMP
-# and STRIP name binutils' programs of those names by their paths, as
-# nixpkgs' bintools wrapper names them for a build, WINDRES names cc's
-# windres, a wrapper of binutils' that preprocesses with
-# gcc-native-x86_64's gcc (windres-wrapper.sh says why), and a build runs
-# binutils' others by their paths.
+#   pre-hook.sh                  spells the paths the builder hands over with
+#                                forward slashes, as everything that reads
+#                                them takes them, and sets the outputs
+#                                setup.sh writes a package's setup hook and
+#                                propagated inputs to
+#   setup-hooks/unpack.sh        unpacks a source directory and an archive
+#                                with busybox's cp and tar, and removes the
+#                                prebuilt files no build uses
+#   setup-hooks/configure.sh     runs configure through the stdenv's bash,
+#                                and names the platform it builds on
+#   setup-hooks/dependency-flags.sh
+#                                gives the compiler and the linker each
+#                                dependency's include and lib directories
+#   setup-hooks/bundle-dlls.sh   copies each DLL an output imports beside it
+#
+# Two of nixpkgs' default hooks are not here, since a command each needs is
+# not in busybox-w32's applets: multiple-outputs.sh, whose moveToOutput runs
+# readlink -m, which busybox's readlink does not take, and patch-shebangs.sh,
+# whose patchShebangs runs stat --printf, which busybox's stat does not
+# take.  So a package has one output, out, and patchShebangs is not defined.
+# __structuredAttrs is refused: pre-hook.sh respells the environment's
+# variables, and a structured attribute is not in the environment.
+#
+# Two stdenvs stand before this one in the set, since bash is a package: the
+# seed stdenv builds the tools and the toolchain (../seed), and the
+# bootstrap stdenv, busybox-w32's sh running a script, builds bash with them
+# (./bootstrap).  Everything this stdenv builds is built by bash, as the
+# bootstrap stdenv's own packages are built by busybox's sh.
+#
+# The tools are busybox-w32's applets as the coreutils, sed, grep, awk and
+# tar, as the bootstrap stdenv's are, and gnumake-native as make, with bash
+# first on PATH, ahead of the applets, since busybox-w32 has an applet named
+# bash, its own ash.  gnumake-native is GNU make compiled by the bootstrap
+# stdenv's GCC, and gnumake, the make of the seed and bootstrap stdenvs,
+# compiled by TinyCC, is not: it runs a recipe that needs a shell from a
+# batch file whose lines end in CR LF, and bash reads the CR as part of each
+# line's last word (gnumake-native's package.nix says more).  So that bash
+# and gnumake-native do not depend on this stdenv, the bootstrap stdenv
+# builds both.  The compilers and the linker are gcc-native-x86_64's and
+# binutils-native-x86_64's, which run on x86_64 Windows and write
+# x86_64-w64-mingw32, so this stdenv's system is x86_64-windows, and
+# everything it builds is x86_64.  A build reaches them through cc,
+# nixpkgs' stdenv.cc: gcc, cc, g++, c++, ld and windres, the bootstrap
+# stdenv's wrappers (./bootstrap/default.nix says what they do) with bash
+# as the interpreter of each, and neither toolchain's bin directory is on PATH:
+# GNU make looks for a command with .exe in every directory of PATH before it
+# looks for it with no extension in any, so it runs a wrapper only while PATH
+# holds no program of the same name.  CC, CXX and LD name the wrappers, as the
+# setup hooks of nixpkgs' cc and bintools wrappers name theirs, and AR
+# binutils' archiver by its path, since a command named ar is busybox's
+# applet.  OBJDUMP and STRIP name binutils' programs of those names by their
+# paths, as nixpkgs' bintools wrapper names them for a build, WINDRES names
+# cc's windres, and a build runs binutils' others by their paths.
 {
   lib,
-  busybox-w32,
-  gnumake,
+  bash,
+  bootstrapStdenv,
+  fetchurl,
+  gnumake-native,
   seedStdenv,
   binutils-native-x86_64,
   gcc-native-x86_64,
@@ -52,79 +87,119 @@ let
   inherit (seedStdenv) applets;
   inherit (builtins.parseDrvName gcc-native-x86_64.name) version;
 
-  # wrap.sh writes the wrappers from their templates, with these paths.
+  # The bash that runs every build.  .exe, since a program that Windows
+  # starts needs a name it can open.
+  shell = "${bash}/bin/bash.exe";
+
+  # nixpkgs' generic stdenv's setup.sh, the commit it is fetched at and the
+  # file's hash.
+  nixpkgsRev = "5eb598da22ce76bc18ec85ecc1de66ca838b3514";
+  setupScript = fetchurl {
+    url = "https://raw.githubusercontent.com/NixOS/nixpkgs/${nixpkgsRev}/pkgs/stdenv/generic/setup.sh";
+    sha256 = "6d4bedeeb9a40cca94eed15bea2ce3ab77f65908470c62b62399ba9b04ac02ab";
+  };
+
+  # The bootstrap stdenv's wrappers, each begun by the bash that runs it in
+  # place of /bin/sh, which a program started from bash would look for on the
+  # current drive, where no file of that name is (wrap-bash.sh says how).
   cc = derivation {
-    name = "gcc-wrapper-${version}";
+    name = "bash-gcc-wrapper-${version}";
     inherit system;
-    builder = "${busybox-w32}/bin/busybox.exe";
+    builder = shell;
     args = [
-      "sh"
-      ./wrap.sh
+      "-e"
+      ./wrap-bash.sh
     ];
-    compilers = "${gcc-native-x86_64}/bin";
-    linker = "${binutils-native-x86_64}/bin/ld.exe";
-    windres = "${binutils-native-x86_64}/bin/windres.exe";
-    specs = ./link.specs;
-    ccWrapper = ./cc-wrapper.sh;
-    ldWrapper = ./ld-wrapper.sh;
-    windresWrapper = ./windres-wrapper.sh;
+    bootstrapCc = bootstrapStdenv.cc;
+    inherit applets;
+    interpreter = "${bash}/bin/bash";
+  };
+
+  # The stdenv itself, as nixpkgs' generic stdenv is a derivation: the file a
+  # build sources, which stdenv-builder.sh writes from these.
+  stdenv = derivation {
+    name = "stdenv-windows";
+    inherit system;
+    builder = shell;
+    args = [
+      "-e"
+      ./stdenv-builder.sh
+    ];
+    inherit shell;
+    initialPath = [
+      bash
+      applets
+      gnumake-native
+    ];
+    defaultNativeBuildInputs = [
+      ./setup-hooks/dependency-flags.sh
+      ./setup-hooks/unpack.sh
+      ./setup-hooks/configure.sh
+      ./setup-hooks/bundle-dlls.sh
+      cc
+    ];
+    preHook = builtins.readFile ./pre-hook.sh;
+    setup = setupScript;
   };
 in
-{
+stdenv
+// {
   inherit cc;
 
   # lib.makeMkDerivation makes the package: it is named pname-version when it
   # has no name, meta and passthru stay out of its derivation, and it has
   # overrideAttrs.  What follows makes the derivation from the attributes
-  # that are left.
+  # that are left, as nixpkgs' mkDerivation does: bash runs the package's
+  # builder script, or genericBuild, after sourcing the stdenv's setup.
   mkDerivation = lib.makeMkDerivation (
     attrs:
-    derivation (
-      attrs
-      // {
-        inherit system;
-        builder = "${busybox-w32}/bin/busybox.exe";
-        args = [
-          "sh"
-          ./setup.sh
-        ];
-        seedSetup = ./seed/setup.sh;
-        initialPath = [
-          applets
-          gnumake
-          cc
-        ];
-        CC = "gcc";
-        CXX = "g++";
-        LD = "ld";
-        AR = "${binutils-native-x86_64}/bin/ar.exe";
-        OBJDUMP = "${binutils-native-x86_64}/bin/objdump.exe";
-        STRIP = "${binutils-native-x86_64}/bin/strip.exe";
-        WINDRES = "windres";
-        dllSearchPath = "${gcc-native-x86_64}/bin";
-        CONFIG_SHELL = "${applets}/bin/sh.exe";
-        CONFIG_SITE = ./config.site;
-        # The target gcc-native-x86_64 is configured for, which
-        # gcc -dumpmachine prints, since config.guess cannot work out the
-        # platform from busybox's uname, whose system name is Windows_NT.
-        buildTriple = "x86_64-w64-mingw32";
-        # The files the seed stdenv's unpack phase removes from the
-        # archive: prebuilt code no build uses (ci/unused-prebuilt.json).
-        unusedPrebuilt = unusedPrebuilt (attrs.src or null);
-      }
-      # Parallel installing follows parallel building unless the package
-      # says otherwise, as nixpkgs' mkDerivation sets it.
-      // (
-        if attrs.enableParallelBuilding or false then
-          { enableParallelInstalling = attrs.enableParallelInstalling or true; }
-        else
-          { }
+    if attrs.__structuredAttrs or false then
+      throw "stdenv.mkDerivation: ${attrs.name} sets __structuredAttrs, which this stdenv does not support: its pre-hook respells the environment's variables, and a structured attribute is not one"
+    else
+      derivation (
+        attrs
+        // {
+          inherit system stdenv;
+          builder = shell;
+          args =
+            attrs.args or [
+              "-e"
+              ./source-stdenv.sh
+              (attrs.builder or ./default-builder.sh)
+            ];
+          CC = "gcc";
+          CXX = "g++";
+          LD = "ld";
+          AR = "${binutils-native-x86_64}/bin/ar.exe";
+          OBJDUMP = "${binutils-native-x86_64}/bin/objdump.exe";
+          STRIP = "${binutils-native-x86_64}/bin/strip.exe";
+          WINDRES = "windres";
+          dllSearchPath = "${gcc-native-x86_64}/bin";
+          CONFIG_SITE = ./config.site;
+          # The target gcc-native-x86_64 is configured for, which
+          # gcc -dumpmachine prints, since config.guess cannot work out the
+          # platform from busybox's uname, whose system name is Windows_NT.
+          buildTriple = "x86_64-w64-mingw32";
+          # The files the unpack removes from the archive: prebuilt code no
+          # build uses (ci/unused-prebuilt.json).
+          unusedPrebuilt = unusedPrebuilt (attrs.src or null);
+        }
+        # Parallel installing follows parallel building unless the package
+        # says otherwise, as nixpkgs' mkDerivation sets it.
+        // (
+          if attrs.enableParallelBuilding or false then
+            { enableParallelInstalling = attrs.enableParallelInstalling or true; }
+          else
+            { }
+        )
       )
-    )
-    // {
-      # What the package fetches, which ci/sources.nix collects: its src,
-      # unless that is a path in the tree.
-      srcs = if (attrs.src or null) ? outputHash then [ attrs.src ] else [ ];
-    }
+      // {
+        # What the package fetches, which ci/sources.nix collects: its src,
+        # unless that is a path in the tree.
+        srcs = if (attrs.src or null) ? outputHash then [ attrs.src ] else [ ];
+      }
   );
+
+  # What the stdenv fetches, with a package's: setup.sh.
+  srcs = [ setupScript ];
 }

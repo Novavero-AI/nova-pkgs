@@ -7,7 +7,11 @@
 # buildInputs.  flags has the stdenv's commands build the programs of
 # stdenv-flags and writes what flags.sh there says, which CI compares
 # with stdenv-flags-answer.txt.  prng installs a program that imports
-# bcryptprimitives.dll, which Windows provides and no input does.
+# bcryptprimitives.dll, which Windows provides and no input does.  phases is a
+# C program with a configure script and a makefile, which runs through nixpkgs'
+# setup.sh's unpack, patch, configure, build, check, install and fixup phases,
+# each recording that it ran in nix-support/phases, which CI compares with
+# stdenv-phases-answer.txt, with the lines the program prints.
 let
   pkgs = import ../.. { };
 
@@ -21,6 +25,11 @@ let
 
   zlib = withStdenv "/zl/zlib/package.nix" { };
   libgreet = withStdenv "/li/libgreet/package.nix" { };
+
+  # A command for a phase's hook to run: it appends the phase's name to a
+  # file beside the source tree, which a phase that ran to its end, and each
+  # phase before it, has written.
+  record = phase: ''echo ${phase} >> "$NIX_BUILD_TOP/phases"'';
 in
 {
   hello = withStdenv "/he/hello/package.nix" { };
@@ -36,7 +45,7 @@ in
     # The drivers the stdenv's wrap, which flags.sh runs by their paths to
     # see what the wrappers keep from them.
     compilers = "${pkgs.gcc-native-x86_64}/bin";
-    buildPhase = "sh ./flags.sh";
+    buildPhase = "bash ./flags.sh";
     installPhase = ''cp flags.txt "$out"'';
   };
 
@@ -51,6 +60,25 @@ in
     installPhase = ''
       mkdir -p "$prefix/bin"
       cp prng.exe "$prefix/bin"
+    '';
+  };
+
+  phases = building.mkDerivation {
+    name = "stdenv-phases";
+    src = ./stdenv-phases;
+    doCheck = true;
+    # A backslash the package means, which the stdenv leaves in place.
+    configureFlags = [ "--program-prefix=a\\b" ];
+    postUnpack = record "unpackPhase";
+    postPatch = record "patchPhase";
+    postConfigure = record "configurePhase";
+    postBuild = record "buildPhase";
+    postCheck = record "checkPhase";
+    postInstall = record "installPhase";
+    postFixup = ''
+      ${record "fixupPhase"}
+      mkdir -p "$out/nix-support"
+      cp "$NIX_BUILD_TOP/phases" "$out/nix-support/phases"
     '';
   };
 }

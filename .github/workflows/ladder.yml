@@ -3,15 +3,15 @@ name: Ladder
 # One Windows leg of the seed ladder, the rungs the package set builds from its
 # 1,623-byte seed, as a chain of jobs: one for each stage
 # ci/rungs.nix lists, Mes, TinyCC, GCC 4.6.4, GCC 4.6.4 C++,
-# GCC 10, GCC 16, x86_64, GCC 16 x86_64, Native x86_64, Stdenv and
-# Bash.  A stage's job builds its rungs, runs its checks, and starts from the
+# GCC 10, GCC 16, x86_64, GCC 16 x86_64, Native x86_64, Bash and
+# Stdenv.  A stage's job builds its rungs, runs its checks, and starts from the
 # store paths the job before it built.  seed-ladder.yml calls
 # this workflow once for each leg Ladder (mode) names, so each leg's
 # chain runs on its own: a stage that fails stops the stages after it on
 # its own leg alone.
 #
-# The rungs are i686 programs but Native x86_64's and Bash's, which are
-# x86_64 ones, as is what the Stdenv stage builds with them.
+# The rungs are i686 programs but Native x86_64's, Bash's and Stdenv's, which
+# are x86_64 ones, as are the packages the Stdenv stage builds.
 # The x64 leg runs i686 programs through WoW64 and the ARM64 leg through
 # ARM64 Windows' x86 emulator; the x64 leg runs x86_64 programs natively
 # and the ARM64 leg through its x64 emulator, as it runs the x64 nova-nix
@@ -169,8 +169,8 @@ jobs:
       # Every source the ladder and the package set's other packages fetch,
       # from the public cache where it holds it, so the builds below fetch
       # none.  Rust's are left out: only the Stdenv stage's Rust check uses
-      # them, after its handoff push, and the handoff would otherwise carry
-      # them through every stage.  Outside substitute mode the builds name
+      # them, after its push to the handoff, and the handoff would otherwise
+      # carry them through every stage before it.  Outside substitute mode the builds name
       # no substituter, and the step above leaves nova-nix none by default,
       # so they substitute nothing.
       - name: Take the sources from the public cache
@@ -3096,7 +3096,7 @@ jobs:
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
-      - name: Hand the store to the Stdenv stage
+      - name: Hand the store to the Bash stage
         shell: bash
         run: |
           set -euo pipefail
@@ -3185,38 +3185,33 @@ jobs:
           retention-days: 14
 
   # ---------------------------------------------------------------------------
-  # Stdenv: the package set's stdenv, the seed stdenv's builder and tools
-  # with the native x86_64 toolchain, whose compilers and linker its
-  # builds run through the wrappers stdenv.cc writes, and GNU Hello built
-  # with it, which runs here and names neither the store directory nor its
-  # build directory, and the set's other five packages built with it,
-  # which work.  Hello and the packages after it build in a time zone west
-  # of UTC, where GNU make has to read the store's times without taking
-  # them for out of its range.
-  # tests/ladder/stdenv.nix's flags has the stdenv's commands compile
-  # and link programs, and finds C compiled at -std=gnu17 and C++ at the
-  # compiler's default, no time stamp in a program any of them links, and
-  # no directory that a variable of the environment names among those the
-  # compiler searches.
+  # Bash: GNU Bash 5.3 built by the bootstrap stdenv, the seed stdenv's
+  # builder and tools with the native x86_64 toolchain, whose compilers and
+  # linker its builds run through the wrappers bootstrapStdenv.cc writes.
+  # The package set's stdenv runs every build with this bash.  It runs here
+  # with a fork that makes a copy of the shell: tests/ladder/bash.nix's
+  # checks have it run a script of functions, arrays and namerefs under
+  # inherit_errexit, a program and a #! script found on a PATH of
+  # drive-letter directories joined with `:', and the subshells, command and
+  # process substitutions, pipelines, coprocess and background jobs that each
+  # run in a copy of itself, and compare what it wrote with
+  # tests/ladder/bash-checks-answer.txt.  The checks also run fork-probe,
+  # which tries the port's fork primitive from C and writes what held to the
+  # same file.  The make the checks run through bash is gnumake-native, GNU
+  # make compiled by the bootstrap stdenv's GCC, which the package set's
+  # stdenv takes as its make: the TinyCC build runs a recipe from a batch
+  # file whose lines end in CR LF, and bash takes the CR as part of each
+  # line's last word.
   #
-  # tests/ladder/rust.nix's checks is a Rust program built by rustPlatform,
-  # upstream's prebuilt rustc and cargo linking with the native x86_64
-  # toolchain, which runs here, prints the lines of
-  # tests/ladder/rust-checks-answer.txt and names neither the store directory
-  # nor its build directory.  A change to a rung under the native
-  # toolchain is proved to still link Rust here, where the toolchain is
-  # built, which ci.yml's Rust (Windows) jobs cannot do: they take it from
-  # the public cache.
-  #
-  # This stage's job takes about 25 minutes on the ARM64 leg under its
-  # emulators, about 4 of them building the Rust program, and the timeout is
-  # twice that.
+  # This stage's job builds and checks in under 7 minutes on the ARM64 leg
+  # under its emulators, and the timeout leaves the rest for taking the
+  # handoff in and handing the store on.
   # ---------------------------------------------------------------------------
-  stdenv-windows:
-    name: Stdenv
+  bash-windows:
+    name: Bash
     needs: [native-x86_64-windows]
     runs-on: ${{ inputs.os }}
-    timeout-minutes: 50
+    timeout-minutes: 20
     environment:
       name: ${{ inputs.publish && 'cache' || '' }}
     steps:
@@ -3275,13 +3270,13 @@ jobs:
         shell: bash
         run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
 
-      # The rungs of the stage before (ci/rungs.nix), each from the
-      # handoff, which holds them all.  The script fails if one is built: a
-      # handoff that answers and cannot be used would have this job build
-      # the stages before it again and stay green.  It runs before the
-      # public cache is named, which would serve an unchanged rung in the
-      # handoff's place.  The builds below take what else they reach of
-      # the stages before from the handoff.
+      # The rungs of the stage before, each from the handoff, which holds
+      # them all.  The script fails if one is built: a handoff that answers
+      # and cannot be used would have this job build the stages before it
+      # again and stay green.  It runs before the public cache is named,
+      # which would serve an unchanged rung in the handoff's place.  The
+      # builds below take what else they reach of the stages before from the
+      # handoff.
       - name: Take the Native x86_64 stage's rungs from the handoff
         shell: bash
         run: CACHE_URL=$HANDOFF_URL bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" native-x86_64 fail
@@ -3296,8 +3291,287 @@ jobs:
       # This stage's rungs, each downloaded where the public cache holds it
       # and built where the change alters it.  The script fails if a rung
       # the cache holds is built, for the reason the handoff's check does.
-      # The build steps below then find each rung valid, and the time each
+      # The build step below then finds each rung valid, and the time each
       # prints is the time to find it so.
+      - name: Take the unchanged rungs from the public cache
+        if: inputs.mode == 'substitute'
+        shell: bash
+        run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" bash build
+
+      # The bootstrap stdenv's wrappers, then gnumake-native and bash built
+      # with them, each timed.
+      - name: Build the bootstrap stdenv's wrappers
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$SECONDS
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A bootstrapStdenv.cc
+          echo "== bootstrapStdenv.cc built in $((SECONDS - start)) s"
+
+      - name: Build gnumake-native
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$SECONDS
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gnumake-native
+          echo "== gnumake-native built in $((SECONDS - start)) s"
+
+      - name: Build bash
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$SECONDS
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A bash
+          echo "== bash built in $((SECONDS - start)) s"
+
+      # The first line of --version, with the carriage return a console
+      # program's line may end with removed.
+      - name: bash prints its version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A bash | tail -n 1); then
+            echo "::error::bash did not build"
+            exit 1
+          fi
+          code=0
+          version=$("$(cygpath -u "$out")/bin/bash.exe" --version) || code=$?
+          version=${version%%$'\n'*}
+          version=${version%$'\r'}
+          case $version in
+            'GNU bash, version 5.3.20(1)-release '*) echo "ok    bash --version prints $version" ;;
+            *)
+              echo "::error::bash --version exited $code and printed $version"
+              exit 1
+              ;;
+          esac
+
+      # tests/ladder/bash.nix's checks: bash as a build's builder, running
+      # tests/ladder/bash-checks/checks.sh, which writes a line for each thing
+      # it checks; the lines are compared with
+      # tests/ladder/bash-checks-answer.txt.
+      - name: bash runs functions, arrays and namerefs, and programs and scripts on a drive-letter PATH
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=tests/ladder/bash-checks-answer.txt
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/bash.nix -A checks | tail -n 1); then
+            echo "::error::checks did not build"
+            exit 1
+          fi
+          lines=$(cygpath -u "$out")
+          if cmp "$expected" "$lines"; then
+            echo "ok    checks wrote the lines of $expected"
+          else
+            echo "::error::checks' lines differ from $expected:"
+            diff "$expected" "$lines"
+            exit 1
+          fi
+
+      # --all is every valid path but the derivations: the sources, the rungs
+      # and the checks' outputs.  push skips what the handoff already holds.
+      - name: Hand the store to the Stdenv stage
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/bin/nova-nix.exe" push --store 'C:\nix\store' \
+            --cache "$HANDOFF_URL" --key-file "$HANDOFF_API_KEY_FILE" \
+            --compression zstd --all
+
+      # This stage's rungs and the NAR hash the handoff's narinfo states
+      # for each, which Ladder (NAR hashes) in seed-ladder.yml compares
+      # with the other leg's (.github/cache/rung-hashes.sh).
+      - name: Record the stage's NAR hashes
+        shell: bash
+        env:
+          LEG: ${{ inputs.os }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/rung-hashes"
+          CACHE_URL=$HANDOFF_URL bash .github/cache/rung-hashes.sh "$RUNNER_TEMP/bin/nova-nix.exe" bash "$LEG" "$RUNNER_TEMP/rung-hashes/bash-$LEG"
+
+      # Only a seed run records its rungs, for Ladder (NAR hashes) to compare
+      # across the legs when the run has two.  Kept for the 30 days a run can
+      # be re-run in: a re-run of Ladder (NAR hashes) alone reads every
+      # stage's record.
+      - name: Upload the stage's NAR hashes
+        if: inputs.mode == 'seed'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rung-hashes-bash-${{ inputs.os }}
+          path: ${{ runner.temp }}/rung-hashes/bash-${{ inputs.os }}
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+      # A job whose handoff never served has no server to stop.
+      - name: Stop the handoff server
+        if: ${{ !cancelled() }}
+        shell: pwsh
+        run: if ($env:HANDOFF_SERVER_PID) { Stop-Process -Id $env:HANDOFF_SERVER_PID }
+
+      # No program from the store started one from outside it, by the
+      # audit of every process the stage's builds and checks started
+      # (.github/bootstrap/process-audit.sh).
+      - name: No build started a program from outside the store
+        shell: bash
+        run: bash .github/bootstrap/process-audit.sh check
+
+      # The handoff for the stage after this one.  Its NARs are compressed
+      # already, so the zip stores them as they are.  Kept a day: a re-run
+      # of a failed stage within it finds the handoff, and after it the run
+      # is re-run whole.
+      - name: Upload the handoff
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: handoff-bash-${{ inputs.os }}
+          path: ${{ runner.temp }}/handoff
+          if-no-files-found: error
+          compression-level: 0
+          overwrite: true
+          retention-days: 1
+
+      # What this job built and its checks ran on (.github/cache/publish.sh).
+      - name: Publish the stage to the public cache
+        if: inputs.publish
+        shell: bash
+        env:
+          NOVA_CACHE_API_KEY: ${{ secrets.NOVA_CACHE_API_KEY }}
+        run: bash .github/cache/publish.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+      # The config.log files of a build that failed, from the directory it
+      # kept: configure writes each test's commands and what they printed
+      # there, and only its verdicts to the job's log.  A job that failed
+      # anywhere but a build, or in a build that runs no configure, has
+      # none.  The builds are under the store's .nova-nix, a hidden
+      # directory.  Kept two weeks: a failure is read within days of its
+      # run, and one that stands fails the next run too, which uploads its
+      # own.
+      - name: Upload a failed build's config.log files
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: config-logs-bash-${{ inputs.os }}
+          path: C:\nix\store\.nova-nix\builds\**\config.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
+
+  # ---------------------------------------------------------------------------
+  # Stdenv: the package set's stdenv, bash running nixpkgs' generic
+  # setup.sh as every build's builder behind the Windows hooks of
+  # pkgs/stdenv/windows/setup-hooks, with the seed stdenv's applets, the
+  # Bash stage's gnumake-native as make and the native x86_64 toolchain,
+  # whose compilers and linker its builds run through the wrappers
+  # stdenv.cc writes, and GNU Hello built with it, which runs here and names
+  # neither the store directory nor its build directory, and the set's other
+  # five packages built with it, which work.  Hello and the packages after it
+  # build in a time zone west of UTC, where GNU make has to read the store's
+  # times without taking them for out of its range.
+  # tests/ladder/stdenv.nix's phases is a C program with a configure script
+  # and a makefile, which setup.sh unpacks, patches, configures, builds,
+  # checks, installs and fixes up, each phase recording that it ran, and the
+  # job compares the phases that ran and the program's output with
+  # tests/ladder/stdenv-phases-answer.txt.
+  # tests/ladder/stdenv.nix's flags has the stdenv's commands compile
+  # and link programs, and finds C compiled at -std=gnu17 and C++ at the
+  # compiler's default, no time stamp in a program any of them links, and
+  # no directory that a variable of the environment names among those the
+  # compiler searches.
+  #
+  # tests/ladder/rust.nix's checks is a Rust program built by rustPlatform,
+  # upstream's prebuilt rustc and cargo linking with the native x86_64
+  # toolchain, which runs here, prints the lines of
+  # tests/ladder/rust-checks-answer.txt and names neither the store directory
+  # nor its build directory.  A change to a rung under the native
+  # toolchain is proved to still link Rust here, where the toolchain is
+  # built, which ci.yml's Rust (Windows) jobs cannot do: they take it from
+  # the public cache.
+  #
+  # This stage's job took about 25 minutes on the ARM64 leg under its
+  # emulators, about 4 of them building the Rust program, in a measurement
+  # made with busybox's sh as every build's shell and not bash.  The timeout
+  # is 50 minutes.
+  # ---------------------------------------------------------------------------
+  stdenv-windows:
+    name: Stdenv
+    needs: [bash-windows]
+    runs-on: ${{ inputs.os }}
+    timeout-minutes: 50
+    environment:
+      name: ${{ inputs.publish && 'cache' || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Windows' audit of process creation, on before the stage builds
+      # anything, for the check after its builds that no program from the
+      # store started one from outside it (.github/bootstrap/process-audit.sh
+      # says how).  A check that cannot fail is a run that tests nothing and
+      # stays green, so the audit's decisions are run against their cases
+      # first.
+      - name: Audit process creation
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash .github/bootstrap/process-audit-cases.sh
+          bash .github/bootstrap/process-audit.sh start
+
+      - name: Download nova-nix
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ladder-nova-nix
+          path: ${{ runner.temp }}
+
+      - name: Download the handoff server
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ladder-handoff-server
+          path: ${{ runner.temp }}/handoff-server
+
+      - name: Download the Bash stage's handoff
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: handoff-bash-${{ inputs.os }}
+          path: ${{ runner.temp }}/handoff
+
+      # The settings every build below runs under (the Bash job says why
+      # they are set here), and the number of lines of a failed build's log
+      # that nova-nix's report of it shows, which is 25 unless a setting says
+      # otherwise: a build prints a line for each phase and each command make
+      # runs, so what failed can lie further back.
+      - name: State that nova-nix has no default substituter, keep a failed build's directory and show 200 lines of its log
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true' 'log-lines = 200'
+
+      - name: Serve the handoff
+        shell: bash
+        run: bash .github/cache/handoff-serve.sh "$RUNNER_TEMP/handoff-server/bin/nova-cache-server.exe" "$RUNNER_TEMP/handoff"
+
+      # The handoff for every step below: what a stage before this one
+      # built, the sources among it, comes from there.
+      - name: Name the handoff as a substituter
+        shell: bash
+        run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
+
+      # The Bash stage's rungs, from the handoff, which holds them all (the
+      # Bash job says why this fails on a rung it builds).
+      - name: Take the Bash stage's rungs from the handoff
+        shell: bash
+        run: CACHE_URL=$HANDOFF_URL bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" bash fail
+
+      # Substitute mode names the public cache after the handoff, so that
+      # only what no stage before this one built comes from it.
+      - name: Name the handoff and the public cache as substituters
+        if: inputs.mode == 'substitute'
+        shell: bash
+        run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY" "$CACHE_URL" "$CACHE_PUBLIC_KEY"
+
+      # This stage's rungs, each downloaded where the public cache holds it
+      # and built where the change alters it (the Bash job says why the
+      # script fails on one the cache holds that is built).  The build steps
+      # below then find each rung valid, and the time each prints is the time
+      # to find it so.
       - name: Take the unchanged rungs from the public cache
         if: inputs.mode == 'substitute'
         shell: bash
@@ -3319,20 +3593,23 @@ jobs:
           pwsh -NoProfile -File .github/bootstrap/epoch-time.ps1
           if ($LASTEXITCODE -ne 0) { throw "msvcrt does not give -1 for the store's time in this zone" }
 
-      # The stdenv's wrappers, and GNU Hello built with it: the package set's
-      # hello package, configured, compiled and installed by busybox's sh,
-      # its applets, GNU make and the native x86_64 toolchain through the
-      # wrappers, each timed.  Hello's makefiles name the compiler's headers
-      # as what its objects are built from, so a make that took a header in
-      # the store for newer than the objects would say so, as "Timestamp out
-      # of range", and compile them again; its build log is checked for that.
-      - name: Build GNU Hello with the stdenv
+      # The stdenv's wrappers and the stdenv, and GNU Hello built with it:
+      # the package set's hello package, configured, compiled and installed
+      # by bash running setup.sh's phases, with the applets, GNU make and the
+      # native x86_64 toolchain through the wrappers, each timed.  Hello's
+      # makefiles name the compiler's headers as what its objects are built
+      # from, so a make that took a header in the store for newer than the
+      # objects would say so, as "Timestamp out of range", and compile them
+      # again; its build log is checked for that.
+      - name: Build the stdenv and GNU Hello with it
         shell: bash
         run: |
           set -euo pipefail
-          start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A stdenv.cc
-          echo "== stdenv.cc built in $((SECONDS - start)) s"
+          for rung in stdenv.cc stdenv; do
+            start=$SECONDS
+            "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$rung"
+            echo "== $rung built in $((SECONDS - start)) s"
+          done
           start=$SECONDS
           log="$RUNNER_TEMP/hello-build.log"
           "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A hello 2>&1 | tee "$log"
@@ -3416,15 +3693,15 @@ jobs:
           "$RUNNER_TEMP/bin/nova-nix.exe" trust . -A hello --json --no-pretty > "$RUNNER_TEMP/trust.json"
           bash .github/bootstrap/prebuilt-code.sh "$RUNNER_TEMP/trust.json" ci/unused-prebuilt.json "$seed"
 
-      # tests/ladder/stdenv.nix's flags has busybox's sh run
-      # stdenv-flags/flags.sh with the stdenv's PATH: gcc, cc, g++
-      # and c++ by name, gcc with -std=c99 and from a make recipe, each
-      # compile and link a program that prints the standard it was compiled
-      # as, ld links one, and each program's line has the time stamp of its
-      # PE header; gcc -v exits 0; and for each variable that names
-      # directories GCC searches, the stdenv's gcc and g++ name no directory
-      # it names where gcc-native-x86_64's own drivers do.  The lines are
-      # compared with tests/ladder/stdenv-flags-answer.txt.
+      # tests/ladder/stdenv.nix's flags has bash run stdenv-flags/flags.sh
+      # with the stdenv's PATH: gcc, cc, g++ and c++ by name, gcc with
+      # -std=c99 and from a make recipe, each compile and link a program that
+      # prints the standard it was compiled as, ld links one, and each
+      # program's line has the time stamp of its PE header; gcc -v exits 0;
+      # and for each variable that names directories GCC searches, the
+      # stdenv's gcc and g++ name no directory it names where
+      # gcc-native-x86_64's own drivers do.  The lines are compared with
+      # tests/ladder/stdenv-flags-answer.txt.
       - name: The stdenv's compilers take C at gnu17, link with no time stamp and search no directory from the environment
         shell: bash
         run: |
@@ -3439,6 +3716,36 @@ jobs:
             echo "ok    flags wrote the lines of $expected"
           else
             echo "::error::flags' lines differ from $expected:"
+            diff "$expected" "$lines"
+            exit 1
+          fi
+
+      # tests/ladder/stdenv.nix's phases: a package that setup.sh runs through
+      # its phases, whose build is a configure script and a makefile.  Each
+      # phase's hook records that its phase ran in nix-support/phases, and the
+      # program the install phase puts in bin prints a line naming the
+      # triple configure was given; the two, with the carriage returns a
+      # console program's lines end in removed, are compared with
+      # tests/ladder/stdenv-phases-answer.txt.  The check phase runs the
+      # makefile's check target, which also reads the flags configure was
+      # given: a backslash the package wrote stays in one, and the prefix has
+      # none.
+      - name: A package builds through setup.sh's phases and the program it builds runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=tests/ladder/stdenv-phases-answer.txt
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A phases | tail -n 1); then
+            echo "::error::phases did not build"
+            exit 1
+          fi
+          dir=$(cygpath -u "$out")
+          lines=$RUNNER_TEMP/stdenv-phases-lines.txt
+          { cat "$dir/nix-support/phases"; "$dir/bin/hello.exe"; } | tr -d '\r' > "$lines"
+          if cmp "$expected" "$lines"; then
+            echo "ok    phases ran and its program wrote the lines of $expected"
+          else
+            echo "::error::phases' lines differ from $expected:"
             diff "$expected" "$lines"
             exit 1
           fi
@@ -3548,9 +3855,11 @@ jobs:
           [ "$got" = "ProcessPrng filled 16 bytes" ] || { echo "::error::prng.exe printed $got"; exit 1; }
           echo "ok    prng.exe imports bcryptprimitives.dll and runs"
 
-      # --all is every valid path but the derivations: the sources, the rungs
-      # and the checks' outputs.  push skips what the handoff already holds.
-      - name: Hand the store to the Bash stage
+      # No stage takes a handoff from this one, so the store is pushed to it
+      # for the narinfos the record below reads, and not uploaded.  --all is
+      # every valid path but the derivations: the sources, the rungs and the
+      # checks' outputs.  push skips what the handoff already holds.
+      - name: Push the store to the handoff
         shell: bash
         run: |
           set -euo pipefail
@@ -3561,8 +3870,8 @@ jobs:
       # The Rust program of tests/ladder/rust.nix, built by the package set's
       # rustPlatform: it prints a line for each thing the link has to get
       # right, which are compared with tests/ladder/rust-checks-answer.txt.
-      # It follows the push above so that the handoff, which the Bash stage
-      # downloads, does not carry the toolchain that stage does not use.
+      # It follows the push above so that the push does not carry the
+      # toolchain, whose rungs the record below does not read.
       # The audit below covers its build, and the publish after the audit
       # pushes its outputs with those of the stage's other checks.  The
       # Mes stage's source step leaves out the Rust toolchain's archives
@@ -3644,20 +3953,6 @@ jobs:
         shell: bash
         run: bash .github/bootstrap/process-audit.sh check
 
-      # The handoff for the stage after this one.  Its NARs are compressed
-      # already, so the zip stores them as they are.  Kept a day: a re-run
-      # of a failed stage within it finds the handoff, and after it the run
-      # is re-run whole.
-      - name: Upload the handoff
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: handoff-stdenv-${{ inputs.os }}
-          path: ${{ runner.temp }}/handoff
-          if-no-files-found: error
-          compression-level: 0
-          overwrite: true
-          retention-days: 1
-
       # What this job built and its checks ran on (.github/cache/publish.sh).
       - name: Publish the stage to the public cache
         if: inputs.publish
@@ -3666,276 +3961,12 @@ jobs:
           NOVA_CACHE_API_KEY: ${{ secrets.NOVA_CACHE_API_KEY }}
         run: bash .github/cache/publish.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
-      # The config.log files of a build that failed, from the directory it
-      # kept: configure writes each test's commands and what they printed
-      # there, and only its verdicts to the job's log.  A job that failed
-      # anywhere but a build, or in a build that runs no configure, has
-      # none.  The builds are under the store's .nova-nix, a hidden
-      # directory.  Kept two weeks: a failure is read within days of its
-      # run, and one that stands fails the next run too, which uploads its
-      # own.
+      # A failed build's config.log files (the Bash job says why).
       - name: Upload a failed build's config.log files
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: config-logs-stdenv-${{ inputs.os }}
-          path: C:\nix\store\.nova-nix\builds\**\config.log
-          include-hidden-files: true
-          if-no-files-found: ignore
-          overwrite: true
-          retention-days: 14
-
-  # ---------------------------------------------------------------------------
-  # Bash: GNU Bash 5.3 built by the package set's stdenv, which runs here
-  # with a fork that makes a copy of the shell: tests/ladder/bash.nix's
-  # checks have it run a script of functions, arrays and namerefs under
-  # inherit_errexit, a program and a #! script found on a PATH of
-  # drive-letter directories joined with `:', and the subshells, command and
-  # process substitutions, pipelines, coprocess and background jobs that each
-  # run in a copy of itself, and compare what it wrote with
-  # tests/ladder/bash-checks-answer.txt.  The checks also run fork-probe,
-  # which tries the port's fork primitive from C and writes what held to the
-  # same file.  The setupSh build has bash run nixpkgs' generic stdenv's
-  # setup.sh as a package's builder, through the phases that unpack, patch,
-  # configure, build, check, install and fix up a C program with a makefile,
-  # and the job compares the phases that ran and the program's output with
-  # tests/ladder/setup-sh-answer.txt.  The make both run is gnumake-native,
-  # GNU make compiled by the stdenv's GCC: the TinyCC build runs a recipe
-  # from a batch file whose lines end in CR LF, and bash takes the CR as part
-  # of each line's last word.
-  #
-  # This stage's job takes under 7 minutes on the ARM64 leg under its
-  # emulators, and the timeout is twice that.
-  # ---------------------------------------------------------------------------
-  bash-windows:
-    name: Bash
-    needs: [stdenv-windows]
-    runs-on: ${{ inputs.os }}
-    timeout-minutes: 14
-    environment:
-      name: ${{ inputs.publish && 'cache' || '' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      # Windows' audit of process creation, on before the stage builds
-      # anything, for the check after its builds that no program from the
-      # store started one from outside it (.github/bootstrap/process-audit.sh
-      # says how).  A check that cannot fail is a run that tests nothing and
-      # stays green, so the audit's decisions are run against their cases
-      # first.
-      - name: Audit process creation
-        shell: bash
-        run: |
-          set -euo pipefail
-          bash .github/bootstrap/process-audit-cases.sh
-          bash .github/bootstrap/process-audit.sh start
-
-      - name: Download nova-nix
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ladder-nova-nix
-          path: ${{ runner.temp }}
-
-      - name: Download the handoff server
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ladder-handoff-server
-          path: ${{ runner.temp }}/handoff-server
-
-      - name: Download the Stdenv stage's handoff
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: handoff-stdenv-${{ inputs.os }}
-          path: ${{ runner.temp }}/handoff
-
-      # The settings every build below runs under (the Stdenv job says why
-      # they are set here), and the number of lines of a failed build's log
-      # that nova-nix's report of it shows, which is 25 unless a setting says
-      # otherwise: the setupSh build prints a line for each phase and each
-      # command make runs, so what failed can lie further back.
-      - name: State that nova-nix has no default substituter, keep a failed build's directory and show 200 lines of its log
-        shell: bash
-        run: bash .github/cache/no-default-substituter.sh 'keep-failed = true' 'log-lines = 200'
-
-      - name: Serve the handoff
-        shell: bash
-        run: bash .github/cache/handoff-serve.sh "$RUNNER_TEMP/handoff-server/bin/nova-cache-server.exe" "$RUNNER_TEMP/handoff"
-
-      # The handoff for every step below: what a stage before this one
-      # built, the sources among it, comes from there.
-      - name: Name the handoff as a substituter
-        shell: bash
-        run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
-
-      # The Stdenv stage's rungs, from the handoff, which holds them all
-      # (the Stdenv job says why this fails on a rung it builds).
-      - name: Take the Stdenv stage's rungs from the handoff
-        shell: bash
-        run: CACHE_URL=$HANDOFF_URL bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv fail
-
-      # Substitute mode names the public cache after the handoff, so that
-      # only what no stage before this one built comes from it.
-      - name: Name the handoff and the public cache as substituters
-        if: inputs.mode == 'substitute'
-        shell: bash
-        run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY" "$CACHE_URL" "$CACHE_PUBLIC_KEY"
-
-      # This stage's rung, downloaded where the public cache holds it and
-      # built where the change alters it.
-      - name: Take the unchanged rungs from the public cache
-        if: inputs.mode == 'substitute'
-        shell: bash
-        run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" bash build
-
-      - name: Build gnumake-native
-        shell: bash
-        run: |
-          set -euo pipefail
-          start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gnumake-native
-          echo "== gnumake-native built in $((SECONDS - start)) s"
-
-      - name: Build bash
-        shell: bash
-        run: |
-          set -euo pipefail
-          start=$SECONDS
-          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A bash
-          echo "== bash built in $((SECONDS - start)) s"
-
-      # The first line of --version, with the carriage return a console
-      # program's line may end with removed.
-      - name: bash prints its version
-        shell: bash
-        run: |
-          set -euo pipefail
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A bash | tail -n 1); then
-            echo "::error::bash did not build"
-            exit 1
-          fi
-          code=0
-          version=$("$(cygpath -u "$out")/bin/bash.exe" --version) || code=$?
-          version=${version%%$'\n'*}
-          version=${version%$'\r'}
-          case $version in
-            'GNU bash, version 5.3.20(1)-release '*) echo "ok    bash --version prints $version" ;;
-            *)
-              echo "::error::bash --version exited $code and printed $version"
-              exit 1
-              ;;
-          esac
-
-      # tests/ladder/bash.nix's checks: bash as a build's builder, running
-      # tests/ladder/bash-checks/checks.sh, which writes a line for each thing
-      # it checks; the lines are compared with
-      # tests/ladder/bash-checks-answer.txt.
-      - name: bash runs functions, arrays and namerefs, and programs and scripts on a drive-letter PATH
-        shell: bash
-        run: |
-          set -euo pipefail
-          expected=tests/ladder/bash-checks-answer.txt
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/bash.nix -A checks | tail -n 1); then
-            echo "::error::checks did not build"
-            exit 1
-          fi
-          lines=$(cygpath -u "$out")
-          if cmp "$expected" "$lines"; then
-            echo "ok    checks wrote the lines of $expected"
-          else
-            echo "::error::checks' lines differ from $expected:"
-            diff "$expected" "$lines"
-            exit 1
-          fi
-
-      # tests/ladder/bash.nix's setupSh: bash as the builder of a package
-      # that sources nixpkgs' setup.sh and runs genericBuild on a C program
-      # (tests/ladder/setup-sh).  The build records each phase that ran in
-      # nix-support/phases, and installs the program, which prints a line;
-      # the two, with the carriage returns a console program's lines end in
-      # removed, are compared with tests/ladder/setup-sh-answer.txt.
-      - name: bash runs setup.sh through a package's phases, and the program it builds runs
-        shell: bash
-        run: |
-          set -euo pipefail
-          expected=tests/ladder/setup-sh-answer.txt
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/bash.nix -A setupSh | tail -n 1); then
-            echo "::error::setupSh did not build"
-            exit 1
-          fi
-          dir=$(cygpath -u "$out")
-          lines=$RUNNER_TEMP/setup-sh-lines.txt
-          { cat "$dir/nix-support/phases"; "$dir/bin/hello.exe"; } | tr -d '\r' > "$lines"
-          if cmp "$expected" "$lines"; then
-            echo "ok    setupSh ran the phases and its program wrote the lines of $expected"
-          else
-            echo "::error::setupSh's phases and program differ from $expected:"
-            diff "$expected" "$lines"
-            exit 1
-          fi
-
-      # No stage takes a handoff from this one, so the store is pushed to
-      # it for the narinfos the record below reads, and not uploaded.
-      - name: Push the store to the handoff
-        shell: bash
-        run: |
-          set -euo pipefail
-          "$RUNNER_TEMP/bin/nova-nix.exe" push --store 'C:\nix\store' \
-            --cache "$HANDOFF_URL" --key-file "$HANDOFF_API_KEY_FILE" \
-            --compression zstd --all
-
-      # This stage's rungs and the NAR hash the handoff's narinfo states
-      # for each, which Ladder (NAR hashes) in seed-ladder.yml compares
-      # with the other leg's (.github/cache/rung-hashes.sh).
-      - name: Record the stage's NAR hashes
-        shell: bash
-        env:
-          LEG: ${{ inputs.os }}
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/rung-hashes"
-          CACHE_URL=$HANDOFF_URL bash .github/cache/rung-hashes.sh "$RUNNER_TEMP/bin/nova-nix.exe" bash "$LEG" "$RUNNER_TEMP/rung-hashes/bash-$LEG"
-
-      # Only a seed run records its rungs, for Ladder (NAR hashes) to compare
-      # across the legs when the run has two.  Kept for the 30 days a run can
-      # be re-run in: a re-run of Ladder (NAR hashes) alone reads every
-      # stage's record.
-      - name: Upload the stage's NAR hashes
-        if: inputs.mode == 'seed'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: rung-hashes-bash-${{ inputs.os }}
-          path: ${{ runner.temp }}/rung-hashes/bash-${{ inputs.os }}
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 30
-
-      # A job whose handoff never served has no server to stop.
-      - name: Stop the handoff server
-        if: ${{ !cancelled() }}
-        shell: pwsh
-        run: if ($env:HANDOFF_SERVER_PID) { Stop-Process -Id $env:HANDOFF_SERVER_PID }
-
-      # No program from the store started one from outside it, by the
-      # audit of every process the stage's builds and checks started
-      # (.github/bootstrap/process-audit.sh).
-      - name: No build started a program from outside the store
-        shell: bash
-        run: bash .github/bootstrap/process-audit.sh check
-
-      # What this job built and its checks ran on (.github/cache/publish.sh).
-      - name: Publish the stage to the public cache
-        if: inputs.publish
-        shell: bash
-        env:
-          NOVA_CACHE_API_KEY: ${{ secrets.NOVA_CACHE_API_KEY }}
-        run: bash .github/cache/publish.sh "$RUNNER_TEMP/bin/nova-nix.exe"
-
-      # A failed build's config.log files (the Stdenv job says why).
-      - name: Upload a failed build's config.log files
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: config-logs-bash-${{ inputs.os }}
           path: C:\nix\store\.nova-nix\builds\**\config.log
           include-hidden-files: true
           if-no-files-found: ignore

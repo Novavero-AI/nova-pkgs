@@ -585,7 +585,7 @@ jobs:
         shell: bash
         run: bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/sources.nix
 
-      # The native toolchain and the stdenv's wrappers, as E2E (stdenv hello)
+      # The native toolchain, bash and the stdenv, as E2E (stdenv hello)
       # takes them: the seed ladder's runs on main publish the toolchain,
       # and a change to a rung under it leaves the ladder to build it, which
       # leaves nothing here to build on.
@@ -596,10 +596,14 @@ jobs:
         id: toolchain
         shell: bash
         run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" native-x86_64 defer
-      - name: Take the stdenv's wrappers from the public cache, or build them
+      - name: Take bash and the stdenv from the public cache, or build them
         if: steps.toolchain.outputs.held == 'true'
         shell: bash
-        run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv build
+        run: |
+          set -euo pipefail
+          for stage in bash stdenv; do
+            bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" "$stage" build
+          done
 
       # A change under the native toolchain leaves this job nothing to
       # build with, since the cache lacks the toolchain it alters.  The

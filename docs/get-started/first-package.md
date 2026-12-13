@@ -56,7 +56,8 @@ pkgs.stdenv.mkDerivation {
 `<nova-pkgs>` is the package set, and `pkgs.stdenv.mkDerivation` makes a
 package from a name, a version and a source. `src = ./src;` is the folder
 beside `default.nix`: the stdenv copies it into a build folder and runs the
-phases there. `buildPhase` and `installPhase` are shell commands. `gcc`
+phases there. `buildPhase` and `installPhase` are shell commands, which
+bash runs in place of the stdenv's own build and install phases. `gcc`
 compiles the program, and `$out` is where the package installs, with its
 programs in `bin`.
 

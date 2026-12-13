@@ -1,7 +1,7 @@
 # ci/unused-prebuilt.json against the package set: each build in the set that
-# unpacks a listed archive removes exactly the archive's files.  The seed
-# stdenv's unpack phase, for the stdenv and the seed stdenv alike, removes
-# those in unusedPrebuilt, and builtin:unpack those in omit.  CI's trust check
+# unpacks a listed archive removes exactly the archive's files.  The unpack
+# phase of the stdenv, the bootstrap stdenv and the seed stdenv removes those
+# in unusedPrebuilt, and builtin:unpack those in omit.  CI's trust check
 # holds the list to the prebuilt files trust finds; this holds the builds to
 # the list.  tests/eval/unused-prebuilt.nix pins the list itself.
 { dump }:

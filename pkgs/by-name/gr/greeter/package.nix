@@ -2,9 +2,13 @@
 # libgreet first, then build greeter with libgreet's include/ on CPPFLAGS and
 # lib/ on LDFLAGS so the compiler finds greet.h and the linker resolves -lgreet.
 # This is one package depending on another package nova-nix built from source.
+#
+# The makefile's prefix is /usr/local unless given one, and the install phase
+# passes make none of its own, so the package gives it the output.
 { stdenv, libgreet }:
 stdenv.mkDerivation {
   name = "greeter";
   src = ./src;
   buildInputs = [ libgreet ];
+  makeFlags = [ "prefix=$(out)" ];
 }

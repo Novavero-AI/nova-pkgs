@@ -5,4 +5,5 @@ buildPhase
 checkPhase
 installPhase
 fixupPhase
-hello from a build run by setup.sh
+hello from a build run by the stdenv's phases
+configured for x86_64-w64-mingw32
