@@ -169,6 +169,33 @@ let
     }
   ];
 
+  # The edit gnumake-native alone makes, after the others: where process_begin
+  # leaves CreateProcess to search for the program, the interpreter of a #!
+  # script is looked up on the makefile's PATH, and the path found is the
+  # program.
+  interpreterEdit = {
+    file = "src/w32/subproc/sub_proc.c";
+    match = "exec_path = 0;  /* Search for the program in %Path% */";
+    replacement = ''
+      exec_path = 0;  /* Search for the program in %Path% */
+                      if (shell_name && strncmp(buf, "#!", 2) == 0) {
+                              char interpreter[MAX_PATH];
+                              size_t length = strcspn(shell_name, " \t");
+
+                              if (length < sizeof(interpreter)) {
+                                      HANDLE handle;
+
+                                      memcpy(interpreter, shell_name, length);
+                                      interpreter[length] = 0;
+                                      handle = find_file(interpreter, path_var, exec_fname, sizeof(exec_fname));
+                                      if (handle != INVALID_HANDLE_VALUE) {
+                                              CloseHandle(handle);
+                                              exec_path = exec_fname;
+                                      }
+                              }
+                      }'';
+  };
+
   # kaem reads \" in a quoted argument as a quote.
   kaemQuote = builtins.replaceStrings [ "\"" ] [ "\\\"" ];
 
@@ -328,11 +355,30 @@ runTests {
   "gnumake and gnumake-native make the same six edits to make's sources, in the same order" = {
     expr = [
       (builtins.filter (g.hasPrefix "replace ") (g.lines (g.scriptOf tinyccMake)))
-      (builtins.filter (g.hasPrefix "replaceOnce ") (g.lines (g.variable "preConfigure" nativeMake)))
+      (g.take (builtins.length makeEdits) (
+        builtins.filter (g.hasPrefix "replaceOnce ") (g.lines (g.variable "preConfigure" nativeMake))
+      ))
     ];
     expected = [
       (map (edit: ''replace --file ${edit.file} --output ${edit.file} --match-on "${kaemQuote edit.match}" --replace-with "${kaemQuote edit.replacement}"'') makeEdits)
       (map (edit: "replaceOnce '${edit.file}' '${edit.match}' '${edit.replacement}'") makeEdits)
+    ];
+  };
+
+  "gnumake-native makes one edit more, last, which has make start a #! script's interpreter by its path on the makefile's PATH" = {
+    expr =
+      let
+        preConfigure = g.variable "preConfigure" nativeMake;
+      in
+      [
+        (builtins.length (builtins.filter (g.hasPrefix "replaceOnce ") (g.lines preConfigure)))
+        (g.hasSuffix "replaceOnce '${interpreterEdit.file}' '${interpreterEdit.match}' '${interpreterEdit.replacement}'" (
+          g.strip preConfigure
+        ))
+      ];
+    expected = [
+      (builtins.length makeEdits + 1)
+      true
     ];
   };
 

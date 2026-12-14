@@ -430,6 +430,24 @@ while IFS= read -r line; do
   echo "make redirected through bash wrote $line"
 done < made.out
 
+# GNU make running a #! script itself, as it runs a line of plain words: it
+# reads the script's first line, keeps the base name of the interpreter that
+# names, and starts that program with the script as its argument.  The
+# makefile's PATH holds this bash's directory, as the stdenv's holds it, so
+# make finds the interpreter there, where a program started by name alone is
+# searched for in Windows' system directory first, which holds a bash.exe of
+# its own on a host with WSL.  greet exits 4, which make reports as its own
+# status 2, naming 4 in the log.  A second run, which only goes to the log,
+# shows the program make starts.
+printf 'direct:\n\tgreet\n' > direct.mk
+status=0
+PATH="$PATH:${shell%/*}" "$make" -s -f direct.mk SHELL="$shell" direct > make-direct.out || status=$?
+PATH="$PATH:${shell%/*}" "$make" --debug=j -f direct.mk SHELL="$shell" direct >&2 || true
+while IFS= read -r line; do
+  echo "make ran a script by its #! line and it printed $line"
+done < make-direct.out
+echo "make ran a script by its #! line and exited $status"
+
 # The check every configure script autoconf writes makes before anything
 # else: that pwd names a directory, and that busybox's ls -di gives . the same
 # entry before and after a cd to what pwd named.  configure runs it after

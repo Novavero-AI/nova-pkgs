@@ -85,6 +85,8 @@ make redirected through bash exited 0
 make listed through bash printed [a]
 make listed through bash exited 0
 make redirected through bash wrote [made]
+make ran a script by its #! line and it printed hello from a script
+make ran a script by its #! line and exited 2
 autoconf's working directory check passes
 autoconf's working directory check passes in POSIX mode
 a copy sees 100000 elements, the last 100000
