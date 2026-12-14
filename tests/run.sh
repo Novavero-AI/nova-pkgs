@@ -100,7 +100,7 @@ for file in tests/eval/*.nix; do
 done
 
 printf '== the derivation graph\n'
-if bash tests/graph/dump.sh "$nova_nix" "$dump"; then
+if bash tests/graph/dump.sh "$nova_nix" "$dump" "$store"; then
   for file in tests/graph/*.nix; do
     # targets.nix is what the dump is made of, not a test of it.
     [ "$file" = tests/graph/targets.nix ] && continue

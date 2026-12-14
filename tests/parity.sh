@@ -63,7 +63,7 @@ readonly DIFFERENCES='
 graph() {
   local nova_out upstream_out
   checked=$((checked + 1))
-  if ! bash tests/graph/dump.sh "$nova_nix" "$work/nova.json"; then
+  if ! bash tests/graph/dump.sh "$nova_nix" "$work/nova.json" "$work/store"; then
     printf 'FAIL  nova-nix could not print the graph of tests/graph/targets.nix\n'
     failures=$((failures + 1))
     return
