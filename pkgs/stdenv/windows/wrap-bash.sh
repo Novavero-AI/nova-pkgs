@@ -12,8 +12,9 @@
 # program the line names, with the script as its argument.  /bin/sh is no
 # program on Windows: the path is the current drive's, where none is, and a
 # program in the store is the only kind a #! line can name.  GNU make reads
-# the line as well, and runs the interpreter through PATH by its file name.
-# Nothing else in a wrapper depends on the shell that runs it, so each is
+# the line as well and starts the interpreter by its path on the makefile's
+# PATH (gnumake-native's package.nix says how), so the build's bash is on
+# PATH.  Nothing else in a wrapper depends on the shell that runs it, so each is
 # copied with its first line replaced.
 # shellcheck disable=SC2154
 
