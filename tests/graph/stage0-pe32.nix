@@ -191,11 +191,11 @@ let
 
   fetchNames = [
     "M2-Planet-ee0bf91.tar.gz"
-    "M2libc-ef9dfc2.tar.gz"
+    "M2libc-2b273e8.tar.gz"
     "hex0-seed.exe"
-    "mescc-tools-578ac99.tar.gz"
-    "mescc-tools-extra-d1d8146.tar.gz"
-    "stage0-pe32-a81c837.tar.gz"
+    "mescc-tools-6b24c95.tar.gz"
+    "mescc-tools-extra-c0f1815.tar.gz"
+    "stage0-pe32-bf8befe.tar.gz"
   ];
 
   # The steps that build a C program on M2libc's POSIX layer, named for
@@ -270,6 +270,7 @@ let
     "sys/types.h"
     "stddef.h"
     "sys/utsname.h"
+    "x86/windows/utf8.c"
     "x86/windows/ntdll.c"
     "x86/windows/unistd.c"
     "x86/windows/process.c"

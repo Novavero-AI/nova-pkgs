@@ -182,10 +182,10 @@
     ]
   },
   {
-    "archive": "stage0-pe32-a81c837.tar.gz",
+    "archive": "stage0-pe32-bf8befe.tar.gz",
     "why": "The original hex0, whose DOS header the generators in stage0-pe32's x86/Development copy when regenerate.sh remakes the chain's hex sources. The chain builds from those sources as they are checked in, and reads nothing under x86/Development.",
     "paths": [
-      "stage0-pe32-a81c8374592e8e897c0863d31c6480ea69669009/x86/Development/hex0_32-original.exe"
+      "stage0-pe32-bf8befe55c730da384ba7bf1a3eb6ec63e1a538d/x86/Development/hex0_32-original.exe"
     ]
   }
 ]

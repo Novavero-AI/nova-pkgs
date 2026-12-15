@@ -84,7 +84,7 @@ runTests {
       [ "gcc-10.4.0.tar.xz" 53 ]
       [ "gcc-16.2.0.tar.xz" 57 ]
       [ "gcc-core-4.6.4.tar.gz" 4 ]
-      [ "stage0-pe32-a81c837.tar.gz" 1 ]
+      [ "stage0-pe32-bf8befe.tar.gz" 1 ]
     ];
   };
 

@@ -26,11 +26,11 @@ let
   # compiles, and hello.
   closureLeaves = [
     "hex0-seed.exe"
-    "stage0-pe32-a81c837.tar.gz"
+    "stage0-pe32-bf8befe.tar.gz"
     "M2-Planet-ee0bf91.tar.gz"
-    "M2libc-ef9dfc2.tar.gz"
-    "mescc-tools-578ac99.tar.gz"
-    "mescc-tools-extra-d1d8146.tar.gz"
+    "M2libc-2b273e8.tar.gz"
+    "mescc-tools-6b24c95.tar.gz"
+    "mescc-tools-extra-c0f1815.tar.gz"
     "mes-77ff40b.tar.gz"
     "nyacc-1.09.1.tar.gz"
     "tinycc-ea3900f6d5e71776c5cfabcabee317652e3a19ee.tar.gz"

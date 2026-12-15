@@ -14,7 +14,7 @@
 # for the new commit.
 { fetchurl, unusedPrebuilt }:
 let
-  stage0-pe32Rev = "a81c8374592e8e897c0863d31c6480ea69669009";
+  stage0-pe32Rev = "bf8befe55c730da384ba7bf1a3eb6ec63e1a538d";
 
   # GitHub's archive of one commit, fetched and unpacked.  The archive holds a
   # single directory, <repo>-<rev>, which is root.  The sha256 is of the
@@ -65,9 +65,14 @@ let
       owner = "Novavero-AI";
       repo = "stage0-pe32";
       rev = stage0-pe32Rev;
-      sha256 = "6e0ef745e313c10d043495ea926727f0309251ce0843c6f55077500cfb931eef";
+      sha256 = "6928c8dabb5a641552b06313dd4cfe1977ee8f0d5b953d83c73427cd95ce690d";
     };
 
+    # Release 1.13.1 with the fork's fixes, behind the fork's master.
+    # Upstream's master scales pointer arithmetic by the target's size, which
+    # no release has yet, and GNU Mes, which scales its own for the released
+    # behaviour, runs out of memory under it.  The pin moves to the fork's
+    # merge of the first release with that change once Mes supports it.
     M2-Planet = fromGitHub {
       owner = "Novavero-AI";
       repo = "M2-Planet";
@@ -78,15 +83,15 @@ let
     M2libc = fromGitHub {
       owner = "Novavero-AI";
       repo = "M2libc";
-      rev = "ef9dfc28b2e2fbc8751def2ec7f736c03f39f30c";
-      sha256 = "fab31a88a91c95aab46f579b293fcc5c5a10e82539a66624c56e4f45dd59ad4f";
+      rev = "2b273e8d58633f2250efe02292175e8cef5e3a26";
+      sha256 = "c8949410d92bbaeee650166062db5e7b0075e24ff1986f3a804b59ef36dca3b4";
     };
 
     mescc-tools = fromGitHub {
       owner = "Novavero-AI";
       repo = "mescc-tools";
-      rev = "578ac99623d291e2b9eacf03cacc390cfe512661";
-      sha256 = "e7539f945f280b615e53183d538c25fdd99f4dc492a7e513ae3d141fe7626a1c";
+      rev = "6b24c9511e58a9041ed76fc8225d5a847818bd0a";
+      sha256 = "92ec7263eb9ff07dd30d7bfbd8f9e69d992bc2163f82158eec154ea94ef8bf81";
     };
 
     # Upstream's, unforked: stage0-pe32 vendors it with nothing on top.  Its
@@ -95,8 +100,8 @@ let
     mescc-tools-extra = fromGitHub {
       owner = "oriansj";
       repo = "mescc-tools-extra";
-      rev = "d1d814602d83226c5a5e597e13dc8013a005ce76";
-      sha256 = "285b3c747361ce288f4b5750e1271f633d88e9a7aa722a06887d07c07f307598";
+      rev = "c0f1815f7207f2bc105260aa8e23649e78bd3324";
+      sha256 = "a813f558e90ff29d48e323b6a0a62af22c82c7d7208f2c2bdb1ed46c32183d3f";
     };
   };
 in

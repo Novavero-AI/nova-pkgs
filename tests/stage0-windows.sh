@@ -77,7 +77,7 @@ finish() {
 }
 trap finish EXIT
 
-# The SHA-256 of each link as stage0-pe32's CI prints it for a81c837, the
+# The SHA-256 of each link as stage0-pe32's CI prints it for bf8befe, the
 # commit pkgs/by-name/st/stage0-pe32/sources.nix pins.  hex0's is the seed's
 # own: the build already refuses any other hex0, since hex0 is fixed-output to
 # it, and the check of the links reads the bytes from outside.
@@ -85,12 +85,12 @@ readonly LINK_HASHES='hex0 b9db7be0fed7770be9fca46b7aa551b611fc60eaf1112a053531a
 hex1 889d18f1de1ffba70b2a8fa3915ed67b8ccff874fb20e63841cc5c301f890929
 hex2 5b74721141d8788e8334d68016d9360928e5e17e8364485a7b69279b0c2f657d
 catm b45fa38c731889344b37f91b124fddc643eb975b0d3b68bf6efbba07ed2e8c24
-M0 62519c24170f747b9cf2b4514c5967a2cc068f1d485743fedba736c73eb0dcf1
-cc_x86 a47b7cef346a2279c3aae684ad21d9316f04187730161997ab1a2a3a27b990e0
-M2 9109ba7e5fb65553aff021eef4152c19c2b774e7972c9e23b0266b21f56d0db2
-M1 ffa56be32281b490070b75ed1817d3d824bea884ae104c00b2052f7a94ec534f
-hex2-new e6edb0b87c8ca89e3302e141beaf4ef9140f1a90d2362a75d45eb628eebb0c4f
-kaem-unwrapped 6abd6689a9c5a79f7c4871267cecd3284b897e72701ed71064a5bc9f2cf2fd17'
+M0 fff07f0f8876a3c46dd288a03b4a2e5b66dbde7639ffd35deb37597c3c8ef16b
+cc_x86 ee176c500354d2f202618e86ca740ee3b56ccd2ead9575f603388eb11d140a18
+M2 0fd3d46dfd593ce9aa8d208ee60cb3882f0103c16217037afd1f382af4c71572
+M1 2c35a864f68ab3aa5dcaabbf6b1eb3793d6ab47f13b40202219ab5dbd3dba69b
+hex2-new f45a19d6b8f7fd0622d672e32f89da0e61b7ca72d94fe9ebc6ca59a7211df299
+kaem-unwrapped 68946d15bd6d7e7ad6410568ac667504c7f4ccd7cdcd9789b0bc07e2fea44720'
 
 # step TITLE COMMAND...: runs the command as a group of the log, and stops the
 # script with the title in an annotation if the command fails.  Errexit is off

@@ -154,6 +154,7 @@ let
   # Phase-5: M2-Planet, compiled by cc_x86 from one joined file.
   M2-0_c = join "M2-0.c" [
     "${M2libc}/x86/windows/bootstrap.c"
+    "${M2libc}/x86/windows/utf8.c"
     "${M2-Planet}/cc.h"
     "${M2libc}/bootstrappable.c"
     "${M2-Planet}/cc_globals.c"
@@ -192,6 +193,7 @@ let
   # Phase-6: M1, the fuller assembler, compiled by M2 in bootstrap mode.
   M1-macro_M1 = compile "M1-macro.M1" [ "--bootstrap-mode" ] [
     "${M2libc}/x86/windows/bootstrap.c"
+    "${M2libc}/x86/windows/utf8.c"
     "${M2libc}/bootstrappable.c"
     "${sources.mescc-tools}/stringify.c"
     "${sources.mescc-tools}/M1-macro.c"
@@ -270,12 +272,15 @@ let
   # stdio.c, and through it sys/types.h, stddef.h, stdarg.h, fcntl.h,
   # unistd.h, sys/stat.h, stdlib.h and ctype.h; where those headers name
   # x86/linux/ for __i386__, the Windows target's files stand in, its unistd.c
-  # split into ntdll.c, unistd.c and process.c.  That unistd.c calls
-  # bootstrappable.c's int2str, so bootstrappable.c is in every list.
+  # split into ntdll.c, unistd.c and process.c, after the utf8.c that
+  # ntdll.c and process.c call to turn the UTF-16 of a Windows name into the
+  # UTF-8 of a C string and back.  That unistd.c calls bootstrappable.c's
+  # int2str, so bootstrappable.c is in every list.
   libcBase = m2libc [
     "sys/types.h"
     "stddef.h"
     "sys/utsname.h"
+    "x86/windows/utf8.c"
     "x86/windows/ntdll.c"
     "x86/windows/unistd.c"
     "x86/windows/process.c"
