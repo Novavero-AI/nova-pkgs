@@ -16,6 +16,11 @@
 # programs its variables name to bin/<name>.exe, runCommand runs its script
 # from those directories on a PATH joined with ;, and a store path in that
 # script is spelled from NIX_STORE.
+#
+# Across the whole package set, a derivation that the seed, a link, a
+# mescc-tools-extra program or kaem builds asks to build outside the sandbox
+# with __noChroot, since none of them loads at any base but its own, and no
+# other derivation asks it.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
@@ -166,6 +171,19 @@ let
     (g.variable "text" drv)
     (g.sorted (map nameOf (g.inputsOf drv)))
   ];
+
+  # The outputs of every program here: the seed, the links and the bin
+  # directories, which build every derivation of the chain and every one
+  # kaem runs, and mescc-tools-extra's programs, so a derivation that runs
+  # one of those as its builder is held to the same rule.  runsLink is
+  # whether a derivation's builder is one of them.
+  linkOutputs =
+    map (name: outText (stageKey name)) ([ "seed" ] ++ links ++ bins)
+    ++ map (name: outText (extraKey name)) extras;
+  runsLink =
+    drv: builtins.any (output: drv.builder == output || g.hasPrefix "${output}/" drv.builder) linkOutputs;
+  outsideSandbox = drv: (drv.env.__noChroot or null) == "1";
+  everything = builtins.attrValues g.derivations;
 
   kaemExe = "${outText (stageKey "kaem")}/bin/kaem.exe";
   extraPath = "${outText (stageKey "mescc-tools-extra")}/bin";
@@ -533,6 +551,19 @@ runTests {
         method = "nar";
       };
       hash = "d7b2412a32f4ff4be9340e6bbd33e316c64fdf38623ba4e76ed8af570dfaee9a";
+    };
+  };
+
+  "every derivation the seed, a link, a mescc-tools-extra program or kaem builds sets __noChroot, and no other does" = {
+    expr = {
+      chainAndAdded = builtins.all runsLink (steps ++ added);
+      inside = g.namesOf (builtins.filter (drv: runsLink drv && !(outsideSandbox drv)) everything);
+      outside = g.namesOf (builtins.filter (drv: outsideSandbox drv && !(runsLink drv)) everything);
+    };
+    expected = {
+      chainAndAdded = true;
+      inside = [ ];
+      outside = [ ];
     };
   };
 

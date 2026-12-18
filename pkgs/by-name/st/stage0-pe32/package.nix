@@ -21,6 +21,17 @@
 # and no shell but kaem.  The set is the seed, the ten links, the bin
 # directories kaem, mescc-tools and mescc-tools-extra, each with the
 # programs it holds as attributes, and writeText.
+#
+# No program here loads anywhere but at its preferred base: the seed and the
+# links written by hand spell their addresses as literal bytes, and neither
+# hex2 writes a base relocation table for the addresses it resolves.  A
+# sandbox that relocates every image, as an AppContainer does, runs none of
+# them, so every derivation one of them builds, here or through runCommand,
+# sets __noChroot, which asks to build outside the sandbox.  Upstream Nix
+# grants that under sandbox = relaxed.  Under sandbox = true it is refused,
+# as upstream refuses it, so a machine with that setting substitutes such a
+# derivation, or fails where no substitute exists.  Where the sandbox is off
+# the attribute changes nothing but the store paths.
 { fetchurl, unusedPrebuilt }:
 let
   sources = import ./sources.nix { inherit fetchurl unusedPrebuilt; };
@@ -40,6 +51,7 @@ let
         inherit name args;
         builder = "${builder}";
         system = "i686-windows";
+        __noChroot = true;
       }
       // attrs
     );
@@ -479,6 +491,7 @@ let
         inherit name;
         inherit (extraPrograms) mkdir cp chmod;
         system = "i686-windows";
+        __noChroot = true;
         builder = "${kaem-unwrapped}";
         args = [
           "--verbose"
@@ -530,6 +543,7 @@ let
     derivation {
       inherit name text;
       system = "i686-windows";
+      __noChroot = true;
       passAsFile = [ "text" ];
       builder = "${kaem}/bin/kaem.exe";
       args = [
@@ -567,6 +581,7 @@ let
       {
         inherit name;
         system = "i686-windows";
+        __noChroot = true;
         builder = "${kaem}/bin/kaem.exe";
         args = [
           "--verbose"
