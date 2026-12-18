@@ -90,6 +90,10 @@ make ran a script by its #! line and exited 2
 autoconf's working directory check passes
 autoconf's working directory check passes in POSIX mode
 a copy sees 100000 elements, the last 100000
+probe image bash.exe: relocations kept, base dynamic, relocation table present
+probe image bash.exe exited 0
+probe image fork-probe.exe: relocations kept, base dynamic, relocation table present
+probe image fork-probe.exe exited 0
 fork-probe: fork gives the parent the copy's pid and the copy 0, in a process of its own: yes
 fork-probe: the copy sees the parent's globals, heap and stack: yes
 fork-probe: a write after the fork stays in the process that made it: yes
@@ -123,4 +127,3 @@ fork-probe fault: a fault on the shell stack runs the program's SIGSEGV handler:
 fork-probe fault: 0 failures
 fork-probe fault exited 0
 fork-probe measure exited 0
-fork-probe-aslr measure exited 0

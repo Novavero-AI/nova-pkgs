@@ -21,9 +21,7 @@
 
    `fork-probe measure' prints what the address space looks like, and
    whether processes of this program share an image base, for the build log:
-   the output differs between machines and is not checked.  The ASLR build
-   of the probe, linked without --disable-dynamicbase, answers the second
-   part of that, which decides whether bash can keep the option.
+   the output differs between machines and is not checked.
 
    `fork-probe base' prints the image's base and nothing else. */
 

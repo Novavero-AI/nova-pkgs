@@ -7,9 +7,10 @@
    stays valid.  The new process then returns from fork with 0, to the code
    that called it, on the stack it has read.
 
-   The addresses agree because the program is linked to load at one base
-   (--disable-dynamicbase) and because the heap and the stack are one
-   region, which every process that runs the shell reserves at a fixed
+   The addresses agree because Windows maps the program, which is linked
+   with address randomisation, at the one base it picked for it in every
+   process while one has it mapped, and because the heap and the stack are
+   one region, which every process that runs the shell reserves at a fixed
    address and which a copy moves to its parent's where that address was
    taken.  main.c puts the shell on the region's stack.  fork answers ENOSYS
    from any other stack, as it does in a program built with this library

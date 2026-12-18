@@ -24,11 +24,15 @@
 # A copy reads the parent's .data, .bss, heap and stack into the same
 # addresses, so bash.exe has to load at one base in every process, and
 # win32/main.c, which bash's link takes by name, puts the shell on the stack
-# of the region win32/fork.c reserves.  An image with address randomisation
-# keeps one base across processes in the ladder's measurements
-# (tests/ladder/bash.nix), but Windows does not document it, so bash is
-# linked with --disable-dynamicbase and a fork never depends on it.  Where a
-# process still finds the image elsewhere, its fork fails with ENOMEM.
+# of the region win32/fork.c reserves.  bash is linked with address
+# randomisation, the linker's default: Windows picks a base for such an
+# image and maps it there in every process while one has it mapped, so a
+# copy, which starts while its parent runs, finds the image where its parent
+# has it.  An image linked to a fixed base keeps that base only where the
+# address is free and nothing forces it elsewhere, and a sandbox that
+# relocates every image, as an AppContainer does, moves it in each process
+# on its own.  Where a copy still finds the image elsewhere it exits, and
+# once each of fork's attempts has, the fork fails with ENOMEM.
 #
 # A script's PATH keeps the value the script gives it.  The command search
 # and a program's environment split it at `;' and at a `:' that does not
@@ -219,12 +223,9 @@ stdenv.mkDerivation {
   ];
 
   # What bash's link takes beyond configure's, through the Makefile's own
-  # variables for it: main.o, which libw32.a does not hold, and the fixed
-  # image base.  bashversion, mksignames and mksyntax, which the top
-  # Makefile links with LDFLAGS, take the flag too.
+  # variable for it: main.o, which libw32.a does not hold.
   makeFlags = [
     "LOCAL_LIBS=win32/main.o"
-    "ADDON_LDFLAGS=-Wl,--disable-dynamicbase"
   ];
 
   enableParallelBuilding = true;

@@ -7,7 +7,7 @@
 #
 # PATH is two store directories spelled as the builder spells them, with
 # drive letters, joined with `:'.  The first is probe's, which holds the
-# programs probe, fork-probe and fork-probe-aslr.  The second is scripts',
+# programs probe and fork-probe.  The second is scripts',
 # which holds a #! script whose interpreter is this bash and one whose
 # interpreter is probe.
 #
@@ -479,14 +479,28 @@ numbers=({1..100000})
 echo "a copy sees $(printf '%s elements, the last %s' "${#numbers[@]}" "${numbers[99999]}")"
 unset numbers
 
+# bash.exe's headers, and those of fork-probe, which is linked as bash is:
+# each keeps its relocations and asks for address randomisation, so that
+# Windows maps it at one base in every process while one has it mapped, and
+# a copy finds the image where its parent has it, inside a sandbox that
+# relocates every image too.
+for program in "$shell" "$probe\\bin\\fork-probe.exe"; do
+  name=${program##*[\\/]}
+  status=0
+  probe image "$program" > image.out || status=$?
+  while IFS= read -r line; do
+    echo "probe image $name: $line"
+  done < image.out
+  echo "probe image $name exited $status"
+done
+
 # fork-probe tries the port's fork from C, and prints a line for each thing
 # it tried that says whether it held, which the answer file holds.  The
 # second run has the region's preferred address taken, so that the region is
 # elsewhere, and the third makes an access violation on the shell stack,
 # which a process that fails it does not survive.  Detail goes to the build
-# log, as does what the measuring runs find, which differs between machines:
-# the address map, and the image base of processes of one program with and
-# without address randomisation.
+# log, as does what the measuring run finds, which differs between machines:
+# the address map, and the image base of processes of one program.
 status=0
 fork-probe > fork-probe.out || status=$?
 while IFS= read -r line; do
@@ -511,6 +525,3 @@ echo "fork-probe fault exited $status"
 status=0
 fork-probe measure >&2 || status=$?
 echo "fork-probe measure exited $status"
-status=0
-fork-probe-aslr measure >&2 || status=$?
-echo "fork-probe-aslr measure exited $status"
