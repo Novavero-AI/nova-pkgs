@@ -75,6 +75,7 @@
   busybox-w32,
 }:
 let
+  pname = "bash";
   version = "5.3";
   patchLevel = 20;
 
@@ -169,8 +170,8 @@ let
   };
 in
 stdenv.mkDerivation {
-  name = "bash-${version}p${toString patchLevel}";
-  inherit src regex;
+  name = "${pname}-${version}p${toString patchLevel}";
+  inherit pname src regex;
 
   patches = map (patch: "${unifiedPatches}/${patch.name}.patch") officialPatches ++ [ ./win32.patch ];
 

@@ -128,6 +128,7 @@ runTests (
       "configure.sh"
       "default-builder.sh"
       "dependency-flags.sh"
+      "license-files.sh"
       "source-stdenv.sh"
       "src"
       "src"
@@ -173,8 +174,8 @@ runTests (
         (argumentNames stdenv)
         (g.variable "shell" stdenv)
         (g.variable "setup" stdenv)
-        (map nameOfPath (g.take 4 (g.wordsOf "defaultNativeBuildInputs" stdenv)))
-        (g.drop 4 (g.wordsOf "defaultNativeBuildInputs" stdenv))
+        (map nameOfPath (g.take 5 (g.wordsOf "defaultNativeBuildInputs" stdenv)))
+        (g.drop 5 (g.wordsOf "defaultNativeBuildInputs" stdenv))
         (map (line: g.hasInfix line (g.variable "preHook" stdenv)) [
           "export NIX_NO_SELF_RPATH=1"
           "export BB_OVERRIDE_APPLETS=make"
@@ -193,6 +194,7 @@ runTests (
           "unpack.sh"
           "configure.sh"
           "bundle-dlls.sh"
+          "license-files.sh"
         ]
         [ wrappers.env.out ]
         [

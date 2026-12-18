@@ -45,6 +45,7 @@ let
 in
 seedStdenv.mkDerivation {
   name = "${pname}-${target}-${version}";
+  inherit pname;
 
   inherit (mingw-w64-headers-latest) src;
 

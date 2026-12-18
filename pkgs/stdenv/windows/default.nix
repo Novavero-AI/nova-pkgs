@@ -32,6 +32,8 @@
 #                                gives the compiler and the linker each
 #                                dependency's include and lib directories
 #   setup-hooks/bundle-dlls.sh   copies each DLL an output imports beside it
+#   setup-hooks/license-files.sh copies the license files of the source into
+#                                each output
 #
 # Two of nixpkgs' default hooks are not here, since a command each needs is
 # not in busybox-w32's applets: multiple-outputs.sh, whose moveToOutput runs
@@ -136,6 +138,7 @@ let
       ./setup-hooks/unpack.sh
       ./setup-hooks/configure.sh
       ./setup-hooks/bundle-dlls.sh
+      ./setup-hooks/license-files.sh
       cc
     ];
     preHook = builtins.readFile ./pre-hook.sh;

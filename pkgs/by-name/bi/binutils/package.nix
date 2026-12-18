@@ -111,6 +111,7 @@ let
 in
 seedStdenv.mkDerivation {
   name = "${pname}-${version}";
+  inherit pname;
 
   src = fetchurl {
     url = "mirror://gnu/binutils/binutils-${version}.tar.xz";

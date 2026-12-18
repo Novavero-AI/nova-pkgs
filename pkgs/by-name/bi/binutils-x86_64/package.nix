@@ -96,6 +96,7 @@ let
 in
 seedStdenv.mkDerivation {
   name = "${target}-${pname}-${version}";
+  inherit pname;
 
   src = fetchurl {
     url = "mirror://gnu/binutils/binutils-with-gold-${version}.tar.bz2";

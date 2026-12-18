@@ -425,6 +425,11 @@
 ./lib/libxinput1_4.a
 ./lib/libxinput9_1_0.a
 ./lib/txtmode.o
+./share/licenses/mingw-w64-crt/COPYING
+./share/licenses/mingw-w64-crt/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt
+./share/licenses/mingw-w64-crt/COPYING.MinGW-w64/COPYING.MinGW-w64.txt
+./share/licenses/mingw-w64-crt/DISCLAIMER
+./share/licenses/mingw-w64-crt/DISCLAIMER.PD
 00000450 T _WinMainCRTStartup
          U __MINGW_INSTALL_DEBUG_MATHERR
          U ___dyn_tls_init_callback

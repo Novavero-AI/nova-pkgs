@@ -1050,6 +1050,31 @@ jobs:
           fi
           exit "$status"
 
+      # The seed stdenv's install phase copies the license files of a
+      # source's top directory into the output, so GNU Hello's COPYING, the
+      # GPL's text, is in share/licenses/hello byte for byte.
+      - name: GNU Hello built with the seed stdenv carries its license
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/seed-stdenv.nix -A hello | tail -n 1); then
+            echo "::error::hello did not build"
+            exit 1
+          fi
+          expected=3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
+          license=$(cygpath -u "$out")/share/licenses/hello/COPYING
+          if [ ! -f "$license" ]; then
+            echo "::error::hello has no share/licenses/hello/COPYING"
+            exit 1
+          fi
+          sum=$(sha256sum "$license")
+          if [ "${sum%% *}" = "$expected" ]; then
+            echo "ok    hello's share/licenses/hello/COPYING is the GPL's text"
+          else
+            echo "::error::hello's share/licenses/hello/COPYING has SHA-256 ${sum%% *}, not $expected"
+            exit 1
+          fi
+
       # GNU Hello as the seed stdenv builds it, with configure's default
       # CFLAGS, names neither the store directory nor its build directory
       # (.github/bootstrap/no-build-path.sh says why).
@@ -3662,6 +3687,31 @@ jobs:
             status=1
           fi
           exit "$status"
+
+      # The stdenv's fixup phase copies the license files of a source's top
+      # directory into the output, so GNU Hello's COPYING, the GPL's text, is
+      # in share/licenses/hello byte for byte.
+      - name: GNU Hello built with the stdenv carries its license
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A hello | tail -n 1); then
+            echo "::error::hello did not build"
+            exit 1
+          fi
+          expected=3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
+          license=$(cygpath -u "$out")/share/licenses/hello/COPYING
+          if [ ! -f "$license" ]; then
+            echo "::error::hello has no share/licenses/hello/COPYING"
+            exit 1
+          fi
+          sum=$(sha256sum "$license")
+          if [ "${sum%% *}" = "$expected" ]; then
+            echo "ok    hello's share/licenses/hello/COPYING is the GPL's text"
+          else
+            echo "::error::hello's share/licenses/hello/COPYING has SHA-256 ${sum%% *}, not $expected"
+            exit 1
+          fi
 
       # GNU Hello as the stdenv builds it, with the default CFLAGS its
       # config.site gives configure, names neither the store directory nor
