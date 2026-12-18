@@ -203,12 +203,21 @@ hex0 =
 ```
 
 `stepWith` makes a plain `derivation` with that name, `system =
-"i686-windows"`, the program as `builder` and the list as `args`, with the
-attributes given added. So hex0's builder is the seed's store path, its first
-argument is the source inside stage0-pe32's unpacked tree, and `out` is
-`builtins.placeholder "out"`, which nova-nix replaces with the output's path
-when it starts the builder. hex0's output is fixed, flat, to the seed's own
-SHA-256.
+"i686-windows"` and `__noChroot = true`, the program as `builder` and the list
+as `args`, with the attributes given added. So hex0's builder is the seed's
+store path, its first argument is the source inside stage0-pe32's unpacked
+tree, and `out` is `builtins.placeholder "out"`, which nova-nix replaces with
+the output's path when it starts the builder. hex0's output is fixed, flat, to
+the seed's own SHA-256.
+
+No stage0 program has a base relocation table, so none loads anywhere but at
+its preferred base, and a sandbox that relocates every image, as an
+AppContainer does, cannot run one. Every derivation a stage0 program builds,
+each of kaem's scripts included, sets `__noChroot`, which asks to build
+outside the sandbox. Upstream Nix grants that under `sandbox = relaxed`. Under
+`sandbox = true` it is refused, as upstream refuses it, so a machine with that
+setting substitutes the derivation, or fails where no substitute exists. Where
+the sandbox is off, the attribute changes nothing but the store paths.
 
 `nova-nix build . -A stage0-pe32.hex0` realises it. The seed's fetch runs,
 and its bytes are checked against the hash; stage0-pe32's archive is fetched
