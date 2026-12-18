@@ -1,4 +1,12 @@
 /*
+ * SPDX-License-Identifier: ZPL-2.1
+ * SPDX-FileCopyrightText: 2009-2013 the mingw-w64 project
+ *
+ * Derived from the mingw-w64 v14.0.0 headers and changed for busybox-w32,
+ * 2026-11-07.
+ */
+
+/*
  * TinyCC's windows.h, and what MinGW-w64's brings in that busybox-w32 reads
  * and TinyCC's lacks.  MinGW-w64's windows.h includes shellapi.h unless
  * WIN32_LEAN_AND_MEAN is defined, where TinyCC's never does.  The rest are
