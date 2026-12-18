@@ -490,6 +490,11 @@
 ./lib/libxinputuap.a
 ./lib/libxmllite.a
 ./lib/txtmode.o
+./share/licenses/mingw-w64-crt/COPYING
+./share/licenses/mingw-w64-crt/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt
+./share/licenses/mingw-w64-crt/COPYING.MinGW-w64/COPYING.MinGW-w64.txt
+./share/licenses/mingw-w64-crt/DISCLAIMER
+./share/licenses/mingw-w64-crt/DISCLAIMER.PD
 T _WinMainCRTStartup
 U __MINGW_INSTALL_DEBUG_MATHERR
 U ___ImageBase

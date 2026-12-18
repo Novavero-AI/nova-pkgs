@@ -55,6 +55,7 @@ let
 in
 seedStdenv.mkDerivation {
   name = "${pname}-${version}";
+  inherit pname;
 
   inherit (binutils-x86_64) src;
 

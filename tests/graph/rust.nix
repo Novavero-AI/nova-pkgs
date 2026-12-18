@@ -229,7 +229,7 @@ runTests {
     ];
   };
 
-  "winpthreads is built static, from the archive mingw-w64-headers-latest fetches, in that archive's winpthreads directory" = {
+  "winpthreads is built static, from the archive mingw-w64-headers-latest fetches, in that archive's winpthreads directory, whose COPYING is the license its output carries" = {
     expr =
       let
         drv = named pthreadsName;
@@ -237,6 +237,7 @@ runTests {
       [
         (g.wordsOf "configureFlags" drv)
         (g.variable "preConfigure" drv)
+        (g.variable "licenseDirectory" drv)
         (g.variable "src" drv)
       ];
     expected = [
@@ -246,6 +247,7 @@ runTests {
         "--disable-dependency-tracking"
       ]
       "cd mingw-w64-libraries/winpthreads"
+      "mingw-w64-libraries/winpthreads"
       (g.variable "src" (g.derivationOf headersRoot))
     ];
   };

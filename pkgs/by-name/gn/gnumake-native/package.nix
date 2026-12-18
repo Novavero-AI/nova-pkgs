@@ -56,6 +56,7 @@
   lib,
 }:
 let
+  pname = "gnumake-native";
   inherit (import ../gnumake/common.nix { inherit fetchurl; })
     version
     tarball
@@ -116,7 +117,8 @@ let
   ];
 in
 stdenv.mkDerivation {
-  name = "gnumake-native-${version}";
+  name = "${pname}-${version}";
+  inherit pname;
   src = tarball;
 
   # src/config.h.W32 is the configuration, in place of what configure would

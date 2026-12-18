@@ -10,17 +10,25 @@
 #
 # winpthreads is a directory of the release archive that
 # mingw-w64-headers-latest fetches, so the sources are the same and the
-# package lists none of its own.
+# package lists none of its own.  The archive's top directory holds the
+# licenses of mingw-w64's headers and runtime, and winpthreads' own COPYING,
+# the MIT License with the BSD-3-Clause notice of Lockless Inc. for the
+# parts derived from its Posix Threads library, is in its directory, which
+# licenseDirectory names.
 { stdenv, mingw-w64-headers-latest }:
 let
+  pname = "mingw-w64-pthreads";
   inherit (builtins.parseDrvName mingw-w64-headers-latest.name) version;
 in
 stdenv.mkDerivation {
-  name = "mingw-w64-pthreads-${version}";
+  name = "${pname}-${version}";
+  inherit pname;
 
   inherit (mingw-w64-headers-latest) src;
 
   preConfigure = "cd mingw-w64-libraries/winpthreads";
+
+  licenseDirectory = "mingw-w64-libraries/winpthreads";
 
   configureFlags = [
     "--disable-shared"

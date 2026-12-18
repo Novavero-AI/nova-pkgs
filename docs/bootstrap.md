@@ -147,16 +147,20 @@ only of tools built from the seed:
   run `configure` through bash with `--build`, give the compiler and the
   linker each dependency's include and lib directories, and copy each DLL an
   output's programs and libraries import, and Windows does not provide,
-  beside them. Two of nixpkgs' default hooks are left out because busybox-w32
-  lacks a command they run: `multiple-outputs.sh` (`readlink -m`), so a
-  package has one output, and `patch-shebangs.sh` (`stat --printf`), so
-  `patchShebangs` is not defined. `__structuredAttrs` is refused. Its tools
-  are the seed stdenv's applets and `gnumake-native`, GNU make compiled by
-  the bootstrap stdenv's GCC (the `gnumake` the other stdenvs run is compiled
-  by TinyCC, and runs a recipe from a batch file whose lines end in CR LF,
-  which bash reads wrongly), and a compiler and linker behind wrappers that
-  are the bootstrap stdenv's, each begun by bash. It builds for `x86_64-windows`, and the packages of the set, GNU Hello among
-  them, build with it.
+  beside them. Another hook copies the license files of the source's top
+  directory (COPYING, LICENSE, NOTICE and the like) into the output's
+  `share/licenses/<pname>`, or of the subdirectory `licenseDirectory` names, for
+  a package that builds in one. Two of nixpkgs' default hooks are left out
+  because busybox-w32 lacks a command they run: `multiple-outputs.sh`
+  (`readlink -m`), so a package has one output, and `patch-shebangs.sh`
+  (`stat --printf`), so `patchShebangs` is not defined. `__structuredAttrs` is
+  refused. Its tools are the seed stdenv's applets and `gnumake-native`, GNU
+  make compiled by the bootstrap stdenv's GCC (the `gnumake` the other stdenvs
+  run is compiled by TinyCC, and runs a recipe from a batch file whose lines end
+  in CR LF, which bash reads wrongly), and a compiler and linker behind wrappers
+  that are the bootstrap stdenv's, each begun by bash. It builds for
+  `x86_64-windows`, and the packages of the set, GNU Hello among them, build
+  with it.
 - `bootstrapStdenv` ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]) is the
   seed stdenv's shell and tools with the ladder's native x86_64 GCC and
   binutils behind compiler and linker wrappers, and a straight-line `setup.sh`
@@ -166,6 +170,11 @@ only of tools built from the seed:
   `sh` and applets, GNU make and TinyCC. It builds binutils, MinGW-w64's
   headers and runtimes, and the GCC rungs but gcc46, as `i686-windows`
   derivations.
+
+The seed and bootstrap stdenvs copy the license files the same way, at the end
+of the install phase. A package that sets no `pname` has them in
+`share/licenses/<name>`. The rungs built without a stdenv, from stage0-pe32 to
+TinyCC, GNU make, busybox-w32, gcc46 and mingw-w64-dirent, carry none.
 
 ## The seed and hex0
 

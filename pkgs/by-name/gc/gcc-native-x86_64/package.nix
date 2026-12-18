@@ -181,6 +181,7 @@ let
 in
 seedStdenv.mkDerivation {
   name = "${pname}-${version}";
+  inherit pname;
 
   inherit (gcc-latest)
     src

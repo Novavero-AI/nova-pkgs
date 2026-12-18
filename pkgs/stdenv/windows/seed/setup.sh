@@ -16,6 +16,9 @@
 #                                 configure
 #   $configureScript              the configure script, ./configure unless
 #                                 set
+#   $licenseDirectory             the directory, relative to the source's top
+#                                 directory, that the license files are read
+#                                 from, the top directory itself unless set
 # and nixpkgs' two for running make in parallel:
 #   $enableParallelBuilding       run the default build phase's make with
 #                                 -j$NIX_BUILD_CORES, as nixpkgs' does
@@ -66,6 +69,44 @@ toSlashes() {
     esac
   done
   eval "$1=\$slashed\$rest"
+}
+
+# Copies what states the source's license to $prefix/share/licenses/$pname, or
+# $name for a package that sets no pname: the files and directories of the
+# source's top directory named COPYING, LICENSE, LICENCE, LICENSES, UNLICENSE,
+# COPYRIGHT, NOTICE or DISCLAIMER, in any case and with or without a suffix
+# after a '-', '.', '_' or a digit (COPYING.LIB, COPYING3, LICENSE-MIT,
+# COPYING.MinGW-w64).  A package whose build moves into a subdirectory of the
+# source, so that the license of the program it builds is not in the top
+# directory, names that subdirectory in $licenseDirectory.  A directory with
+# none installs nothing, and so does an output that is not a directory; a
+# $licenseDirectory that is not a directory fails the build, so that a
+# misspelling does not lose the license.  A link, at the top or inside a
+# directory, is copied as the file or directory it names, since the file may
+# be elsewhere in the source and a link in the output would dangle; a link at
+# the top that names nothing is skipped, and one inside a directory that names
+# nothing fails the build.  The seed stdenv has no fixup phase, so the install
+# phase ends with this; the package set's stdenv does the same in
+# setup-hooks/license-files.sh, and tests/license-files-cases.sh holds the two
+# to the same names.
+installLicenseFiles() {
+  [ -d "$prefix" ] || return 0
+  licenseFrom=$licenseSourceRoot/${licenseDirectory:-.}
+  if [ ! -d "$licenseFrom" ]; then
+    echo "license files: $licenseFrom is not a directory" >&2
+    return 1
+  fi
+  licenseTo=$prefix/share/licenses/${pname:-$name}
+  for licenseFile in "$licenseFrom"/*; do
+    [ -e "$licenseFile" ] || continue
+    licenseName=$(printf '%s' "${licenseFile##*/}" | tr 'A-Z' 'a-z')
+    case ${licenseName%%[-._0-9]*} in
+      licen[cs]e | licen[cs]es | unlicen[cs]e | copying | copyright | notice | disclaimer)
+        mkdir -p "$licenseTo"
+        cp -RL "$licenseFile" "$licenseTo/"
+        ;;
+    esac
+  done
 }
 
 # The loop variable is not "name", which is the derivation's own and
@@ -154,6 +195,10 @@ else
   fi
 fi
 
+# A later phase may leave the source's top directory, where the license files
+# are.
+licenseSourceRoot=$PWD
+
 # --- patch phase ---
 # nixpkgs' patch phase with its default flags: each patch applies from the
 # top of the source tree, less the first component of the paths it names.
@@ -194,3 +239,6 @@ if [ -n "$installPhase" ]; then
 else
   make ${enableParallelInstalling:+-j$NIX_BUILD_CORES} $makeFlags install prefix="$prefix"
 fi
+
+# --- license files ---
+installLicenseFiles

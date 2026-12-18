@@ -219,6 +219,7 @@ let
 in
 seedStdenv.mkDerivation {
   name = "${pname}-${version}";
+  inherit pname;
 
   inherit
     src

@@ -948,6 +948,11 @@
 ./lib/libxmllite.a
 ./lib/libzoneoc.a
 ./lib/txtmode.o
+./share/licenses/mingw-w64-crt/COPYING
+./share/licenses/mingw-w64-crt/COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt
+./share/licenses/mingw-w64-crt/COPYING.MinGW-w64/COPYING.MinGW-w64.txt
+./share/licenses/mingw-w64-crt/DISCLAIMER
+./share/licenses/mingw-w64-crt/DISCLAIMER.PD
 R .refptr._MINGW_INSTALL_DEBUG_MATHERR
 R .refptr.__ImageBase
 R .refptr.__dyn_tls_init_callback
