@@ -11,8 +11,9 @@
 # the port's library, where configure finds regcomp and regexec.  bash is
 # configured without job control, line editing, history, translations or
 # network redirections, with its own malloc and the cache answers the port
-# gives configure, and is linked with the port's main at a fixed image base,
-# which its copies of itself need.
+# gives configure, and is linked with the port's main and with the address
+# randomisation the linker gives an image by default, which keeps it at one
+# base in the processes its copies of itself run in.
 # The checks run bash itself as the builder, with probe, which the bootstrap
 # stdenv builds and which holds fork-probe too, a #! script whose interpreter
 # is bash, and gnumake-native as make.  gnumake-native adds one derivation
@@ -282,12 +283,9 @@ runTests {
     expected = configureFlags;
   };
 
-  "bash links the port's main, at a fixed image base" = {
+  "bash links the port's main, and no fixed image base" = {
     expr = g.wordsOf "makeFlags" bash;
-    expected = [
-      "LOCAL_LIBS=win32/main.o"
-      "ADDON_LDFLAGS=-Wl,--disable-dynamicbase"
-    ];
+    expected = [ "LOCAL_LIBS=win32/main.o" ];
   };
 
   "the checks run bash itself as the builder, with probe, gnumake-native, busybox's ls and the #! scripts, whose interpreters are bash and probe" = {
