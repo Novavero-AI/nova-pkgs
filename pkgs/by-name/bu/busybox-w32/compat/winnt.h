@@ -1,4 +1,12 @@
 /*
+ * SPDX-License-Identifier: ZPL-2.1
+ * SPDX-FileCopyrightText: 2009-2013 the mingw-w64 project
+ *
+ * Derived from the mingw-w64 v14.0.0 headers and changed for busybox-w32,
+ * 2026-11-07.
+ */
+
+/*
  * TinyCC's winnt.h, and what MinGW-w64's headers declare that busybox-w32
  * reads and TinyCC's predate: IO_REPARSE_TAG_SYMLINK, the NTSTATUS type,
  * and the __MSABI_LONG macro their constants are written with.

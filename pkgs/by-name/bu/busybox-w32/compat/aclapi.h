@@ -1,4 +1,12 @@
 /*
+ * SPDX-License-Identifier: ZPL-2.1
+ * SPDX-FileCopyrightText: 2009-2013 the mingw-w64 project
+ *
+ * Derived from the mingw-w64 v14.0.0 headers and changed for busybox-w32,
+ * 2026-11-07.
+ */
+
+/*
  * GetSecurityInfo, which busybox-w32 calls, and its object type, as
  * MinGW-w64's headers declare them: TinyCC's headers have neither.
  * advapi32.dll exports it.
