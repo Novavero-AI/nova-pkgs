@@ -76,8 +76,9 @@ installs:
 $ bash tests/parity.sh nova-nix
 ```
 
-`tests/stage0-windows.sh` and `tests/hello-windows.sh` are CI's Windows
-checks, and each documents its arguments in its header.
+`tests/stage0-windows.sh`, `tests/hello-windows.sh` and
+`tests/tinycc-windows.sh` are CI's Windows checks, and each documents its
+arguments in its header.
 
 nova-nix's CI runs these scripts at the nova-pkgs commit it pins, so a change
 to a script's arguments, environment or exit status needs a matching change
