@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # NYACC, the parser modules MesCC loads, as nixpkgs'
 # minimal-bootstrap/mes/nyacc.nix unpacks it.  guilePath is the directory
 # that goes on GUILE_LOAD_PATH.

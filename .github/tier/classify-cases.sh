@@ -65,6 +65,7 @@ expect() {
 # A change that is documentation alone.
 expect light README.md
 expect light CONTRIBUTING.md NOTICE LICENSE
+expect light LICENSES/GPL-3.0-or-later.txt
 expect light changelog.d/seed-stdenv.md
 expect light changelog.d/nested/fragment.md
 expect light 'READ ME.md'

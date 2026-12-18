@@ -1,7 +1,7 @@
 # nova-pkgs
 
 [![CI](https://github.com/Novavero-AI/nova-pkgs/actions/workflows/ci.yml/badge.svg)](https://github.com/Novavero-AI/nova-pkgs/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/Novavero-AI/nova-pkgs/blob/main/LICENSE)
+[![License](https://img.shields.io/badge/license-MIT%2C%20see%20NOTICE-blue)](https://github.com/Novavero-AI/nova-pkgs/blob/main/NOTICE)
 
 nova-pkgs is a Nix package set for Windows, built from source with
 [nova-nix](https://github.com/Novavero-AI/nova-nix). Its C and C++ toolchain
@@ -77,5 +77,7 @@ not in a public issue.
 
 ## License
 
-MIT. See [LICENSE](https://github.com/Novavero-AI/nova-pkgs/blob/main/LICENSE)
-and [NOTICE](https://github.com/Novavero-AI/nova-pkgs/blob/main/NOTICE).
+MIT, except the files and patches that
+[NOTICE](https://github.com/Novavero-AI/nova-pkgs/blob/main/NOTICE) names as
+under another license. See
+[LICENSE](https://github.com/Novavero-AI/nova-pkgs/blob/main/LICENSE).

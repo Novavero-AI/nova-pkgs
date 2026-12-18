@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # stage0-pe32's chain, from a 1,623-byte PE32 seed to hex0, hex1, hex2, catm,
 # M0, cc_x86, M2 (M2-Planet), M1, hex2-new and kaem, each link built by the
 # links below it, mescc-tools-extra's programs built by those links, and the

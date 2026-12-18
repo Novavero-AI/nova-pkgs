@@ -19,12 +19,14 @@
 # line it is on.
 
 # Documentation, which none of the jobs a light pull request skips reads:
-# the changelog fragments, the license and its notice, the Markdown at the
-# repository's root, and what is under docs/.  Markdown elsewhere is not
-# listed, since a derivation reads whatever is in a directory it takes as a
-# source.  A path one of the skipped jobs comes to read comes off the list.
+# the changelog fragments, the license, its notice and the texts of the
+# licenses in LICENSES, the Markdown at the repository's root, and what is
+# under docs/.  Markdown elsewhere is not listed, since a derivation reads
+# whatever is in a directory it takes as a source.  A path one of the
+# skipped jobs comes to read comes off the list.
 changelog.d/**
 LICENSE
+LICENSES/**
 NOTICE
 *.md
 docs/**

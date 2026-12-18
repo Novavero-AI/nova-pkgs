@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2021-22 fosslinux <fosslinux@aussies.space>
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # TinyCC, as nixpkgs' minimal-bootstrap/tinycc/mes.nix builds it (nixpkgs
 # 60cbef83e025a167470f66fae093dc9f261cb8fc), on the Windows Mes rung:
 # tinycc-mes-boot, TinyCC's own source compiled by tinycc-bootstrappable,

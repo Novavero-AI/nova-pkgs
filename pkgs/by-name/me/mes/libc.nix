@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # The Mes C library as sources for TinyCC, as nixpkgs'
 # minimal-bootstrap/mes/libc.nix bundles them: libc.c, libtcc1.c and
 # libgetopt.c from the lists configure-lib.sh makes for gcc, whose files

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # What every TinyCC round shares, as nixpkgs' minimal-bootstrap/tinycc/
 # common.nix gives it: recompileLibc, the Mes C library and TinyCC's runtime
 # compiled by a round's tcc for the round after it to link with, and

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+
 # GNU Mes 0.28, built as nixpkgs' minimal-bootstrap/mes/default.nix builds
 # Mes 0.27.1 (nixpkgs 1d060086d60cb76a40cf37109f979d88a5bd6396), on the
 # Windows stage0 tools: mes-m2.exe built by kaem.windows.run, the Mes C

@@ -1,9 +1,11 @@
 nova-pkgs
 Copyright 2026 Novavero AI Inc. and contributors
 
-nova-pkgs is licensed under the MIT License (see LICENSE).
+nova-pkgs is licensed under the MIT License (see LICENSE), except for the
+files and patches named below as under another license.
 
-It includes material from other projects, under their own licenses:
+It includes material from other projects, under their own licenses. The texts
+of the licenses that are not given in full below are in LICENSES:
 
 pkgs/build-support/fetchurl/mirrors.nix
   Sets copied from pkgs/build-support/fetchurl/mirrors.nix in nixpkgs
@@ -35,7 +37,9 @@ pkgs/build-support/fetchurl/mirrors.nix
 pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix
   Adapted from pkgs/os-specific/linux/minimal-bootstrap/mes/default.nix,
   libc.nix and nyacc.nix in nixpkgs (https://github.com/NixOS/nixpkgs) at
-  commit 1d060086d60cb76a40cf37109f979d88a5bd6396. Licensed under the MIT
+  commit 1d060086d60cb76a40cf37109f979d88a5bd6396. These files are under the
+  GNU General Public License, version 3 or later (see the entry for the Mes
+  and TinyCC recipes below); the nixpkgs material in them is under the MIT
   License:
 
   Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors
@@ -62,8 +66,10 @@ pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix
 pkgs/by-name/bi/binutils/fix-tinycc-attribute.patch
   Copied from pkgs/os-specific/linux/minimal-bootstrap/binutils in nixpkgs
   (https://github.com/NixOS/nixpkgs) at commit
-  3cd60b6a1b2be2e4ce51b1ae3e58e0946be42368. Licensed under the MIT
-  License:
+  3cd60b6a1b2be2e4ce51b1ae3e58e0946be42368. The patch changes
+  include/ansidecl.h of GNU Binutils, so it is under that file's license, the
+  GNU General Public License, version 2 or later (see "Patch files under
+  pkgs/" below); nixpkgs' copy is under the MIT License:
 
   Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors
 
@@ -112,6 +118,76 @@ pkgs/stdenv/windows/source-stdenv.sh and default-builder.sh
   LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
   OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
   WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix,
+pkgs/by-name/ti/tinycc/package.nix and common.nix,
+pkgs/by-name/ti/tinycc-mes/package.nix and
+pkgs/by-name/st/stage0-pe32/package.nix
+  Build recipes whose steps follow the build scripts below. Each script is
+  under the GNU General Public License, version 3 or later (see
+  LICENSES/GPL-3.0-or-later.txt), and these files are under it too, each
+  with the line "SPDX-License-Identifier: GPL-3.0-or-later". The nixpkgs
+  material that some of them adapt stays under the MIT License (see the
+  entries above).
+  - mes/package.nix follows build-aux/bootstrap.sh.in of GNU Mes
+    (https://www.gnu.org/software/mes/), as Novavero-AI/mes has it at commit
+    77ff40b3a723bf0ee2377ebeddd4b84d645432af, which the recipe builds,
+    copyright 2019, 2020 and 2022 Jan (janneke) Nieuwenhuizen, 2023 Ekaitz
+    Zarraga and 2023 Timothy Sample, and
+    sysa/mes-0.25/mes-0.25.kaem of live-bootstrap
+    (https://github.com/fosslinux/live-bootstrap) at commit
+    737bf61a26152fb82510a2797f0d712de918aa78, copyright 2020-2023 Andrius
+    Stikonas and 2020-2022 fosslinux, as nixpkgs' mes/default.nix adapts
+    them.
+  - mes/nyacc.nix follows the NYACC unpacking of that mes-0.25.kaem.
+  - mes/libc.nix follows the step of sysa/tcc-0.9.26/tcc-0.9.26.kaem that
+    joins the Mes C library's sources into one file, in live-bootstrap at
+    commit 1bc4296091c51f53a5598050c8956d16e945b0f5, copyright 2021-22
+    fosslinux.
+  - tinycc/package.nix and tinycc/common.nix follow that tcc-0.9.26.kaem:
+    the rounds, each compiled by the one before, and the recompiling of the
+    Mes C library and TinyCC's runtime after each, as nixpkgs'
+    tinycc/bootstrappable.nix adapts it.
+  - tinycc-mes/package.nix follows sysa/tcc-0.9.27/tcc-0.9.27.kaem in
+    live-bootstrap at the same commit, copyright 2021-22 fosslinux and 2021
+    Andrius Stikonas, as nixpkgs' tinycc/mes.nix adapts it.
+  - stage0-pe32/package.nix follows x86/mescc-tools-mini.cmd of stage0-pe32
+    (https://github.com/Novavero-AI/stage0-pe32) at commit
+    bf8befe55c730da384ba7bf1a3eb6ec63e1a538d, copyright 2016-2021 Jeremiah
+    Orians, 2026 Gavin John and 2026 Novavero AI Inc., which follows
+    mescc-tools-mini-kaem.kaem of stage0-posix-x86
+    (https://github.com/oriansj/stage0-posix-x86) at commit
+    eb454e70e6c833b1fc5248805d1ebe08b0b6573e, copyright 2017 and 2019 Jan
+    Nieuwenhuizen and Jeremiah Orians.
+
+Patch files under pkgs/
+  Each patch file quotes the file it changes, in its context and removed
+  lines, and is under that file's license:
+  - pkgs/by-name/ba/bash/win32.patch changes GNU Bash 5.3, under the GNU
+    General Public License, version 3 or later.
+  - pkgs/by-name/gc/gcc10/libcpp-configure-ar.patch is the libcpp half of
+    GCC commit 731c4ce0e93065fb70db5faa2bd6c9c6bad56738, from GCC 11, applied
+    to GCC 10.4.0. It changes libcpp/Makefile.in, libcpp/configure and
+    libcpp/configure.ac, and is under the GNU General Public License,
+    version 3 or later, as one file. Makefile.in is under that license.
+    configure is output of GNU Autoconf 2.69, which its header says the Free
+    Software Foundation gives unlimited permission to copy, distribute and
+    modify, which allows the patch's license. configure.ac, where the patch
+    adds AC_CHECK_TOOL(AR, ar), has no license header and is under the
+    license of the other files of libcpp.
+  - pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch changes gen-bases.c of
+    GMP 4.3.2, under the GNU Lesser General Public License, version 3 or
+    later (see LICENSES/LGPL-3.0-or-later.txt).
+  - pkgs/by-name/bi/binutils/temp-file-binary.patch changes
+    binutils/bucomm.c of GNU Binutils 2.41, under the GNU General Public
+    License, version 3 or later.
+  - pkgs/by-name/gc/gcc-native-x86_64/no-local-include-dir.patch changes
+    gcc/cppdefault.cc of GCC 16.2.0, under the GNU General Public License,
+    version 3 or later.
+  - The two fix-tinycc-attribute.patch files, pkgs/by-name/bi/binutils/ and
+    pkgs/by-name/gc/gcc-core/, change include/ansidecl.h of GNU Binutils 2.41
+    and of GCC 4.6.4, under the GNU General Public License, version 2 or
+    later (see LICENSES/GPL-2.0-or-later.txt).
 
 pkgs/by-name/bi/binutils/compat,
 pkgs/by-name/bu/busybox-w32/compat and
