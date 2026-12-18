@@ -1,16 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# What every TinyCC round shares, as nixpkgs' minimal-bootstrap/tinycc/
-# common.nix gives it: recompileLibc, the Mes C library and TinyCC's runtime
-# compiled by a round's tcc for the round after it to link with, and
-# buildTinyccMes, a round's tcc compiled by the round before it.
+# What every TinyCC round shares: recompileLibc, the Mes C library and
+# TinyCC's runtime compiled by a round's tcc for the round after it to link
+# with, and buildTinyccMes, a round's tcc compiled by the round before it.
 #
-# nixpkgs builds each tcc's include directories into it.  Here a tcc reads
-# them from C_INCLUDE_PATH (see package.nix), so each round carries env,
-# what a script that runs its tcc sets, and a script sets the env of the tcc
-# it runs: the round before's for the compiler, the round's own for its
-# library.  The two differ when a round is built from another source than
-# the round before it, as tinycc-mes-boot is.
+# A tcc reads its include directories from C_INCLUDE_PATH, not from a path
+# built into it (see package.nix), so each round carries env, what a script
+# that runs its tcc sets, and a script sets the env of the tcc it runs: the
+# round before's for the compiler, the round's own for its library.  The two
+# differ when a round is built from another source than the round before it,
+# as tinycc-mes-boot is.
 #
 # lib/windows has crt1.c alone of the startup files (Linux's crti.c and
 # crtn.c are empty), so there is no crti.o or crtn.o.  mescc-tools-extra's
@@ -66,8 +65,8 @@ rec {
       cp ${libgetopt} ''${out}/lib/libgetopt.a
     '';
 
-  # nixpkgs' round, with tinycc-boot-mes's changes for PE and four of its
-  # own.
+  # A round: a tcc compiled by the round before it, with tinycc-boot-mes's
+  # changes for PE and four of its own.
   #
   # A PE tcc predefines _WIN32, which tcc.c reads as a host with the Win32
   # API and answers by including windows.h.  tcc runs on Mes libc here, as
@@ -75,16 +74,16 @@ rec {
   # undefined, and __windows__ tells Mes's fcntl.h the system in its place.
   #
   # A PE tcc adds no startup file or C library when it links, and links
-  # msvcrt and kernel32 unless told -nostdlib (tccpe.c's pe_add_runtime), so
-  # the round names crt1.o, libc and libtcc1 from the round before it.  Its
-  # PE writer marks nothing executable, so the script does.
+  # msvcrt and kernel32 unless told -nostdlib, as tccpe.c has it, so the
+  # round names crt1.o, libc and libtcc1 from the round before it.  Its PE
+  # writer marks nothing executable, so the script does.
   #
-  # The round compiles without nixpkgs' -g.  tcc's debugging information
-  # names the directory tcc ran in and each file by the path it opened, a
-  # source or header from the store by the store's physical path, so a
-  # tcc.exe that carried it would differ with the store's drive and with
-  # the user whose temporary directory the build ran in.  nixpkgs' builds see one store path and,
-  # sandboxed, one build directory.
+  # The round compiles without -g.  tcc's debugging information names the
+  # directory tcc ran in and each file by the path it opened, a source or
+  # header from the store by the store's physical path, so a tcc.exe that
+  # carried it would differ with the store's drive and with the user whose
+  # temporary directory the build ran in, where a build with one store path
+  # and, sandboxed, one build directory has nothing to differ by.
   buildTinyccMes =
     {
       pname,

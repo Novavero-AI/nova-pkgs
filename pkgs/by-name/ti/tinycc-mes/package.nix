@@ -2,36 +2,35 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# TinyCC, as nixpkgs' minimal-bootstrap/tinycc/mes.nix builds it (nixpkgs
-# 60cbef83e025a167470f66fae093dc9f261cb8fc), on the Windows Mes rung:
-# tinycc-mes-boot, TinyCC's own source compiled by tinycc-bootstrappable,
-# the last of janneke's rounds, and tinycc-mes, the same source compiled by
-# tinycc-mes-boot.  Each is a round of tinycc's common.nix, with the changes
-# for PE that tinycc's package.nix describes, and every derivation is a
-# kaem.runCommand script, i686-windows as the rounds before it are.
+# TinyCC on the Windows Mes rung: tinycc-mes-boot, TinyCC's own source
+# compiled by tinycc-bootstrappable, the last of janneke's rounds, and
+# tinycc-mes, the same source compiled by tinycc-mes-boot.  Each is a round
+# of tinycc's common.nix, with the changes for PE that tinycc's package.nix
+# describes, and every derivation is a kaem.runCommand script, i686-windows
+# as the rounds before it are.
 #
 # tcc's predefined macros are compiled into it from tccdefs_.h, which
 # conftest.c, compiled with C2STR and run, writes from include/tccdefs.h
-# as C strings; nixpkgs appends an include of Mes's config.h to them.
+# as C strings, and an include of Mes's config.h is appended to them.
 #
-# nixpkgs makes three edits to the source, and two of them are made here.
-# The third sets static_link in every TCCState, so that an ELF link writes
-# a static executable, with no program interpreter.  A PE tcc reads the
-# flag only where it resolves -l<name>, which it then makes skip <name>.def
-# and <name>.dll, so tinycc-native's -lkernel32 would miss kernel32.def; a
-# PE tcc clears it itself before it adds its default libraries.
+# The source is edited by four replace calls, none of which sets static_link
+# in every TCCState.  That would make an ELF link write a static executable,
+# with no program interpreter, and a PE tcc reads the flag only where it
+# resolves -l<name>, which it then makes skip <name>.def and <name>.dll, so
+# tinycc-native's -lkernel32 would miss kernel32.def; a PE tcc clears it
+# itself before it adds its default libraries.
 #
-# Two edits are made here besides.  tcc.h keys PATHSEP, which splits
-# C_INCLUDE_PATH, -I and -L, on _WIN32, the host's macro, where janneke's
-# keys it on TCC_TARGET_PE, and every round compiles tcc.c with _WIN32
-# undefined (see common.nix), so an unedited tcc would split a store path
-# at its drive's colon.  And tinycc-native compiles this source with
-# _WIN32, and such a tcc adds the Windows system directory to its library
-# paths, so msvcrt, kernel32 and the other import libraries it links by
-# default are read from the DLLs there, which no derivation names, when
-# the directories a script names lack their .def files.  The call that
-# adds it is removed, so such a link fails instead; a tcc compiled without
-# _WIN32, as these rounds are, never makes it.
+# The edits to tcc.h and libtcc.c are for the Windows port.  tcc.h keys
+# PATHSEP, which splits C_INCLUDE_PATH, -I and -L, on _WIN32, the host's
+# macro, where janneke's keys it on TCC_TARGET_PE, and every round compiles
+# tcc.c with _WIN32 undefined (see common.nix), so an unedited tcc would
+# split a store path at its drive's colon.  And tinycc-native compiles this
+# source with _WIN32, and such a tcc adds the Windows system directory to its
+# library paths, so msvcrt, kernel32 and the other import libraries it links
+# by default are read from the DLLs there, which no derivation names, when
+# the directories a script names lack their .def files.  The call that adds
+# it is removed, so such a link fails instead; a tcc compiled without _WIN32,
+# as these rounds are, never makes it.
 {
   fetchurl,
   stage0-pe32,
@@ -45,11 +44,11 @@ let
   version = "unstable-2025-12-03";
   rev = "cb41cbfe717e4c00d7bb70035cda5ee5f0ff9341";
 
-  # nixpkgs fetches repo.or.cz's snapshot of this commit.  That server does
-  # not send every client the same gzip stream of it (the x64 and ARM64
-  # runners got two sha256s for the one URL within an hour), so the archive
-  # is TinyCC's GitHub mirror's of the same commit, the same tree, which
-  # hashes alike on every download.
+  # The archive is TinyCC's GitHub mirror's of this commit, not repo.or.cz's
+  # snapshot of it: that server does not send every client the same gzip
+  # stream (the x64 and ARM64 runners got two sha256s for the one URL within
+  # an hour), and the mirror's archive of the same tree hashes alike on every
+  # download.
   tarball = fetchurl {
     name = "tinycc-${rev}.tar.gz";
     url = "https://github.com/TinyCC/tinycc/archive/${rev}.tar.gz";

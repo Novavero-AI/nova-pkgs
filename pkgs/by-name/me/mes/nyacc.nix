@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# NYACC, the parser modules MesCC loads, as nixpkgs'
-# minimal-bootstrap/mes/nyacc.nix unpacks it.  guilePath is the directory
-# that goes on GUILE_LOAD_PATH.
+# NYACC, the parser modules MesCC loads, unpacked from its release.
+# guilePath is the directory that goes on GUILE_LOAD_PATH.
 { fetchurl, kaem }:
 let
   pname = "nyacc";
-  # The version nixpkgs pairs with Mes 0.27.1, whose interpreter cannot parse
-  # the block comments outside top level that NYACC 1.09.2 and later have.
+  # Mes 0.27.1's interpreter cannot parse the block comments outside top
+  # level that NYACC 1.09.2 and later have, so this is the version before.
   # Mes 0.28 asks for 0.99 or later (configure).
   version = "1.09.1";
 

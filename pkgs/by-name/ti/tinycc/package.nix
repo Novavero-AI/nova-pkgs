@@ -2,13 +2,11 @@
 #
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# TinyCC, as nixpkgs' minimal-bootstrap/tinycc/bootstrappable.nix builds it
-# (nixpkgs 60cbef83e025a167470f66fae093dc9f261cb8fc), on the Windows Mes
-# rung: janneke's bootstrappable fork compiled by MesCC on mes.exe, as
-# tinycc-boot-mes, then by each round's tcc into the next, as boot0 to
-# boot3 and tinycc-bootstrappable, each round compiling the Mes C library
-# the next links with.  Every derivation is a kaem.runCommand script,
-# i686-windows as Mes's are.
+# TinyCC on the Windows Mes rung: janneke's bootstrappable fork compiled by
+# MesCC on mes.exe, as tinycc-boot-mes, then by each round's tcc into the
+# next, as boot0 to boot3 and tinycc-bootstrappable, each round compiling
+# the Mes C library the next links with.  Every derivation is a
+# kaem.runCommand script, i686-windows as Mes's are.
 #
 # tcc targets PE32 from the first round on.  TCC_TARGET_PE compiles tccpe.c
 # into tcc, which needs the MesCC fixes the Mes fork carries.  The first
@@ -16,12 +14,12 @@
 # written by a tcc, so a tcc that wrote ELF there would leave every round
 # after it with nothing Windows runs.
 #
-# nixpkgs writes tcc's include directories into it as
-# CONFIG_TCC_SYSINCLUDEPATHS, a C string.  The builder spells a store path
-# C:\nix\store/..., whose backslash starts an escape in that string, so tcc
-# is built with none, and every derivation that runs it sets C_INCLUDE_PATH
-# from env below, which tcc.c's set_environment reads and splits on ';', a
-# PE tcc's PATHSEP.
+# tcc is built with no include directory in it, which
+# CONFIG_TCC_SYSINCLUDEPATHS, a C string, would hold: the builder spells a
+# store path C:\nix\store/..., whose backslash starts an escape in that
+# string.  Every derivation that runs it sets C_INCLUDE_PATH from env below
+# instead, which tcc reads from its environment and splits on ';', a PE
+# tcc's PATHSEP.
 {
   fetchurl,
   stage0-pe32,
@@ -39,9 +37,6 @@ let
     hash = "sha256-16JBGJATAWP+lPylOi3+lojpdv0SR5pqyxOV2PiVx0A=";
   };
 
-  # nixpkgs makes four edits besides these, none of which reaches an i386
-  # tcc: three to x86_64-gen.c, and one to tccelf.c that nixpkgs notes is a
-  # no-op outside x86_64, the only target with a PLT.
   src =
     (kaem.runCommand "tinycc-bootstrappable-${version}-source" { } ''
       ungz --file ${tarball} --output tinycc.tar
@@ -76,10 +71,10 @@ let
 
   pname = "tinycc-boot-mes";
 
-  # nixpkgs' defines, with TCC_TARGET_PE added and no include directory built
-  # in.  Those for linking ELF (CRTPREFIX, ELFINTERP, LIBGCC) go unread by a
-  # PE tcc, which links through tccpe.c.  MesCC links at the ImageBase of the
-  # Mes port's PE header.
+  # The defines tcc is built with: TCC_TARGET_PE is added and no include
+  # directory is built in.  Those for linking ELF (CRTPREFIX, ELFINTERP,
+  # LIBGCC) go unread by a PE tcc, which links through tccpe.c.  MesCC links
+  # at the ImageBase of the Mes port's PE header.
   tinycc-boot-mes = rec {
     inherit env;
     compiler = kaem.runCommand "${pname}-${version}" mes.env ''
@@ -131,8 +126,8 @@ let
     };
   };
 
-  # Each round's options, from janneke's boot.sh as nixpkgs takes them: each
-  # hands tcc more of C than the round before.  tinycc-bootstrappable repeats
+  # Each round's options: each hands tcc more of C than the round before.
+  # tinycc-bootstrappable repeats
   # boot3's, so that its floating point is compiled by a tcc that has it.
   tinycc-boot0 = buildTinyccMes {
     pname = "tinycc-boot0";

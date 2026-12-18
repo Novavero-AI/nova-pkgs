@@ -1,26 +1,24 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 
-# GNU Mes 0.28, built as nixpkgs' minimal-bootstrap/mes/default.nix builds
-# Mes 0.27.1 (nixpkgs 1d060086d60cb76a40cf37109f979d88a5bd6396), on the
-# Windows stage0 tools: mes-m2.exe built by kaem.windows.run, the Mes C
-# library compiled by MesCC running on mes-m2, and mes.exe compiled by MesCC.
-# libc is the library's sources for TinyCC, which nixpkgs builds from
-# libc.nix as mes-libc.  Every derivation is a kaem.runCommand script,
-# i686-windows as stage0-pe32's are.
+# GNU Mes 0.28 on the Windows stage0 tools: mes-m2.exe built by
+# kaem.windows.run, the Mes C library compiled by MesCC running on mes-m2,
+# and mes.exe compiled by MesCC.  libc is the library's sources for TinyCC,
+# which libc.nix bundles as mes-libc.  Every derivation is a kaem.runCommand
+# script, i686-windows as stage0-pe32's are.
 #
 # The source is Novavero-AI/mes, GNU Mes master with a Windows port.  Mes
-# fixes strpbrk itself, and the fork carries nixpkgs' other i686 C library
-# fixes (ntoab, ioctl3, vfprintf and vsnprintf) as commits, so none of
-# nixpkgs' replace calls on the library is made here; its others edit
-# lib/linux and x86_64 files the Windows lists do not name.  One differs: nixpkgs replaces va_arg8 with va_arg, which
-# include/stdarg.h defines as reading a long, where the fork's vfprintf and
-# vsnprintf use va_arg only when compiled against a stdarg.h without
-# va_arg8, as TinyCC's is.
+# fixes strpbrk itself, and the fork carries the other fixes an i686 C
+# library needs (ntoab, ioctl3, vfprintf and vsnprintf) as commits, so the
+# library is compiled as it stands, with no edit to its text made here.  The
+# fork's vfprintf and vsnprintf read a variadic argument with va_arg only
+# when compiled against a stdarg.h without va_arg8, as TinyCC's is;
+# include/stdarg.h defines va_arg as reading a long.
 #
-# nixpkgs writes each path Mes reads from the environment into Mes's C and
-# Scheme source.  The builder spells a store path C:\nix\store/..., whose
-# backslash starts an escape in a string of either language, so here every
-# derivation that runs Mes sets the variables instead, from env below.
+# Mes reads each path it needs from the environment.  The builder spells a
+# store path C:\nix\store/..., whose backslash starts an escape in a string
+# of either language, so the paths cannot be written into Mes's C and
+# Scheme source, and every derivation that runs Mes sets the variables, from
+# env below.
 { fetchurl, stage0-pe32 }:
 let
   sourcesJson = builtins.fromJSON (builtins.readFile ./sources.json);
@@ -42,11 +40,11 @@ let
   uintptr = "unsigned ${intptr}";
 
   # include/mes/config.h: what configure.sh writes, and the integer types
-  # nixpkgs' config.h adds for MesCC.  Each type sits behind the macro the
-  # Mes headers test before defining it (sys/types.h, m2/types.h,
-  # lib-mini.h; uintptr_t goes with intptr_t), so whichever a source
-  # includes first defines it once: src/compiler.c reads mes/mes.h, and
-  # sys/types.h through it, before mes/lib.h reaches this file.
+  # MesCC needs.  Each type sits behind the macro the Mes headers test
+  # before defining it (sys/types.h, m2/types.h, lib-mini.h; uintptr_t goes
+  # with intptr_t), so whichever a source includes first defines it once:
+  # src/compiler.c reads mes/mes.h, and sys/types.h through it, before
+  # mes/lib.h reaches this file.
   config_h = builtins.toFile "config.h" ''
     #ifndef _MES_CONFIG_H
     #define _MES_CONFIG_H
@@ -77,8 +75,7 @@ let
   arch = "x86";
 
   # The lists build-aux/configure-lib.sh makes for this tree with
-  # mes_kernel=windows, as nixpkgs' mes/gen-sources.sh writes them with
-  # ARCHS="x86" and KERNELS="windows".
+  # mes_kernel=windows, kept in sources.json as x86.windows.mescc.
   sources = sourcesJson."${arch}.windows.mescc";
 
   inherit (sources)
@@ -168,12 +165,11 @@ let
 
   srcPrefix = "${srcPost.out}/mes-${rev}";
 
-  # What a derivation that runs Mes sets, for the getenv calls nixpkgs
-  # replaces with paths and sizes.  GUILE_LOAD_PATH is split on ':' except
-  # between double quotes (search-path-split, mes/module/mes/guile.mes), so
-  # each entry is quoted for its drive's colon.  system* looks a bare name up
-  # on a PATH split on ':' and without adding .exe, so MesCC is given M1 and
-  # hex2 as paths.
+  # What a derivation that runs Mes sets, for the getenv calls that read its
+  # paths and sizes.  GUILE_LOAD_PATH is split on ':' except between double
+  # quotes, so each entry is quoted for its drive's colon.  system* looks a
+  # bare name up on a PATH split on ':' and without adding .exe, so MesCC is
+  # given M1 and hex2 as paths.
   env = {
     MES_ARENA = arena;
     MES_STACK = stack;
@@ -204,11 +200,11 @@ let
 
   CC = toString ([ cc ] ++ ccArgs);
 
-  # nixpkgs compiles lib/linux/x86-mes-mescc/crt1.c.  Windows hands a program
-  # one UTF-16 command line rather than argc, argv and an environment on the
-  # stack, and the startup that splits it is M1, which kaem.windows.run
-  # assembles into mes-m2 too: argv.M1 and crt1.M1, with the instructions
-  # they name from x86_defs.M1 and defs.M1.
+  # The startup file, assembled from M1 and not compiled from C.  Windows
+  # hands a program one UTF-16 command line rather than argc, argv and an
+  # environment on the stack, and the startup that splits it is M1, which
+  # kaem.windows.run assembles into mes-m2 too: argv.M1 and crt1.M1, with the
+  # instructions they name from x86_defs.M1 and defs.M1.
   crt1 = kaem.runCommand "${pname}-crt1-${version}" env ''
     mkdir ''${out}
     cd ''${out}
@@ -230,8 +226,8 @@ let
   libc-mini = mkLib "libc-mini" libc_mini_SOURCES;
   libmescc = mkLib "libmescc" libmescc_SOURCES;
   libc = mkLib "libc" libc_SOURCES;
-  # nixpkgs adds lib/linux/symlink.c for its ln-boot, which Windows does not
-  # build: the Windows library has no symlink.
+  # The list takes the stub lib/stub/symlink.c, since the Windows library has
+  # no symlink.
   libc_tcc = mkLib "libc+tcc" libc_tcc_SOURCES;
 
   # Recompile Mes and Mes C library using mes-m2 bootstrapped Mes

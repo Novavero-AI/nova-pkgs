@@ -3,8 +3,7 @@
 # stage0-pe32's chain, from a 1,623-byte PE32 seed to hex0, hex1, hex2, catm,
 # M0, cc_x86, M2 (M2-Planet), M1, hex2-new and kaem, each link built by the
 # links below it, mescc-tools-extra's programs built by those links, and the
-# bin directories and kaem.runCommand that the stages after it run on, as
-# nixpkgs' stage0-posix gives them to its own.
+# bin directories and kaem.runCommand that the stages after it run on.
 #
 # Each step of the chain, from hex0 down, is one command of stage0-pe32's
 # x86/mescc-tools-mini.cmd, in the same order, and its derivation is named for
@@ -12,10 +11,10 @@
 # the program the command runs and the args are its arguments: a file it
 # reads from artifact\ is the output of the step that wrote it, and the file
 # it writes is $out, the step's one output.  A link's attribute is its
-# program's name, except kaem's, which is kaem-unwrapped as nixpkgs names it,
-# and up to M1 an intermediate file's is its name with the dot spelled as an
-# underscore.  mescc-tools-extra's programs take the steps the .cmd gives
-# kaem.
+# program's name, except kaem's, which is kaem-unwrapped, since kaem is the
+# name of the bin directory that holds it, and up to M1 an intermediate
+# file's is its name with the dot spelled as an underscore.
+# mescc-tools-extra's programs take the steps the .cmd gives kaem.
 #
 # The links are 32-bit PE, which x64 Windows runs through WoW64, so every
 # derivation that runs one is i686-windows.  Nothing else runs: no cmd.exe,
@@ -70,9 +69,8 @@ let
     );
 
   # Joined ahead of the hand-written M0 and cc_x86 before hex2 links them:
-  # the PE header, and the Windows plumbing that finds ntdll's exports and
-  # opens files.  stage0-pe32 keeps its own copies, as stage0-posix keeps
-  # its own ELF header.
+  # the PE header, which stands where an ELF header would on a POSIX system,
+  # and the Windows plumbing that finds ntdll's exports and opens files.
   peHeader = "${x86}/PE32-i386.hex2";
   ntdll = "${x86}/ntdll-i386.hex2";
 
@@ -92,9 +90,10 @@ let
   # Defines :PE_end where M2-Planet's output ends with :ELF_end.
   peEndShim = "${windowsRuntime}/pe-end-shim.M1";
 
-  # Phase-0: hex0 from the seed.  This must reproduce the seed byte for byte,
-  # so hex0 is fixed-output to the seed's own hash, and a seed that does not
-  # assemble itself fails here rather than under every link above it.
+  # Phase-0: hex0, assembled by the seed from hex0's own source.  The output
+  # has to equal the seed exactly, so hex0 is fixed-output to the seed's own
+  # hash, and a seed that does not assemble itself fails here rather than
+  # under every link above it.
   hex0 =
     stepWith
       {
@@ -108,13 +107,15 @@ let
         out
       ];
 
-  # Phase-1: hex1 adds single character labels.
+  # Phase-1: hex1, assembled by hex0, resolves labels one character long.
   hex1 = step "hex1.exe" hex0 [
     "${x86}/hex1_x86.hex0"
     out
   ];
 
-  # Phase-2: hex2 adds long labels and sized pointers, and so is a linker.
+  # Phase-2: hex2, assembled by hex1, takes labels of any length and pointers
+  # of a width the source states, enough to link several files into one
+  # program.
   hex2 = step "hex2.exe" hex1 [
     "${x86}/hex2_x86.hex1"
     out
@@ -137,8 +138,9 @@ let
     out
   ];
 
-  # Phase-4: cc_x86, a compiler for the subset of C that M2-Planet is written
-  # in, and the last link written by hand.
+  # Phase-4: cc_x86, assembled by M0 from M1 source, a C compiler just large
+  # enough for the dialect M2-Planet's source uses.  Every link after it is
+  # compiled by a compiler.
   cc_x86-0_hex2 = step "cc_x86-0.hex2" M0 [
     "${x86}/cc_x86.M1"
     out
@@ -274,9 +276,9 @@ let
   # stdio.c, and through it sys/types.h, stddef.h, stdarg.h, fcntl.h,
   # unistd.h, sys/stat.h, stdlib.h and ctype.h; where those headers name
   # x86/linux/ for __i386__, the Windows target's files stand in, its unistd.c
-  # split into ntdll.c, unistd.c and process.c, after the utf8.c that
-  # ntdll.c and process.c call to turn the UTF-16 of a Windows name into the
-  # UTF-8 of a C string and back.  That unistd.c calls bootstrappable.c's
+  # split into ntdll.c, unistd.c and process.c, after utf8.c, which ntdll.c
+  # and process.c call to convert a name between the UTF-16 Windows holds and
+  # the UTF-8 of a C string.  That unistd.c calls bootstrappable.c's
   # int2str, so bootstrappable.c is in every list.
   libcBase = m2libc [
     "sys/types.h"
@@ -343,9 +345,10 @@ let
     ];
   };
 
-  # The programs upstream's mescc-tools-extra.kaem builds, each from its one C
-  # file, with the M2libc headers its #include lines name.  Upstream compiles
-  # them with M2-Mesoplanet, which has no Windows target.
+  # The programs of mescc-tools-extra, each built from its one C file with the
+  # M2libc headers its #include lines name.  M2 compiles them directly, since
+  # M2-Mesoplanet, the driver that compiles them on a POSIX system, has no
+  # Windows target.
   extraPrograms =
     builtins.mapAttrs
       (
@@ -456,15 +459,15 @@ let
   variable = var: "\${${var}}";
 
   # programs installed as bin/<name>.exe, each under its attribute's name: the
-  # layout nixpkgs' stage0-posix gives kaem, mescc-tools and
-  # mescc-tools-extra.  kaem lays the directory out with mescc-tools-extra's
-  # mkdir, cp and chmod, following each cp with chmod 555 as nixpkgs'
-  # kaem/default.nix lays out its own, and names them by store path, since
-  # these directories are where PATH would find them.  A script from
-  # builtins.toFile may not name a derivation, so each program reaches it as
-  # the variable of its name.  cp writes a file that is not executable, and
-  # M2libc's Windows chmod sets the stream nova-nix reads the executable bit
-  # from, so the NAR records each program as executable, as nixpkgs' does.
+  # directories kaem, mescc-tools and mescc-tools-extra, which the stages
+  # after this one put on PATH.  kaem lays the directory out with
+  # mescc-tools-extra's mkdir, cp and chmod, following each cp with
+  # chmod 555, and names them by store path, since these directories are
+  # where PATH would find them.  A script from builtins.toFile may not name a
+  # derivation, so each program reaches it as the variable of its name.  cp
+  # writes a file that is not executable, and M2libc's Windows chmod sets the
+  # stream nova-nix reads the executable bit from, so the NAR records each
+  # program as executable.
   binDirectory =
     name: programs:
     let
@@ -498,15 +501,15 @@ let
       }
     );
 
-  # kaem-unwrapped installed, as nixpkgs' kaem is, with runCommand.
+  # kaem-unwrapped installed in a bin directory of its own, with runCommand.
   kaem = binDirectory "kaem" { kaem = kaem-unwrapped; } // {
     inherit runCommand;
   };
 
-  # The link M2 as M2-Planet, the name Mes's kaem scripts call it by, and
-  # hex2-new, the linker from C, as hex2.  nixpkgs' mescc-tools has M2 under
-  # its own name and installs as M2-Planet the one M2 rebuilds, a step
-  # stage0-pe32's .cmd does not take.
+  # The link M2 as M2-Planet, the name the stages after this one call the
+  # compiler by, and hex2-new, the linker from C, as hex2.  M2 is installed
+  # as the chain built it, not as the compiler it compiles when it rebuilds
+  # itself, a step the .cmd does not take.
   mescc-tools = binDirectory "mescc-tools" {
     M2-Planet = M2;
     inherit M1;
@@ -519,8 +522,7 @@ let
   # for Windows splits PATH on, since a Windows path holds a colon of its own.
   binPath = dirs: builtins.concatStringsSep ";" (map (dir: "${dir}/bin") dirs);
 
-  # nixpkgs' writeText (minimal-bootstrap/utils.nix): a file holding text.
-  # The text reaches kaem through passAsFile, as nixpkgs passes it, and not
+  # A file holding text.  The text reaches kaem through passAsFile and not
   # through the environment, where kaem refuses an entry of 4,096 bytes or
   # more.
   writeText =
@@ -541,21 +543,18 @@ let
       PATH = binPath [ mescc-tools-extra ];
     };
 
-  # nixpkgs' kaem.runCommand (minimal-bootstrap/stage0-posix/kaem/default.nix):
-  # a derivation called name, with env's attributes, that kaem builds by
+  # A derivation called name, with env's attributes, that kaem builds by
   # running buildCommand strict, so the first command that fails fails the
   # build.  PATH holds kaem's, mescc-tools' and mescc-tools-extra's bin
   # directories, in each of which kaem tries a bare name as it is and then
-  # with .exe.  env reaches the derivation as it stands: nixpkgs' handling of
-  # nativeBuildInputs, meta and passthru is not here, since nothing passes
-  # them.
+  # with .exe.  env reaches the derivation as it stands: there is no handling
+  # of nativeBuildInputs, meta and passthru, since nothing passes them.
   #
   # The builder spells the store C:\nix\store, and kaem reads a backslash in
   # a script as an escape, so a store path written into buildCommand would
   # reach its command as C:, a newline and ixstore.  Each one is spelled from
   # ${NIX_STORE} instead.  kaem substitutes a variable as it stands, so a path
-  # in one of env's attributes, or an output named as ${out}, as nixpkgs'
-  # scripts name it, needs nothing.
+  # in one of env's attributes, or an output named as ${out}, needs nothing.
   #
   # mescc-tools-extra takes Windows paths its own way.  cp is given the file
   # it writes, never a directory: it takes a destination that does not begin
