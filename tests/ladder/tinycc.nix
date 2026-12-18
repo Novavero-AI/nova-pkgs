@@ -12,9 +12,12 @@
 # 0x1234 in network byte order through ws2_32.dll's htons; native-math,
 # which tinycc-native links with -lm and which prints the square root of
 # twice its argument count through msvcrt.dll's sqrt;
-# native-search-dirs, which prints the directories tinycc-native searches;
-# and native-mingw32, which compiles only if tinycc-native predefines
-# __MINGW32__.
+# native-relocatable, which tinycc-native links as it links every program
+# and which prints whether its image carries a base relocation table and is
+# marked for address randomisation, or, given a PE file, whether that
+# file's image is; native-search-dirs, which prints the directories
+# tinycc-native searches; and native-mingw32, which compiles only if
+# tinycc-native predefines __MINGW32__.
 let
   inherit (import ../.. { }) stage0-pe32 tinycc tinycc-mes tinycc-native;
   inherit (stage0-pe32) writeText;
@@ -106,6 +109,85 @@ let
     }
   '';
 
+  # The headers of the program's own image, as Windows mapped it, or with
+  # an argument those of the file it names: whether Characteristics marks
+  # the relocations stripped (IMAGE_FILE_RELOCS_STRIPPED), whether
+  # DllCharacteristics asks for address randomisation
+  # (IMAGE_DLLCHARACTERISTICS_DYNAMIC_BASE), and whether the base relocation
+  # directory has entries.  The headers are PE32's or PE32+'s, as the
+  # optional header's Magic says, and the two place DllCharacteristics and
+  # the directories differently.  TinyCC's own windows.h lacks the name of
+  # the second flag, so its value is spelled.
+  relocatableC = writeText "relocatable.c" ''
+    #include <stdio.h>
+    #include <windows.h>
+
+    typedef union
+    {
+      IMAGE_NT_HEADERS32 pe32;
+      IMAGE_NT_HEADERS64 pe64;
+    } nt_headers;
+
+    static int
+    report (nt_headers *nt)
+    {
+      WORD flags;
+      DWORD count;
+      IMAGE_DATA_DIRECTORY *directory;
+
+      if (nt->pe32.OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR32_MAGIC)
+        {
+          flags = nt->pe32.OptionalHeader.DllCharacteristics;
+          count = nt->pe32.OptionalHeader.NumberOfRvaAndSizes;
+          directory = nt->pe32.OptionalHeader.DataDirectory;
+        }
+      else if (nt->pe64.OptionalHeader.Magic == IMAGE_NT_OPTIONAL_HDR64_MAGIC)
+        {
+          flags = nt->pe64.OptionalHeader.DllCharacteristics;
+          count = nt->pe64.OptionalHeader.NumberOfRvaAndSizes;
+          directory = nt->pe64.OptionalHeader.DataDirectory;
+        }
+      else
+        {
+          fprintf (stderr, "the optional header's magic, 0x%x, is neither PE32's nor PE32+'s\n",
+                   (unsigned) nt->pe32.OptionalHeader.Magic);
+          return 1;
+        }
+      printf ("relocations %s, base %s, relocation table %s\n",
+              nt->pe32.FileHeader.Characteristics & IMAGE_FILE_RELOCS_STRIPPED ? "stripped" : "kept",
+              flags & 0x0040 ? "dynamic" : "fixed",
+              count > IMAGE_DIRECTORY_ENTRY_BASERELOC
+              && directory[IMAGE_DIRECTORY_ENTRY_BASERELOC].Size ? "present" : "absent");
+      return 0;
+    }
+
+    int
+    main (int argc, char **argv)
+    {
+      static nt_headers nt;
+      IMAGE_DOS_HEADER dos;
+      FILE *stream;
+      char *image;
+
+      if (argc < 2)
+        {
+          image = (char *) GetModuleHandleA (0);
+          return report ((nt_headers *) (image + ((IMAGE_DOS_HEADER *) image)->e_lfanew));
+        }
+      stream = fopen (argv[1], "rb");
+      if (!stream || fread (&dos, sizeof dos, 1, stream) != 1 || dos.e_magic != IMAGE_DOS_SIGNATURE
+          || fseek (stream, dos.e_lfanew, SEEK_SET) != 0
+          || fread (&nt, 1, sizeof nt, stream) < 4 + sizeof (IMAGE_FILE_HEADER) + sizeof (WORD)
+          || nt.pe32.Signature != IMAGE_NT_SIGNATURE)
+        {
+          fprintf (stderr, "%s has no PE headers to read\n", argv[1]);
+          return 1;
+        }
+      fclose (stream);
+      return report (&nt);
+    }
+  '';
+
   getVersion =
     name: round:
     kaem.runCommand "${name}-get-version" round.env ''
@@ -167,4 +249,6 @@ in
   native-winsock =
     nativeProgram "tinycc-native-winsock" tinycc-native "winsock" winsockC [ "ws2_32" ];
   native-math = nativeProgram "tinycc-native-math" tinycc-native "math" mathC [ "m" ];
+  native-relocatable =
+    nativeProgram "tinycc-native-relocatable" tinycc-native "relocatable" relocatableC [ ];
 }

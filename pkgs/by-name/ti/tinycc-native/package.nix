@@ -17,6 +17,11 @@
 # Windows sources test it to choose their Windows code; TinyCC defines it
 # nowhere, and CONFIG_TCC_SWITCHES, the options tcc applies before its
 # command line, is the hook upstream's configure sets from --tcc-switches.
+#
+# The switches also give every link -dynamicbase (see tinycc-mes's
+# package.nix), so each program tinycc-native writes carries a base
+# relocation table and Windows can load it at any base, as a sandbox that
+# relocates every image needs.
 {
   stage0-pe32,
   mes,
@@ -98,7 +103,10 @@ let
   # directory, which differs between the two rounds.  tcc links its
   # runtime, msvcrt and kernel32 from the -B directory.  The script marks
   # tcc.exe executable, since tinycc-native.prev, compiled with _WIN32,
-  # marks nothing it writes.
+  # marks nothing it writes.  Each round links tcc.exe with -dynamicbase on
+  # its command line, as tinycc-native's switches give every other link:
+  # tinycc-native.prev's compiler, tinycc-mes, has no such switch, and the
+  # two rounds' tcc.exe are still the same bytes.
   buildTinyccNative =
     { pname, prev }:
     let
@@ -109,6 +117,7 @@ let
           -B ${prev.libs}/lib \
           -v \
           -o ''${out}/bin/tcc.exe \
+          -Wl,-dynamicbase \
           -I . \
           -I ${src} \
           -D TCC_TARGET_I386=1 \
@@ -116,7 +125,7 @@ let
           -D CONFIG_TCCDIR=\"\" \
           -D CONFIG_TCC_LIBPATHS=\"{B}\" \
           -D CONFIG_TCC_SYSINCLUDEPATHS=\"\" \
-          -D CONFIG_TCC_SWITCHES=\"-D__MINGW32__=1\" \
+          -D "CONFIG_TCC_SWITCHES=\"-D__MINGW32__=1 -Wl,-dynamicbase\"" \
           -D TCC_VERSION=\"0.9.28-${version}\" \
           -D ONE_SOURCE=1 \
           ${src}/tcc.c

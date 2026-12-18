@@ -97,8 +97,10 @@ CI job each:
    last of those rounds and then by itself ([`tinycc-mes`][tinycc-mes]).
    [`tinycc-native`][tinycc-native] is that source as a native Windows
    compiler linking `msvcrt.dll` and `kernel32.dll`, compiled twice, so that
-   the second build is the compiler compiling itself. tinycc-native compiles
-   GNU make 4.4.1 and busybox-w32, and the three make the seed stdenv.
+   the second build is the compiler compiling itself. Every program it links
+   carries a base relocation table, so Windows can load it at any base.
+   tinycc-native compiles GNU make 4.4.1 and busybox-w32, and the three make
+   the seed stdenv.
 3. **GCC 4.6.4.** binutils 2.41 and GCC 4.6.4's C compiler (`gcc-core`),
    built by tinycc-native in the seed stdenv, with MinGW-w64 8.0.3's headers
    and its `dirent` functions; MinGW-w64 8.0.3's runtime, built by that
