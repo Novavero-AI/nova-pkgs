@@ -13,24 +13,33 @@
 # conftest.c, compiled with C2STR and run, writes from include/tccdefs.h
 # as C strings, and an include of Mes's config.h is appended to them.
 #
-# The source is edited by four replace calls, none of which sets static_link
+# The source is edited by nine replace calls, none of which sets static_link
 # in every TCCState.  That would make an ELF link write a static executable,
 # with no program interpreter, and a PE tcc reads the flag only where it
 # resolves -l<name>, which it then makes skip <name>.def and <name>.dll, so
 # tinycc-native's -lkernel32 would miss kernel32.def; a PE tcc clears it
 # itself before it adds its default libraries.
 #
-# The edits to tcc.h and libtcc.c are for the Windows port.  tcc.h keys
-# PATHSEP, which splits C_INCLUDE_PATH, -I and -L, on _WIN32, the host's
-# macro, where janneke's keys it on TCC_TARGET_PE, and every round compiles
-# tcc.c with _WIN32 undefined (see common.nix), so an unedited tcc would
-# split a store path at its drive's colon.  And tinycc-native compiles this
-# source with _WIN32, and such a tcc adds the Windows system directory to its
-# library paths, so msvcrt, kernel32 and the other import libraries it links
-# by default are read from the DLLs there, which no derivation names, when
-# the directories a script names lack their .def files.  The call that adds
-# it is removed, so such a link fails instead; a tcc compiled without _WIN32,
-# as these rounds are, never makes it.
+# Two of the edits, to tcc.h and libtcc.c, are for the Windows port.  tcc.h
+# keys PATHSEP, which splits C_INCLUDE_PATH, -I and -L, on _WIN32, the
+# host's macro, where janneke's keys it on TCC_TARGET_PE, and every round
+# compiles tcc.c with _WIN32 undefined (see common.nix), so an unedited tcc
+# would split a store path at its drive's colon.  And tinycc-native compiles
+# this source with _WIN32, and such a tcc adds the Windows system directory
+# to its library paths, so msvcrt, kernel32 and the other import libraries
+# it links by default are read from the DLLs there, which no derivation
+# names, when the directories a script names lack their .def files.  The
+# call that adds it is removed, so such a link fails instead; a tcc compiled
+# without _WIN32, as these rounds are, never makes it.
+#
+# Five more take the linker option -dynamicbase from a later TinyCC.  A PE
+# tcc writes a base relocation table into a DLL alone, and marks an
+# executable as having none, so Windows loads it at its preferred base or
+# not at all, and a sandbox that relocates every image, as an AppContainer
+# does, cannot run it.  With the option tcc marks the image for address
+# randomisation, writes the table into an executable too and leaves that
+# mark off, as the later TinyCC does.  tinycc-native links every program
+# with it (see its package.nix).
 {
   fetchurl,
   stage0-pe32,
@@ -78,6 +87,15 @@ let
 
       # tinycc-native searches no library directory a script does not name.
       replace --file libtcc.c --output libtcc.c --match-on "tcc_add_systemdir(s);" --replace-with "/* tcc_add_systemdir(s); */"
+
+      # -dynamicbase sets DYNAMIC_BASE, 0x40, in the image's
+      # DllCharacteristics, and gives an executable a .reloc section, which
+      # clears RELOCS_STRIPPED, 0x0001, from its Characteristics.
+      replace --file tcc.h --output tcc.h --match-on "unsigned pe_characteristics;" --replace-with "unsigned pe_characteristics; unsigned pe_dll_characteristics;"
+      replace --file libtcc.c --output libtcc.c --match-on "s->pe_characteristics |= 0x20;" --replace-with "s->pe_characteristics |= 0x20; } else if (link_option(&o, \"dynamicbase\")) { s->pe_dll_characteristics |= 0x40;"
+      replace --file tccpe.c --output tccpe.c --match-on "pe_header.opthdr.Subsystem = pe->subsystem;" --replace-with "pe_header.opthdr.Subsystem = pe->subsystem; pe_header.opthdr.DllCharacteristics = s1->pe_dll_characteristics;"
+      replace --file tccpe.c --output tccpe.c --match-on "pe_header.filehdr.Characteristics |= s1->pe_characteristics;" --replace-with "pe_header.filehdr.Characteristics |= s1->pe_characteristics; if (pe->reloc) pe_header.filehdr.Characteristics &= ~0x0001;"
+      replace --file tccpe.c --output tccpe.c --match-on "if (PE_DLL == pe->type)\n        pe->reloc = new_section" --replace-with "if (PE_DLL == pe->type || (s1->pe_dll_characteristics & 0x40))\n        pe->reloc = new_section"
     '')
     + "/tinycc-${rev}";
 

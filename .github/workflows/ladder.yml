@@ -813,10 +813,13 @@ jobs:
       # and which prints 0x1234 through ws2_32.dll's htons, in network byte
       # order; math, which it links with -lm, so that it fails unless -l
       # finds the runtime's empty libm.a, and which prints a square root
-      # through msvcrt.dll's sqrt; and mingw32, which compiles only if
-      # tinycc-native predefines __MINGW32__.  msvcrt's stdout is a text stream, which writes each
-      # newline as a carriage return and a newline, and its printf prints %f
-      # with six decimals.
+      # through msvcrt.dll's sqrt; relocatable, which tinycc-native links as
+      # it links every program, so that it fails unless the program carries
+      # a base relocation table and asks for address randomisation, which a
+      # sandbox that relocates every image needs; and mingw32, which compiles
+      # only if tinycc-native predefines __MINGW32__.  msvcrt's stdout is a
+      # text stream, which writes each newline as a carriage return and a
+      # newline, and its printf prints %f with six decimals.
       - name: Programs tinycc-native builds run
         shell: bash
         run: |
@@ -829,8 +832,8 @@ jobs:
             exit 1
           fi
           echo "ok    tinycc-native predefines __MINGW32__"
-          if ! hello=$(build native-hello) || ! float=$(build native-float) || ! printf_float=$(build native-printf-float) || ! winsock=$(build native-winsock) || ! math=$(build native-math); then
-            echo "::error::native-hello, native-float, native-printf-float, native-winsock or native-math did not build"
+          if ! hello=$(build native-hello) || ! float=$(build native-float) || ! printf_float=$(build native-printf-float) || ! winsock=$(build native-winsock) || ! math=$(build native-math) || ! relocatable=$(build native-relocatable); then
+            echo "::error::native-hello, native-float, native-printf-float, native-winsock, native-math or native-relocatable did not build"
             exit 1
           fi
           hello=$(cygpath -u "$hello")/bin/hello.exe
@@ -838,6 +841,7 @@ jobs:
           printf_float=$(cygpath -u "$printf_float")/bin/printf-float.exe
           winsock=$(cygpath -u "$winsock")/bin/winsock.exe
           math=$(cygpath -u "$math")/bin/math.exe
+          relocatable=$(cygpath -u "$relocatable")/bin/relocatable.exe
           work="$(cygpath -u "$RUNNER_TEMP")/tcc-native"
           mkdir "$work"
           status=0
@@ -863,6 +867,7 @@ jobs:
           runs "$winsock" 0 '3412'
           runs "$math" 0 '1.414214'
           runs "$math" 0 '2.000000' x
+          runs "$relocatable" 0 'relocations kept, base dynamic, relocation table present'
           exit "$status"
 
       # A check that cannot fail is a run that tests nothing and stays green,
@@ -990,6 +995,41 @@ jobs:
             diff "$expected" "$lines"
             exit 1
           fi
+
+      # relocatable, given a file, reports the file's headers as it reports
+      # its own, so that this fails unless tinycc-native's tcc.exe, GNU
+      # make's make.exe and busybox-w32's busybox.exe, the programs the seed
+      # stdenv runs, each carry a base relocation table and ask for address
+      # randomisation, which a sandbox that relocates every image needs.
+      - name: tcc, make and busybox carry a base relocation table
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! relocatable=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/tinycc.nix -A native-relocatable | tail -n 1) ||
+            ! tcc=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A tinycc-native.compiler | tail -n 1) ||
+            ! make=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A gnumake | tail -n 1) ||
+            ! busybox=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A busybox-w32 | tail -n 1); then
+            echo "::error::native-relocatable, tinycc-native, gnumake or busybox-w32 did not build"
+            exit 1
+          fi
+          relocatable=$(cygpath -u "$relocatable")/bin/relocatable.exe
+          work="$(cygpath -u "$RUNNER_TEMP")/relocatable"
+          mkdir "$work"
+          want='relocations kept, base dynamic, relocation table present'
+          printf '%s\r\n' "$want" > "$work/want.txt"
+          status=0
+          for file in "$(cygpath -u "$tcc")/bin/tcc.exe" "$(cygpath -u "$make")/bin/make.exe" "$(cygpath -u "$busybox")/bin/busybox.exe"; do
+            code=0
+            "$relocatable" "$(cygpath -w "$file")" > "$work/out.txt" || code=$?
+            if [ "$code" = 0 ] && cmp "$work/want.txt" "$work/out.txt"; then
+              echo "ok    relocatable.exe ${file##*/} prints $want and exits 0"
+            else
+              echo "::error::relocatable.exe ${file##*/} exited $code, not 0, and printed $(wc -c < "$work/out.txt") bytes:"
+              od -A d -t x1 "$work/out.txt" | head -n 8
+              status=1
+            fi
+          done
+          exit "$status"
 
       # The seed stdenv's commands, busybox-w32's applets, and GNU Hello
       # built with it: the package set's hello package, configured, compiled

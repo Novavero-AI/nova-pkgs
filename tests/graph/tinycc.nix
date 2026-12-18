@@ -68,6 +68,7 @@ let
     "native-printf-float"
     "native-winsock"
     "native-math"
+    "native-relocatable"
   ];
   roots = mesRoots ++ tinyccRoots ++ checks;
 
@@ -123,6 +124,7 @@ let
     "tinycc-native-printf-float"
     "tinycc-native-winsock"
     "tinycc-native-math"
+    "tinycc-native-relocatable"
   ];
 
   roundParts =
@@ -148,6 +150,7 @@ let
       "mingw32.c"
       "winsock.c"
       "math.c"
+      "relocatable.c"
     ]
     ++ builtins.concatMap
       (name: [
@@ -302,9 +305,10 @@ runTests (
       );
     };
 
-    # Nine per Mes round's compile, five per native round's, and three in the
+    # Nine per Mes round's compile, five per native round's, and four in the
     # edits TinyCC's own source gets: the format of nixpkgs' i386-asm.c
-    # replacement, and the two PATHSEP values.
+    # replacement, the two PATHSEP values, and the name of the -dynamicbase
+    # option.
     "no C string literal a script passes in a -D or writes with replace names a store path" = {
       expr =
         let
@@ -315,9 +319,36 @@ runTests (
           (builtins.filter (text: g.hasInfix "\${NIX_STORE}" text) strings)
         ];
       expected = [
-        (9 * (builtins.length rounds + builtins.length mesRounds) + 5 * builtins.length nativeRounds + 3)
+        (9 * (builtins.length rounds + builtins.length mesRounds) + 5 * builtins.length nativeRounds + 4)
         [ ]
       ];
+    };
+
+    # A native round's tcc.exe carries a base relocation table, and so does
+    # every program it links, since its switches give each link the option.
+    "each native round links tcc.exe with -dynamicbase and switches it on for every link it makes" = {
+      expr = map (
+        pname:
+        let
+          script = g.scriptOfArgument (
+            builtins.head (builtins.filter (drv: drv.name == "${pname}-${upstreamVersion}") added)
+          );
+        in
+        [
+          (builtins.elem "-Wl,-dynamicbase" (g.words script))
+          (g.cStrings script)
+        ]
+      ) nativeRounds;
+      expected = map (_: [
+        true
+        [
+          ""
+          "{B}"
+          ""
+          "-D__MINGW32__=1 -Wl,-dynamicbase"
+          "0.9.28-${upstreamVersion}"
+        ]
+      ]) nativeRounds;
     };
   }
 )
