@@ -31,7 +31,11 @@
 #   setup-hooks/dependency-flags.sh
 #                                gives the compiler and the linker each
 #                                dependency's include and lib directories
-#   setup-hooks/bundle-dlls.sh   copies each DLL an output imports beside it
+#   setup-hooks/fixpath-dll-dirs.sh
+#                                has every link import each dependency's
+#                                DLLs by their absolute paths in the store
+#   setup-hooks/bundle-dlls.sh   copies each DLL an output imports by its
+#                                name beside it
 #   setup-hooks/license-files.sh copies the license files of the source into
 #                                each output
 #
@@ -58,13 +62,15 @@
 # batch file whose lines end in CR LF, and bash reads the CR as part of each
 # line's last word (gnumake-native's package.nix says more).  So that bash
 # and gnumake-native do not depend on this stdenv, the bootstrap stdenv
-# builds both.  The compilers and the linker are gcc-native-x86_64's and
-# binutils-native-x86_64's, which run on x86_64 Windows and write
+# builds both.  The compilers are gcc-native-x86_64's and the linker
+# ld-fixpath's, binutils-native-x86_64's ld with --fixpath and
+# --fixpath-dll-dir, which run on x86_64 Windows and write
 # x86_64-w64-mingw32, so this stdenv's system is x86_64-windows, and
 # everything it builds is x86_64.  A build reaches them through cc,
 # nixpkgs' stdenv.cc: gcc, cc, g++, c++, ld and windres, the bootstrap
 # stdenv's wrappers (./bootstrap/default.nix says what they do) with bash
-# as the interpreter of each, and neither toolchain's bin directory is on PATH:
+# as the interpreter of each and ld-fixpath as the linker (wrap-bash.sh
+# says how), and neither toolchain's bin directory is on PATH:
 # GNU make looks for a command with .exe in every directory of PATH before it
 # looks for it with no extension in any, so it runs a wrapper only while PATH
 # holds no program of the same name.  CC, CXX and LD name the wrappers, as the
@@ -82,6 +88,7 @@
   seedStdenv,
   binutils-native-x86_64,
   gcc-native-x86_64,
+  ld-fixpath,
   unusedPrebuilt,
 }:
 let
@@ -103,7 +110,8 @@ let
 
   # The bootstrap stdenv's wrappers, each begun by the bash that runs it in
   # place of /bin/sh, which a program started from bash would look for on the
-  # current drive, where no file of that name is (wrap-bash.sh says how).
+  # current drive, where no file of that name is, and each link made by
+  # ld-fixpath with --fixpath (wrap-bash.sh says how).
   cc = derivation {
     name = "bash-gcc-wrapper-${version}";
     inherit system;
@@ -115,6 +123,7 @@ let
     bootstrapCc = bootstrapStdenv.cc;
     inherit applets;
     interpreter = "${bash}/bin/bash";
+    ldFixpath = "${ld-fixpath}/bin/ld.exe";
   };
 
   # The stdenv itself, as nixpkgs' generic stdenv is a derivation: the file a
@@ -137,6 +146,7 @@ let
       ./setup-hooks/dependency-flags.sh
       ./setup-hooks/unpack.sh
       ./setup-hooks/configure.sh
+      ./setup-hooks/fixpath-dll-dirs.sh
       ./setup-hooks/bundle-dlls.sh
       ./setup-hooks/license-files.sh
       cc

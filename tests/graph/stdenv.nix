@@ -2,7 +2,7 @@
 # stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, the set's
 # other five packages built with it, flags, prng and phases, add to the
 # closure of the tools it is made of, busybox-w32, GNU make, the seed stdenv's
-# applets, the native x86_64 binutils and GCC, and bash and gnumake-native
+# applets, the native x86_64 binutils and GCC, ld-fixpath, and bash and gnumake-native
 # with the bootstrap stdenv's wrappers they are built with.  The leaves it adds are nixpkgs'
 # setup.sh and the archives of Hello, sed and zlib, every derivation but those
 # fetches is x86_64-windows, and it reads no input source but the stdenv's own
@@ -16,8 +16,8 @@
 # seed stdenv sets for TinyCC; OBJDUMP and STRIP name binutils' programs,
 # WINDRES the windres wrapper, and the fixup looks for a DLL in GCC's bin
 # directory first.  Its wrappers are the bootstrap stdenv's, each begun by
-# bash, and those are written from gcc-native-x86_64's drivers and
-# binutils-native-x86_64's linker.
+# bash and linking with ld-fixpath, and those are written from
+# gcc-native-x86_64's drivers and binutils-native-x86_64's linker.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
@@ -30,6 +30,7 @@ let
   appletsRoot = "pkgs.seedStdenv.applets";
   binutilsNativeRoot = "pkgs.binutils-native-x86_64";
   gccNativeRoot = "pkgs.gcc-native-x86_64";
+  ldFixpathRoot = "pkgs.ld-fixpath";
   bashRoot = "pkgs.bash";
   toolRoots = [
     busyboxRoot
@@ -37,6 +38,7 @@ let
     appletsRoot
     binutilsNativeRoot
     gccNativeRoot
+    ldFixpathRoot
     nativeMakeRoot
     bashRoot
   ];
@@ -128,6 +130,7 @@ runTests (
       "configure.sh"
       "default-builder.sh"
       "dependency-flags.sh"
+      "fixpath-dll-dirs.sh"
       "license-files.sh"
       "source-stdenv.sh"
       "src"
@@ -174,8 +177,8 @@ runTests (
         (argumentNames stdenv)
         (g.variable "shell" stdenv)
         (g.variable "setup" stdenv)
-        (map nameOfPath (g.take 5 (g.wordsOf "defaultNativeBuildInputs" stdenv)))
-        (g.drop 5 (g.wordsOf "defaultNativeBuildInputs" stdenv))
+        (map nameOfPath (g.take 6 (g.wordsOf "defaultNativeBuildInputs" stdenv)))
+        (g.drop 6 (g.wordsOf "defaultNativeBuildInputs" stdenv))
         (map (line: g.hasInfix line (g.variable "preHook" stdenv)) [
           "export NIX_NO_SELF_RPATH=1"
           "export BB_OVERRIDE_APPLETS=make"
@@ -193,6 +196,7 @@ runTests (
           "dependency-flags.sh"
           "unpack.sh"
           "configure.sh"
+          "fixpath-dll-dirs.sh"
           "bundle-dlls.sh"
           "license-files.sh"
         ]
@@ -281,13 +285,14 @@ runTests (
       ];
     };
 
-    "the stdenv's wrappers are those, each begun by the bash that runs it, which bash writes" = {
+    "the stdenv's wrappers are those, each begun by the bash that runs it and linking with ld-fixpath's ld, which bash writes" = {
       expr = [
         wrappers.builder
         (argumentNames wrappers)
         (g.variable "bootstrapCc" wrappers)
         (g.variable "applets" wrappers)
         (g.variable "interpreter" wrappers)
+        (g.variable "ldFixpath" wrappers)
       ];
       expected = [
         bashProgram
@@ -298,6 +303,7 @@ runTests (
         bootstrapWrappers.env.out
         (g.outputOf appletsRoot)
         "${g.outputOf bashRoot}/bin/bash"
+        "${g.outputOf ldFixpathRoot}/bin/ld.exe"
       ];
     };
   }

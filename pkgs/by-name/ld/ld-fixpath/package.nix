@@ -11,6 +11,9 @@
 #                          (implies --fixpath, may be repeated); a DLL in
 #                          no such directory keeps its name
 #
+# The stdenv links with it: gcc's linker spec names its ld.exe, every link
+# gets --fixpath, and --fixpath-dll-dir for each dependency's bin directory
+# (pkgs/stdenv/windows/wrap-bash.sh and setup-hooks/fixpath-dll-dirs.sh).
 # Without either flag the linker writes what binutils-native-x86_64's does.
 #
 # Only ld and what it links are built and installed (all-ld, install-ld):

@@ -2963,7 +2963,9 @@ jobs:
   # Native x86_64: gcc-x86_64 builds binutils and GCC 16.2.0 with C and C++
   # that run on x86_64 Windows and write x86_64-w64-mingw32,
   # binutils-native-x86_64 and gcc-native-x86_64, each a Canadian cross from
-  # the i686 stdenv.  tests/ladder/binutils-native-x86_64.nix has the tools
+  # the i686 stdenv, and ld-fixpath, binutils-native-x86_64's ld with
+  # --fixpath, which the package set's stdenv links with.
+  # tests/ladder/binutils-native-x86_64.nix has the tools
   # build an x86_64 program and an i386 one that run, and
   # tests/ladder/gcc-native-x86_64.nix has gcc and g++ link a C and a C++
   # program that run and are PE32+ images; each finds the rung's own
@@ -3109,6 +3111,17 @@ jobs:
             fi
           done
           exit "$status"
+
+      # binutils-native-x86_64's ld with --fixpath and --fixpath-dll-dir,
+      # built by its recipe with the patch applied, ld alone, timed.  The
+      # Stdenv stage links with it.
+      - name: Build ld-fixpath
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$SECONDS
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A ld-fixpath
+          echo "== ld-fixpath built in $((SECONDS - start)) s"
 
       # GCC 16.2.0 with C and C++ that runs on x86_64 Windows and writes
       # x86_64-w64-mingw32, with GMP, MPFR and MPC built in its tree,
@@ -3857,9 +3870,10 @@ jobs:
 
       # What each package is for: sed substitutes and names its version;
       # zlib installs its DLL, import library, static library and header,
-      # and libgreet its library and header; zdemo carries zlib1.dll beside
-      # it, which the stdenv's fixup phase copied from zlib, and runs,
-      # round-tripping a string through the zlib it names; greeter prints
+      # and libgreet its library and header; zdemo imports zlib1.dll by its
+      # absolute path in zlib's output, which the stdenv's link wrote
+      # (setup-hooks/fixpath-dll-dirs.sh), and carries no copy of it, and
+      # runs, round-tripping a string through the zlib it names; greeter prints
       # libgreet's greeting.  A program's lines end in a carriage return, as
       # msvcrt's text-mode stdout writes them, which is removed before a
       # line is compared.  Each check reads its program's output through a
@@ -3916,7 +3930,19 @@ jobs:
             has "$libgreet" "$file" libgreet
           done
           zdemo=$(outputOf zdemo) || exit 1
-          has "$zdemo" bin/zlib1.dll zdemo
+          zlibDll="$(cygpath -w "$zlib")\bin\zlib1.dll"
+          if grep -aqF -- "$zlibDll" "$zdemo/bin/zdemo.exe"; then
+            echo "ok    zdemo.exe imports $zlibDll"
+          else
+            echo "::error::zdemo.exe does not import $zlibDll"
+            status=1
+          fi
+          if [ -e "$zdemo/bin/zlib1.dll" ]; then
+            echo "::error::zdemo carries a copy of zlib1.dll"
+            status=1
+          else
+            echo "ok    zdemo carries no copy of zlib1.dll"
+          fi
           zdemoOut=$("$zdemo/bin/zdemo.exe") || { echo "::error::zdemo.exe exited $?"; status=1; }
           printf '%s\n' "$zdemoOut" | prints zdemo.exe "linked zlib version: 1.3.2"
           printf '%s\n' "$zdemoOut" | prints zdemo.exe "round-trip: OK"

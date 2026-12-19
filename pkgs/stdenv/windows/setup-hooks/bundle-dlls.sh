@@ -58,6 +58,18 @@ bundleDlls() {
           *) continue ;;
         esac
         needed="${needed%$'\r'}"
+        # An absolute path, which ld-fixpath writes for a dependency's DLL
+        # (fixpath-dll-dirs.sh), is where Windows loads the DLL from, so
+        # nothing is bundled; it must name a file.
+        case "$needed" in
+          [A-Za-z]:[\\/]*)
+            if [[ -e "$needed" ]]; then
+              continue
+            fi
+            echo "fixup: ${binary##*/} imports $needed, which does not exist" >&2
+            exit 1
+            ;;
+        esac
         isSystemDll "$needed" && continue
         [[ -e "$bindir/$needed" ]] && continue
         found=0

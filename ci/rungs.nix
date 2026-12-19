@@ -93,10 +93,12 @@
   # x86_64 stage.
   gcc-x86_64 = [ "gcc-x86_64" ];
 
-  # binutils and GCC 16.2.0 with C and C++ that run on x86_64 Windows and
-  # write x86_64-w64-mingw32, the native x86_64 stage.
+  # binutils, its ld with --fixpath, which the package set's stdenv links
+  # with, and GCC 16.2.0 with C and C++, each running on x86_64 Windows and
+  # writing x86_64-w64-mingw32, the native x86_64 stage.
   native-x86_64 = [
     "binutils-native-x86_64"
+    "ld-fixpath"
     "gcc-native-x86_64"
   ];
 
