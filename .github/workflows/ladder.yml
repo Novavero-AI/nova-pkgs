@@ -3971,6 +3971,30 @@ jobs:
           [ "$got" = "ProcessPrng filled 16 bytes" ] || { echo "::error::prng.exe printed $got"; exit 1; }
           echo "ok    prng.exe imports bcryptprimitives.dll and runs"
 
+      # tests/ladder/fixpath.nix: a program linked by the stdenv against a
+      # DLL of a build input imports it by its absolute path in the store,
+      # so run, which starts the program from a directory without the DLL and
+      # with the DLL on no PATH, writes what it printed and what the
+      # program's bin holds, which are compared with
+      # tests/ladder/fixpath-answer.txt.
+      - name: A program loads its DLL by the DLL's store path
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=tests/ladder/fixpath-answer.txt
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/fixpath.nix -A run | tail -n 1); then
+            echo "::error::the fixpath check did not build"
+            exit 1
+          fi
+          lines=$(cygpath -u "$out")
+          if cmp "$expected" "$lines"; then
+            echo "ok    the program wrote the lines of $expected"
+          else
+            echo "::error::the program's lines differ from $expected:"
+            diff "$expected" "$lines"
+            exit 1
+          fi
+
       # No stage takes a handoff from this one, so the store is pushed to it
       # for the narinfos the record below reads, and not uploaded.  --all is
       # every valid path but the derivations: the sources, the rungs and the

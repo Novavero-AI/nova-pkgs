@@ -1,0 +1,2 @@
+hello from library
+program's bin holds: hello.exe
