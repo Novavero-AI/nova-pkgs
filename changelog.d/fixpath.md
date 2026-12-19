@@ -1,0 +1,1 @@
+- **`fixpath` builds fixPath, which rewrites the DLL names of a program's imports in place.** With a linker that reserves room for the names, such as `ld-fixpath` with `--fixpath`, a program can name its DLLs by absolute store paths, so Windows loads each one from the store instead of searching for it, as an rpath does on ELF.
