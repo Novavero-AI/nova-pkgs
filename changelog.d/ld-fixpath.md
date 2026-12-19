@@ -1,0 +1,1 @@
+- **`ld-fixpath` is GNU ld 2.46 with `--fixpath` and `--fixpath-dll-dir`.** `--fixpath` reserves room for each imported DLL's name and lists the names in a `.fixPath` section, so `fixpath` can rewrite a name in place later; `--fixpath-dll-dir=DIR` imports a DLL found in `DIR` by its absolute path from the start, as an rpath does on ELF.

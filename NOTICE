@@ -251,6 +251,10 @@ Patch files under pkgs/
   - pkgs/by-name/gc/gcc-native-x86_64/no-local-include-dir.patch changes
     gcc/cppdefault.cc of GCC 16.2.0, under the GNU General Public License,
     version 3 or later.
+  - pkgs/by-name/ld/ld-fixpath/fixpath.patch changes ld/pe-dll.c,
+    ld/pe-dll.h, ld/pep-dll.c, ld/pep-dll.h, ld/ldlex.h,
+    ld/emultempl/pe.em and ld/emultempl/pep.em of GNU Binutils 2.46, under
+    the GNU General Public License, version 3 or later.
   - The two fix-tinycc-attribute.patch files, pkgs/by-name/bi/binutils/ and
     pkgs/by-name/gc/gcc-core/, change include/ansidecl.h of GNU Binutils 2.41
     and of GCC 4.6.4, under the GNU General Public License, version 2 or
