@@ -312,13 +312,14 @@ jobs:
 
       # Mes builds from hex0-seed.exe with no handoff before it, so in seed
       # mode nothing in its builds may come from a cache: the stderr kept
-      # above holds no [subst] line.  One would show a substituter that no
-      # step named, nova-nix's default above all, in force, and a ladder
-      # that stays green while it takes its paths from there.  The sources
-      # step, which does name the public cache, is not part of the record,
-      # and substitute mode takes the rungs from that cache by design.  The
-      # check's cases run first, since a check that cannot fail is a run
-      # that tests nothing and stays green.
+      # above holds no line in which nova-nix says it took a path from a
+      # cache, or that a cache it asked offered one or failed.  One would
+      # show a substituter that no step named, nova-nix's default above all,
+      # in force, and a ladder that stays green while it takes its paths
+      # from there.  The sources step, which does name the public cache, is
+      # not part of the record, and substitute mode takes the rungs from
+      # that cache by design.  The check's cases run first, since a check
+      # that cannot fail is a run that tests nothing and stays green.
       - name: No path of the stage was taken from a cache
         if: inputs.mode == 'seed'
         shell: bash
