@@ -1,0 +1,10 @@
+
+ plain two   spaced	tab
+ "with space" -DNAME="x" "-DNAME=\"a b\"" "" ""
+ C:\dir\file "C:\dir with space\\" a\\b a\\\"b "a\\\\"
+ %PATH% ^caret &and |pipe >out <in !bang! $dollar `tick` 'single quoted' ; ,
+ *.c ?.c [ab]* {a,b} ~ @response.rsp
+ "unbalanced quote at the end
+ a"b c"d "e"f" g""h
+ grüße 日本語 "naïve café" 🙂
+   leading and trailing   
