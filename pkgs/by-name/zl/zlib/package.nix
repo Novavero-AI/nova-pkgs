@@ -3,7 +3,7 @@
 # whose install with SHARED_MODE=1 gives zlib1.dll, its import library
 # libz.dll.a and the static libz.a.  A consumer linking -lz takes the
 # import library first and so links zlib1.dll dynamically, and the
-# stdenv's fixup phase bundles the DLL beside it.
+# stdenv's fixup phase has the consumer import it from this package.
 #
 # The makefile names ar, windres and strip by those names, which neither
 # a stdenv that keeps its toolchain off PATH nor busybox's applets

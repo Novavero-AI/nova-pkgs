@@ -9,6 +9,7 @@
 #   $linker              binutils-native-x86_64's ld.exe
 #   $windres             binutils-native-x86_64's windres.exe
 #   $specs               link.specs
+#   $dllpathSpecs        dllpath.specs
 #
 # They do what the bootstrap stdenv's do, whose templates say why:
 # cc-wrapper.sh of the variables they remove and -std=gnu17, ld-wrapper.sh
@@ -17,6 +18,12 @@
 # make, reads their #! line, and makeWrapper needs the bash they build.
 # A program that starts a compiler with CreateProcess, as cmake and ninja
 # do, cannot start a script, so these are programs.
+#
+# Every link they make also passes ld --enable-dllpath-section, which the
+# bootstrap stdenv's do not: each DLL name a program or DLL imports gets a
+# slot with room for a path, which the fixup fills with the DLL's store path
+# (setup-hooks/dll-paths.sh).  The compilers take it from dllpath.specs, so a
+# command that links nothing gets no linker option, as link.specs says.
 # shellcheck disable=SC2154
 
 export PATH=$applets/bin
@@ -25,7 +32,7 @@ source "$makeBinaryWrapper/nix-support/setup-hook"
 
 # Forward slashes, which every Windows API takes, and in which the wrappers
 # name a compiler that GCC writes into what it builds.
-for variable in out compilers linker windres specs; do
+for variable in out compilers linker windres specs dllpathSpecs; do
   printf -v "$variable" '%s' "${!variable//\\//}"
 done
 
@@ -38,13 +45,14 @@ done
 # The flags come before the package's, so a package's own win.
 for name in gcc cc; do
   makeWrapper "$compilers/gcc.exe" "$out/bin/$name.exe" "${unsetSearchPaths[@]}" \
-    --add-flag -std=gnu17 --add-flag "-specs=$specs"
+    --add-flag -std=gnu17 --add-flag "-specs=$specs" --add-flag "-specs=$dllpathSpecs"
 done
 for name in g++ c++; do
   makeWrapper "$compilers/g++.exe" "$out/bin/$name.exe" "${unsetSearchPaths[@]}" \
-    --add-flag "-specs=$specs"
+    --add-flag "-specs=$specs" --add-flag "-specs=$dllpathSpecs"
 done
-makeWrapper "$linker" "$out/bin/ld.exe" --add-flag --no-insert-timestamp
+makeWrapper "$linker" "$out/bin/ld.exe" --add-flag --no-insert-timestamp \
+  --add-flag --enable-dllpath-section
 makeWrapper "$windres" "$out/bin/windres.exe" "${unsetSearchPaths[@]}" \
   --add-flag --use-temp-file \
   --add-flag "--preprocessor=$compilers/gcc.exe" \

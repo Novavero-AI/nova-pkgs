@@ -1,11 +1,17 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2154
-# A setup hook: the fixup of each output copies each DLL its programs and
-# libraries import, and that Windows does not provide, beside them: Windows
-# has no RPATH, and a program finds a DLL in its own directory before the
-# system's and PATH's.  The imports are read from each PE file in the
-# output's bin directory with objdump, which $OBJDUMP names, and a bundled
-# DLL's own imports in turn, to a fixpoint.  A DLL is looked for in
+# A setup hook: the fixup of each output copies beside its programs and
+# libraries each DLL they import by a bare name and that Windows does not
+# provide: a program finds such a DLL in its own directory before the
+# system's and PATH's.  dll-paths.sh, which runs first, has every file
+# linked with the .dllpath section import its DLLs by their store paths, so
+# what is left here is what a file linked without it, such as a prebuilt
+# binary, imports.  An import that names an absolute path is where Windows
+# loads the DLL from: nothing is copied for it, and it must name a file.
+#
+# The imports, static and delay-loaded, are read from each PE file in the
+# output's bin directory with dllpath --list, which $DLLPATH names, and a
+# bundled DLL's own imports in turn, to a fixpoint.  A DLL is looked for in
 # $dllSearchPath, the toolchain's bin directory, then in the bin directory of
 # each dependency the build runs on its host.  One found in none is an
 # undeclared dependency, and fails the build.
@@ -31,15 +37,29 @@ isSystemDll() {
   [[ "$windowsSystemDlls" == *" $dll "* ]]
 }
 
-# objdump is a native program, so its text-mode output ends each line with a
-# carriage return, which is removed before a name is read.  A pattern that
-# matches no file expands to nothing, as setup.sh sets nullglob.
+# Copy the DLL at PATH into DIR, a directory of the output, and list the
+# copy in nix-support/copied-dlls, a path relative to the output a line, so
+# that the fixup of a package that depends on this one takes the DLL from
+# its own package and not from here (dll-paths.sh).
+copyDll() {
+  local path="$1" dir="$2" copy
+
+  copy=$dir/${path##*/}
+  cp "$path" "$copy"
+  mkdir -p "$prefix/nix-support"
+  printf '%s\n' "${copy#"$prefix"/}" >> "$prefix/nix-support/copied-dlls"
+}
+
+# dllpath --list prints one import a line: its kind, whether it has a slot,
+# the name it was linked as and the name it holds now, separated by tabs.  A
+# pattern that matches no file expands to nothing, as setup.sh sets
+# nullglob.
 bundleDlls() {
   local bindir="$prefix/bin"
   [[ -d "$bindir" ]] || return 0
 
   local -a searchDirs=("$dllSearchPath")
-  local dependency binary imports line needed dir found
+  local dependency binary imports kind needed dir found
   for dependency in "${pkgsHostHost[@]}" "${pkgsHostTarget[@]}"; do
     searchDirs+=("$dependency/bin")
   done
@@ -48,22 +68,25 @@ bundleDlls() {
   while ((changed)); do
     changed=0
     for binary in "$bindir"/*.exe "$bindir"/*.dll; do
-      imports=$("$OBJDUMP" -p "$binary") || {
-        echo "fixup: objdump failed on $binary" >&2
+      imports=$("$DLLPATH" --list "$binary") || {
+        echo "fixup: dllpath cannot read the imports of $binary" >&2
         exit 1
       }
-      while IFS= read -r line; do
-        case "$line" in
-          *"DLL Name: "*) needed="${line##*"DLL Name: "}" ;;
-          *) continue ;;
+      while IFS=$'\t' read -r kind _ _ needed; do
+        [[ $kind == static || $kind == delayed ]] || continue
+        case "$needed" in
+          [A-Za-z]:[\\/]*)
+            [[ -e "${needed//\\//}" ]] && continue
+            echo "fixup: ${binary##*/} imports $needed, which does not exist" >&2
+            exit 1
+            ;;
         esac
-        needed="${needed%$'\r'}"
         isSystemDll "$needed" && continue
         [[ -e "$bindir/$needed" ]] && continue
         found=0
         for dir in "${searchDirs[@]}"; do
           if [[ -e "$dir/$needed" ]]; then
-            cp "$dir/$needed" "$bindir/"
+            copyDll "$dir/$needed" "$bindir"
             echo "fixup: bundled $needed (needed by ${binary##*/})"
             changed=1
             found=1

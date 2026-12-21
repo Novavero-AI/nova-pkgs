@@ -123,8 +123,9 @@ CI job each:
 10. **Bash.** The bootstrap stdenv's compiler and linker wrappers over that
     toolchain, with the seed stdenv's shell, applets and make
     ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]), GNU make compiled with
-    them to run each recipe through bash, and GNU Bash 5.3 built with them
-    ([Bash](#bash)).
+    them to run each recipe through bash, [dllpath][dllpath-repo], which the
+    stdenv's fixup runs ([Import paths](#import-paths)), and GNU Bash 5.3
+    built with them ([Bash](#bash)).
 11. **Stdenv.** `makeBinaryWrapper`, the stdenv's wrappers it makes, and the
     stdenv derivation that bash sources ([`pkgs/stdenv/windows`][stdenv]).
 
@@ -147,10 +148,10 @@ only of tools built from the seed:
   with forward slashes, and the hooks unpack a source directory or an archive
   with busybox's `cp` and `tar` and remove the prebuilt files no build uses,
   run `configure` through bash with `--build`, give the compiler and the
-  linker each dependency's include and lib directories, and copy each DLL an
-  output's programs and libraries import, and Windows does not provide,
-  beside them. Another hook copies the license files of the source's top
-  directory (COPYING, LICENSE, NOTICE and the like) into the output's
+  linker each dependency's include and lib directories, and write the store
+  path of each DLL an output imports into the file that imports it ([Import
+  paths](#import-paths)). Another hook copies the license files of the source's
+  top directory (COPYING, LICENSE, NOTICE and the like) into the output's
   `share/licenses/<pname>`, or of the subdirectory `licenseDirectory` names, for
   a package that builds in one. Two of nixpkgs' default hooks are left out
   because busybox-w32 lacks a command they run: `multiple-outputs.sh`
@@ -549,6 +550,56 @@ returns. `[[ string =~ regex ]]` and `BASH_REMATCH` work, with the POSIX
 extended regex of glibc that busybox-w32 carries, which matches bytes. A
 `#!` line is read as a Windows path, and `#!/bin/sh` names no file there.
 
+## Import paths
+
+A program on Windows names each DLL it imports by its file name alone, and
+the loader looks for it beside the program, in the system directories and
+on PATH. A store has no such place: a DLL is in its package's output, and
+a program that finds a DLL of the same name elsewhere first runs with it.
+So the stdenv writes each DLL's store path into the file that imports it,
+as an ELF RUNPATH or a Mach-O install name names where a library is, and
+Windows, given an absolute path for an imported DLL's name, loads that file
+and looks nowhere else.
+
+The name's place in the file has no room for a path, so the linker
+reserves it. binutils-native-x86_64's ld carries
+[`dllpath.patch`][dllpath-patch], whose `--enable-dllpath-section` pads
+each name of the import and delay import tables to a slot of 301 bytes,
+the name and its terminating NUL, and lists the slots in a `.dllpath`
+section ([format version 3][dllpath-section]). Every link the stdenv's
+wrappers and `buildRustPackage` make passes it. The bootstrap stdenv's links
+do not, and without the flag ld writes the bytes it writes without the
+patch.
+
+[dllpath][dllpath-repo], a C program built in the Bash stage, writes a
+path into a slot in place, and refuses a relative path, one longer than its
+slot or than MAX_PATH, a name of another DLL, and a signed file. Its build
+runs its tests and links a program with the patched ld whose slots it writes,
+strips and reverts, so a change to either side that breaks the other fails
+there.
+
+The fixup's `dll-paths.sh` runs dllpath on each PE file of the output. It
+looks for each DLL that is not Windows' own in the output first, then in
+the bin and lib directories of each input the build runs on its host, and
+writes its path. A DLL found in more than one place, or in none, fails the
+build, and so does a PE file dllpath cannot read. Windows looks for the bare
+names a DLL imports where the program looks, and not beside the DLL, so an
+input's DLL that imports one that way, as one linked without the section
+does, fails the build too.
+
+A DLL is copied in two cases. A file linked without the section, such as a
+prebuilt program, has no slot to write, so `bundle-dlls.sh` copies the DLLs
+it imports beside it. A DLL a program loads by name with `LoadLibrary` is in
+no import table, so its package lists it in `runtimeDlls`, and the fixup
+copies it beside each program of the output and records its store path in
+`nix-support/runtime-dlls`. Each copy is listed in
+`nix-support/copied-dlls`, and a package that has the output as an input
+imports the DLL from its own package and not from the copy.
+
+A program the build runs before the fixup finds its inputs' DLLs on PATH,
+where nixpkgs' `setup.sh` puts each input's bin directory unless the package
+sets `strictDeps`.
+
 ## Rust
 
 `rustPlatform` ([`pkgs/build-support/rust`][rust]) builds Rust programs with
@@ -610,6 +661,9 @@ What remains of the goal includes:
 [by-name]: ../pkgs/by-name
 [cli]: https://novavero.ai/docs/nova-nix/cli
 [compare-hashes]: ../.github/cache/compare-rung-hashes.sh
+[dllpath-patch]: ../pkgs/by-name/bi/binutils-native-x86_64/dllpath.patch
+[dllpath-repo]: https://github.com/Novavero-AI/dllpath
+[dllpath-section]: https://github.com/Novavero-AI/dllpath/blob/v0.1.0/docs/reference/dllpath-section.md
 [fetchurl]: ../pkgs/build-support/fetchurl/default.nix
 [fetchzip]: ../pkgs/build-support/fetchzip/default.nix
 [gcc10]: ../pkgs/by-name/gc/gcc10/package.nix
