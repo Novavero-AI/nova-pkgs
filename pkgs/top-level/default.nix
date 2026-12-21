@@ -61,6 +61,7 @@ let
     # and gnumake-native are built by the bootstrap stdenv, whose builder is
     # busybox's sh and whose make is gnumake.
     bash = final.callPackage ../by-name/ba/bash/package.nix { stdenv = final.bootstrapStdenv; };
+    dllpath = final.callPackage ../by-name/dl/dllpath/package.nix { stdenv = final.bootstrapStdenv; };
     gnumake-native = final.callPackage ../by-name/gn/gnumake-native/package.nix {
       stdenv = final.bootstrapStdenv;
     };

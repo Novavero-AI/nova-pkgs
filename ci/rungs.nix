@@ -101,11 +101,13 @@
   ];
 
   # The bootstrap stdenv's compiler and linker wrappers on that toolchain,
-  # GNU make, which its GCC compiles to run recipes through bash, and GNU
-  # Bash built with them, the Bash stage.
+  # GNU make, which its GCC compiles to run recipes through bash, dllpath,
+  # which the stdenv's fixup will run, and GNU Bash built with them, the
+  # Bash stage.
   bash = [
     "bootstrapStdenv.cc"
     "gnumake-native"
+    "dllpath"
     "bash"
   ];
 
