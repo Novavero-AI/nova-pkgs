@@ -50,9 +50,10 @@
 # bootstrap stdenv's own packages are built by busybox's sh.
 #
 # The tools are busybox-w32's applets as the coreutils, sed, grep, awk and
-# tar, as the bootstrap stdenv's are, and gnumake-native as make, with bash
-# first on PATH, ahead of the applets, since busybox-w32 has an applet named
-# bash, its own ash.  gnumake-native is GNU make compiled by the bootstrap
+# tar, as the bootstrap stdenv's are, gnumake-native as make, and bash in
+# place of the applet of that name, busybox-w32's own ash, all in one
+# directory, where each reads file names and arguments as UTF-8 (tools.sh
+# says how).  gnumake-native is GNU make compiled by the bootstrap
 # stdenv's GCC, and gnumake, the make of the seed and bootstrap stdenvs,
 # compiled by TinyCC, is not: it runs a recipe that needs a shell from a
 # batch file whose lines end in CR LF, and bash reads the CR as part of each
@@ -90,9 +91,24 @@ let
   inherit (seedStdenv) applets;
   inherit (builtins.parseDrvName gcc-native-x86_64.name) version;
 
+  # The tools a build starts with, bash, the applets and make, which read file
+  # names and arguments as UTF-8 (tools.sh says how).
+  tools = derivation {
+    name = "stdenv-windows-tools";
+    inherit system;
+    builder = "${bash}/bin/bash.exe";
+    args = [
+      "-e"
+      ./tools.sh
+    ];
+    inherit applets bash;
+    make = gnumake-native;
+    manifest = ./utf-8.manifest;
+  };
+
   # The bash that runs every build.  .exe, since a program that Windows
   # starts needs a name it can open.
-  shell = "${bash}/bin/bash.exe";
+  shell = "${tools}/bin/bash.exe";
 
   # nixpkgs' generic stdenv's setup.sh, the commit it is fetched at and the
   # file's hash.
@@ -131,11 +147,7 @@ let
       ./stdenv-builder.sh
     ];
     inherit shell;
-    initialPath = [
-      bash
-      applets
-      gnumake-native
-    ];
+    initialPath = [ tools ];
     defaultNativeBuildInputs = [
       ./setup-hooks/dependency-flags.sh
       ./setup-hooks/unpack.sh
@@ -150,7 +162,7 @@ let
 in
 stdenv
 // {
-  inherit cc;
+  inherit cc tools;
 
   # lib.makeMkDerivation makes the package: it is named pname-version when it
   # has no name, meta and passthru stay out of its derivation, and it has

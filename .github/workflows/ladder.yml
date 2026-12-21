@@ -3672,7 +3672,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for rung in makeBinaryWrapper stdenv.cc stdenv; do
+          for rung in makeBinaryWrapper stdenv.tools stdenv.cc stdenv; do
             start=$SECONDS
             "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$rung"
             echo "== $rung built in $((SECONDS - start)) s"
@@ -3821,6 +3821,15 @@ jobs:
         shell: bash
         run: |
           "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A wrappers
+
+      # tests/ladder/stdenv.nix's names has bash run stdenv-names/check.sh,
+      # which gives the stdenv's tar, cp, chmod, bash and make file names and
+      # arguments that are not ASCII and compares them with what Windows
+      # holds.  A check that fails fails the build.
+      - name: The stdenv's tools read names that are not ASCII
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A names
 
       # tests/ladder/stdenv.nix's phases: a package that setup.sh runs through
       # its phases, whose build is a configure script and a makefile.  Each

@@ -268,7 +268,7 @@ rungs made:
 | binutils, MinGW-w64's headers and runtimes, and the GCC rungs but gcc46 | busybox-w32's `busybox.exe sh` | the seed stdenv's `setup.sh`: unpack, patch, configure, build and install |
 | the seed stdenv's applets, gcc46 and the bootstrap stdenv's wrappers | busybox-w32's `busybox.exe sh` | a script of their own |
 | `gnumake-native` and bash | busybox-w32's `busybox.exe sh` | the bootstrap stdenv's `setup.sh`: the seed stdenv's phases, then a fixup phase |
-| `makeBinaryWrapper`, the stdenv's wrappers and its `setup` | bash | a script of their own |
+| `makeBinaryWrapper`, the stdenv's tools, wrappers and `setup` | bash | a script of their own |
 | the stdenv's packages | bash | nixpkgs' `setup.sh`, sourced from the stdenv's `setup`: nixpkgs' phases |
 
 Nothing else starts a build. No `cmd.exe` runs, and until busybox-w32
