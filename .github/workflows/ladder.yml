@@ -3659,7 +3659,8 @@ jobs:
           pwsh -NoProfile -File .github/bootstrap/epoch-time.ps1
           if ($LASTEXITCODE -ne 0) { throw "msvcrt does not give -1 for the store's time in this zone" }
 
-      # The stdenv's wrappers and the stdenv, and GNU Hello built with it:
+      # makeBinaryWrapper, the wrappers it makes for the stdenv, the stdenv,
+      # and GNU Hello built with it:
       # the package set's hello package, configured, compiled and installed
       # by bash running setup.sh's phases, with the applets, GNU make and the
       # native x86_64 toolchain through the wrappers, each timed.  Hello's
@@ -3671,7 +3672,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for rung in stdenv.cc stdenv; do
+          for rung in makeBinaryWrapper stdenv.cc stdenv; do
             start=$SECONDS
             "$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$rung"
             echo "== $rung built in $((SECONDS - start)) s"

@@ -62,23 +62,24 @@
 # binutils-native-x86_64's, which run on x86_64 Windows and write
 # x86_64-w64-mingw32, so this stdenv's system is x86_64-windows, and
 # everything it builds is x86_64.  A build reaches them through cc,
-# nixpkgs' stdenv.cc: gcc, cc, g++, c++, ld and windres, the bootstrap
-# stdenv's wrappers (./bootstrap/default.nix says what they do) with bash
-# as the interpreter of each, and neither toolchain's bin directory is on PATH:
-# GNU make looks for a command with .exe in every directory of PATH before it
-# looks for it with no extension in any, so it runs a wrapper only while PATH
-# holds no program of the same name.  CC, CXX and LD name the wrappers, as the
+# nixpkgs' stdenv.cc: gcc, cc, g++, c++, ld and windres, programs that run
+# the toolchain's with the flags every build gets (wrap-cc.sh says which), as
+# the bootstrap stdenv's scripts do.  They are programs and not scripts so
+# that anything can start them, cmake and ninja as well as bash and make:
+# Windows starts an .exe, and reads no #! line.  Neither toolchain's bin
+# directory is on PATH, where a program of the same name could be found
+# before a wrapper.  CC, CXX and LD name the wrappers, as the
 # setup hooks of nixpkgs' cc and bintools wrappers name theirs, and AR
 # binutils' archiver by its path, since a command named ar is busybox's
-# applet.  OBJDUMP and STRIP name binutils' programs of those names by their
-# paths, as nixpkgs' bintools wrapper names them for a build, WINDRES names
-# cc's windres, and a build runs binutils' others by their paths.
+# applet.  OBJDUMP, RANLIB and STRIP name binutils' programs of those names by
+# their paths, as nixpkgs' bintools wrapper names them for a build, WINDRES
+# names cc's windres, and a build runs binutils' others by their paths.
 {
   lib,
   bash,
-  bootstrapStdenv,
   fetchurl,
   gnumake-native,
+  makeBinaryWrapper,
   seedStdenv,
   binutils-native-x86_64,
   gcc-native-x86_64,
@@ -101,20 +102,22 @@ let
     sha256 = "6d4bedeeb9a40cca94eed15bea2ce3ab77f65908470c62b62399ba9b04ac02ab";
   };
 
-  # The bootstrap stdenv's wrappers, each begun by the bash that runs it in
-  # place of /bin/sh, which a program started from bash would look for on the
-  # current drive, where no file of that name is (wrap-bash.sh says how).
+  # The compilers, the linker and the resource compiler with the flags every
+  # build gets, each a program that makeBinaryWrapper makes (wrap-cc.sh says
+  # how).
   cc = derivation {
-    name = "bash-gcc-wrapper-${version}";
+    name = "gcc-binary-wrapper-${version}";
     inherit system;
     builder = shell;
     args = [
       "-e"
-      ./wrap-bash.sh
+      ./wrap-cc.sh
     ];
-    bootstrapCc = bootstrapStdenv.cc;
-    inherit applets;
-    interpreter = "${bash}/bin/bash";
+    inherit applets makeBinaryWrapper;
+    compilers = "${gcc-native-x86_64}/bin";
+    linker = "${binutils-native-x86_64}/bin/ld.exe";
+    windres = "${binutils-native-x86_64}/bin/windres.exe";
+    specs = ./link.specs;
   };
 
   # The stdenv itself, as nixpkgs' generic stdenv is a derivation: the file a
@@ -175,6 +178,7 @@ stdenv
           LD = "ld";
           AR = "${binutils-native-x86_64}/bin/ar.exe";
           OBJDUMP = "${binutils-native-x86_64}/bin/objdump.exe";
+          RANLIB = "${binutils-native-x86_64}/bin/ranlib.exe";
           STRIP = "${binutils-native-x86_64}/bin/strip.exe";
           WINDRES = "windres";
           dllSearchPath = "${gcc-native-x86_64}/bin";
