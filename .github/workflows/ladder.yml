@@ -3364,8 +3364,8 @@ jobs:
         shell: bash
         run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" bash build
 
-      # The bootstrap stdenv's wrappers, then gnumake-native and bash built
-      # with them, each timed.
+      # The bootstrap stdenv's wrappers, then gnumake-native, dllpath and
+      # bash built with them, each timed.
       - name: Build the bootstrap stdenv's wrappers
         shell: bash
         run: |
@@ -3381,6 +3381,15 @@ jobs:
           start=$SECONDS
           "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gnumake-native
           echo "== gnumake-native built in $((SECONDS - start)) s"
+
+      # dllpath's build runs its own tests.
+      - name: Build dllpath
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$SECONDS
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A dllpath
+          echo "== dllpath built in $((SECONDS - start)) s"
 
       - name: Build bash
         shell: bash
