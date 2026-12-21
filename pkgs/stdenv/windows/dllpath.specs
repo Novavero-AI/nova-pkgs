@@ -1,0 +1,7 @@
+# nova-nix stdenv: the specs the compiler wrappers of the package set's
+# stdenv (wrap-cc.sh) give gcc-native-x86_64 after link.specs, whose header
+# says what a spec that begins with + does.  Every link reserves a slot with
+# room for a path for each imported DLL name.  The bootstrap stdenv, which
+# builds the dllpath that fills the slots, takes link.specs alone.
+*link:
++ --enable-dllpath-section

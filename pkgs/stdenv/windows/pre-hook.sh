@@ -60,7 +60,7 @@ respellPaths depsHostHost depsHostHostPropagated depsTargetTarget depsTargetTarg
 # flags configure writes into Makefiles and C strings, as GCC's does the
 # --with-as and --with-ld it is built with, and the install prefix and the
 # configure script a package names.
-respellPaths CONFIG_SITE AR OBJDUMP RANLIB STRIP dllSearchPath configureFlags prefix configureScript
+respellPaths CONFIG_SITE AR OBJDUMP RANLIB STRIP DLLPATH dllSearchPath configureFlags prefix configureScript
 
 # Each output's path, which setup.sh reads as $out and $prefix, and which
 # configure writes into the Makefiles it generates, where the backslash before

@@ -88,6 +88,7 @@ let
   gccNativeRoot = "pkgs.gcc-native-x86_64";
   wrappersRoot = "pkgs.stdenv.cc";
   stdenvRoot = "pkgs.stdenv";
+  dllpathRoot = "pkgs.dllpath";
   headersRoot = "pkgs.mingw-w64-headers-latest";
   checksRoot = "rust.checks";
   toolRoots = [
@@ -98,6 +99,7 @@ let
     gccNativeRoot
     wrappersRoot
     stdenvRoot
+    dllpathRoot
     headersRoot
   ];
 
@@ -303,12 +305,13 @@ runTests {
     ];
   };
 
-  "their flags use the ladder's C runtime and not Rust's, name binutils-native-x86_64's dlltool, write no time stamp and search the directories of libgcc_eh.a and libpthread.a" = {
+  "their flags use the ladder's C runtime and not Rust's, name binutils-native-x86_64's dlltool, write no time stamp, reserve the .dllpath slots and search the directories of libgcc_eh.a and libpthread.a" = {
     expr = g.variable "linkFlags" checks;
     expected = builtins.concatStringsSep " " [
       "-C link-self-contained=no"
       "-C dlltool=${binutils}/bin/dlltool.exe"
       "-C link-arg=-Wl,--no-insert-timestamp"
+      "-C link-arg=-Wl,--enable-dllpath-section"
       "-L native=${outputNamed libgccEhName}/lib"
       "-L native=${outputNamed pthreadsName}/lib"
     ];

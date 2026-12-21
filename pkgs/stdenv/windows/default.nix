@@ -31,7 +31,11 @@
 #   setup-hooks/dependency-flags.sh
 #                                gives the compiler and the linker each
 #                                dependency's include and lib directories
-#   setup-hooks/bundle-dlls.sh   copies each DLL an output imports beside it
+#   setup-hooks/dll-paths.sh     writes the store path of each DLL an output
+#                                imports into the file that imports it
+#   setup-hooks/bundle-dlls.sh   copies beside a program linked without the
+#                                slots dll-paths.sh writes, such as a
+#                                prebuilt one, each DLL it imports
 #   setup-hooks/license-files.sh copies the license files of the source into
 #                                each output
 #
@@ -84,6 +88,7 @@
   seedStdenv,
   binutils-native-x86_64,
   gcc-native-x86_64,
+  dllpath,
   unusedPrebuilt,
 }:
 let
@@ -134,6 +139,7 @@ let
     linker = "${binutils-native-x86_64}/bin/ld.exe";
     windres = "${binutils-native-x86_64}/bin/windres.exe";
     specs = ./link.specs;
+    dllpathSpecs = ./dllpath.specs;
   };
 
   # The stdenv itself, as nixpkgs' generic stdenv is a derivation: the file a
@@ -152,6 +158,7 @@ let
       ./setup-hooks/dependency-flags.sh
       ./setup-hooks/unpack.sh
       ./setup-hooks/configure.sh
+      ./setup-hooks/dll-paths.sh
       ./setup-hooks/bundle-dlls.sh
       ./setup-hooks/license-files.sh
       cc
@@ -194,6 +201,7 @@ stdenv
           STRIP = "${binutils-native-x86_64}/bin/strip.exe";
           WINDRES = "windres";
           dllSearchPath = "${gcc-native-x86_64}/bin";
+          DLLPATH = "${dllpath}/bin/dllpath.exe";
           CONFIG_SITE = ./config.site;
           # The target gcc-native-x86_64 is configured for, which
           # gcc -dumpmachine prints, since config.guess cannot work out the

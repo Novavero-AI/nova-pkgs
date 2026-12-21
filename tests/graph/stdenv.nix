@@ -2,9 +2,10 @@
 # stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, the set's
 # other five packages built with it, flags, names, prng and phases, add to the
 # closure of the tools it is made of, busybox-w32, GNU make, the seed stdenv's
-# applets, the native x86_64 binutils and GCC, and bash and gnumake-native
-# with the bootstrap stdenv's wrappers they are built with.  The leaves it adds are nixpkgs'
-# setup.sh and the archives of Hello, sed and zlib, every derivation but those
+# applets, the native x86_64 binutils and GCC, and bash, gnumake-native
+# and dllpath with the bootstrap stdenv's wrappers they are built with.  The
+# leaves it adds are nixpkgs' setup.sh and the archives of Hello, sed and
+# zlib, every derivation but those
 # fetches is x86_64-windows, and it reads no input source but the stdenv's own
 # files, the packages' source directories, the checks' sources and what
 # evaluation writes as text.  Its builds are run by bash, which sources the
@@ -14,10 +15,10 @@
 # make would run before a wrapper of the same name; CC, CXX and LD name the
 # wrappers, AR binutils' archiver, and nothing sets the C_INCLUDE_PATH the
 # seed stdenv sets for TinyCC; OBJDUMP and STRIP name binutils' programs,
-# WINDRES the windres wrapper, and the fixup looks for a DLL in GCC's bin
-# directory first.  Its wrappers are programs makeBinaryWrapper makes, and
-# those and the bootstrap stdenv's are written from gcc-native-x86_64's drivers and
-# binutils-native-x86_64's linker.
+# WINDRES the windres wrapper, DLLPATH dllpath, and the fixup looks for a
+# DLL in GCC's bin directory first.  Its wrappers are programs
+# makeBinaryWrapper makes, and those and the bootstrap stdenv's are written
+# from gcc-native-x86_64's drivers and binutils-native-x86_64's linker.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
@@ -31,6 +32,7 @@ let
   binutilsNativeRoot = "pkgs.binutils-native-x86_64";
   gccNativeRoot = "pkgs.gcc-native-x86_64";
   bashRoot = "pkgs.bash";
+  dllpathRoot = "pkgs.dllpath";
   toolRoots = [
     busyboxRoot
     gnumakeRoot
@@ -39,6 +41,7 @@ let
     gccNativeRoot
     nativeMakeRoot
     bashRoot
+    dllpathRoot
   ];
   bootstrapWrappersRoot = "pkgs.bootstrapStdenv.cc";
   makeWrapperRoot = "pkgs.makeBinaryWrapper";
@@ -147,6 +150,8 @@ runTests (
       "configure.sh"
       "default-builder.sh"
       "dependency-flags.sh"
+      "dll-paths.sh"
+      "dllpath.specs"
       "launcher.h"
       "license-files.sh"
       "link.specs"
@@ -200,8 +205,8 @@ runTests (
         (argumentNames stdenv)
         (g.variable "shell" stdenv)
         (g.variable "setup" stdenv)
-        (map nameOfPath (g.take 5 (g.wordsOf "defaultNativeBuildInputs" stdenv)))
-        (g.drop 5 (g.wordsOf "defaultNativeBuildInputs" stdenv))
+        (map nameOfPath (g.take 6 (g.wordsOf "defaultNativeBuildInputs" stdenv)))
+        (g.drop 6 (g.wordsOf "defaultNativeBuildInputs" stdenv))
         (map (line: g.hasInfix line (g.variable "preHook" stdenv)) [
           "export NIX_NO_SELF_RPATH=1"
           "export BB_OVERRIDE_APPLETS=make"
@@ -219,6 +224,7 @@ runTests (
           "dependency-flags.sh"
           "unpack.sh"
           "configure.sh"
+          "dll-paths.sh"
           "bundle-dlls.sh"
           "license-files.sh"
         ]
@@ -241,12 +247,13 @@ runTests (
       ];
     };
 
-    "OBJDUMP, RANLIB and STRIP name binutils-native-x86_64's programs, WINDRES the windres wrapper, and the fixup looks in gcc-native-x86_64's bin directory first" = {
+    "OBJDUMP, RANLIB and STRIP name binutils-native-x86_64's programs, WINDRES the windres wrapper, DLLPATH dllpath's program, and the fixup looks in gcc-native-x86_64's bin directory first" = {
       expr = map (name: g.variable name hello) [
         "OBJDUMP"
         "RANLIB"
         "STRIP"
         "WINDRES"
+        "DLLPATH"
         "dllSearchPath"
       ];
       expected = [
@@ -254,6 +261,7 @@ runTests (
         (binutilsProgram "ranlib")
         (binutilsProgram "strip")
         "windres"
+        "${g.outputOf dllpathRoot}/bin/dllpath.exe"
         "${g.outputOf gccNativeRoot}/bin"
       ];
     };

@@ -18,6 +18,13 @@
 #   -C link-arg=-Wl,--no-insert-timestamp
 #                               a program carries no time stamp, as the
 #                               stdenv's own links carry none
+#   -C link-arg=-Wl,--enable-dllpath-section
+#                               a slot for a path in each imported DLL
+#                               name, which the fixup fills with the DLL's
+#                               store path, as for the stdenv's own links:
+#                               rustc runs gcc.exe itself, so the stdenv's
+#                               compiler wrapper, which passes the flag to
+#                               every other link, never sees this one
 #   -L native=                  libgcc_eh.a (./libgcc-eh.nix) and the
 #                               libpthread.a that rustc's link line names
 #
@@ -91,6 +98,7 @@ let
       "-C link-self-contained=no"
       "-C dlltool=${binutils-native-x86_64}/bin/dlltool.exe"
       "-C link-arg=-Wl,--no-insert-timestamp"
+      "-C link-arg=-Wl,--enable-dllpath-section"
       "-L native=${libgccEh}/lib"
       "-L native=${mingw-w64-pthreads}/lib"
     ];
