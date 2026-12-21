@@ -40,6 +40,15 @@
 # binutils/configure.ac) and opcodes' table generators run in maintainer
 # mode alone (the @MAINT@ prerequisite of the $(srcdir)/i386%tbl.h rule in
 # opcodes/Makefile.am).
+#
+# ./dllpath.patch gives ld --enable-dllpath-section, which pads each DLL
+# name a program imports, at load time or delay-loaded, to a slot of
+# --dllpath-size bytes and lists the slots in a .dllpath section, format
+# version 3; dllpath (pkgs/by-name/dl/dllpath) then writes each DLL's store
+# path into its slot, as an ELF RUNPATH names where a library is.  The
+# package set's stdenv links with the flag (pkgs/stdenv/windows/wrap-cc.sh);
+# without it ld writes the bytes it writes unpatched.  The ladder's other
+# binutils are not patched.
 {
   seedStdenv,
   binutils-x86_64,
@@ -58,6 +67,8 @@ seedStdenv.mkDerivation {
   inherit pname;
 
   inherit (binutils-x86_64) src;
+
+  patches = [ ./dllpath.patch ];
 
   buildInputs = [
     gcc-latest

@@ -1,0 +1,683 @@
+ld: --enable-dllpath-section, a slot for a path in each imported DLL name
+
+With --enable-dllpath-section, ld pads each DLL name of the import and
+delay import tables to --dllpath-size bytes (301 unless given) and lists
+the slots in a .dllpath section, format version 3: the slot size, the
+number of slots of each table, each slot's RVA with the RVA of the
+descriptor that names it, and the names.  A tool such as dllpath
+(https://github.com/Novavero-AI/dllpath) then writes each DLL's absolute
+path into its slot in place.  A link where two descriptors would share a
+slot fails.  --disable-dllpath-section, the default,
+leaves the link as it was.
+
+Ported from the slot reservation and section code of the ld-fixpath
+branch of https://github.com/nixcloud/binutils-gdb, commit
+40bde53ef9bc979214eb00772d31df9e826c0c6c, onto binutils 2.46: renamed
+after GNU ld's conventions, without --fixpath-dll-dir and its link-time
+paths, and with each slot's and descriptor's address in the section.
+
+diff --git a/ld/emultempl/pe.em b/ld/emultempl/pe.em
+index 46abac7..b0b35d7 100644
+--- a/ld/emultempl/pe.em
++++ b/ld/emultempl/pe.em
+@@ -323,6 +323,9 @@ gld${EMULATION_NAME}_add_options
+     {"disable-wdmdriver", no_argument, NULL, OPTION_DISABLE_WDM_DRIVER},
+     {"tsaware", no_argument, NULL, OPTION_TERMINAL_SERVER_AWARE},
+     {"disable-tsaware", no_argument, NULL, OPTION_DISABLE_TERMINAL_SERVER_AWARE},
++    {"enable-dllpath-section", no_argument, NULL, OPTION_ENABLE_DLLPATH_SECTION},
++    {"disable-dllpath-section", no_argument, NULL, OPTION_DISABLE_DLLPATH_SECTION},
++    {"dllpath-size", required_argument, NULL, OPTION_DLLPATH_SIZE},
+     {"build-id", optional_argument, NULL, OPTION_BUILD_ID},
+ #ifdef PDB_H
+     {"pdb", required_argument, NULL, OPTION_PDB},
+@@ -475,6 +478,12 @@ gld${EMULATION_NAME}_list_options (FILE *file)
+   fprintf (file, _("  --[disable-]no-bind                Do not bind this image\n"));
+   fprintf (file, _("  --[disable-]wdmdriver              Driver uses the WDM model\n"));
+   fprintf (file, _("  --[disable-]tsaware                Image is Terminal Server aware\n"));
++  fprintf (file, _("  --enable-dllpath-section           Reserve room for a path in each imported\n"
++		   "                                       DLL name and list the slots in a\n"
++		   "                                       .dllpath section\n"));
++  fprintf (file, _("  --disable-dllpath-section          Do not reserve room for paths (default)\n"));
++  fprintf (file, _("  --dllpath-size=<size>              Bytes reserved per DLL name, including\n"
++		   "                                       the terminating NUL (default 301)\n"));
+   fprintf (file, _("  --build-id[=STYLE]                 Generate build ID\n"));
+ #ifdef PDB_H
+   fprintf (file, _("  --pdb=[FILENAME]                   Generate PDB file\n"));
+@@ -914,6 +923,22 @@ gld${EMULATION_NAME}_handle_option (int optc)
+     case OPTION_DISABLE_TERMINAL_SERVER_AWARE:
+       pe_dll_characteristics &= ~ IMAGE_DLLCHARACTERISTICS_TERMINAL_SERVER_AWARE;
+       break;
++    case OPTION_ENABLE_DLLPATH_SECTION:
++      pe_dll_enable_dllpath_section = 1;
++      break;
++    case OPTION_DISABLE_DLLPATH_SECTION:
++      pe_dll_enable_dllpath_section = 0;
++      break;
++    case OPTION_DLLPATH_SIZE:
++      {
++	char *end;
++	unsigned long val = strtoul (optarg, &end, 0);
++
++	if (*end != '\0' || val < 2 || val > 0x10000)
++	  fatal (_("%P: invalid --dllpath-size: %s\n"), optarg);
++	pe_dll_dllpath_size = val;
++      }
++      break;
+     case OPTION_BUILD_ID:
+       free ((char *) emit_build_id);
+       emit_build_id = NULL;
+@@ -1885,6 +1910,10 @@ gld${EMULATION_NAME}_after_open (void)
+ 	  }
+       }
+   }
++
++  /* Reserve room for a path in each DLL name and create the .dllpath
++     section.  */
++  pe_dllpath_build_section (link_info.output_bfd, &link_info);
+ }
+ 
+ static void
+@@ -2124,6 +2153,9 @@ gld${EMULATION_NAME}_finish (void)
+ 	asec->flags |= SEC_DATA;
+       }
+   }
++
++  /* All sections are placed now: write the .dllpath contents.  */
++  pe_dllpath_fill_section (link_info.output_bfd, &link_info);
+ }
+ 
+ 
+diff --git a/ld/emultempl/pep.em b/ld/emultempl/pep.em
+index 280949b..7bdee25 100644
+--- a/ld/emultempl/pep.em
++++ b/ld/emultempl/pep.em
+@@ -341,6 +341,9 @@ gld${EMULATION_NAME}_add_options
+     {"disable-no-bind", no_argument, NULL, OPTION_DISABLE_NO_BIND},
+     {"disable-wdmdriver", no_argument, NULL, OPTION_DISABLE_WDM_DRIVER},
+     {"disable-tsaware", no_argument, NULL, OPTION_DISABLE_TERMINAL_SERVER_AWARE},
++    {"enable-dllpath-section", no_argument, NULL, OPTION_ENABLE_DLLPATH_SECTION},
++    {"disable-dllpath-section", no_argument, NULL, OPTION_DISABLE_DLLPATH_SECTION},
++    {"dllpath-size", required_argument, NULL, OPTION_DLLPATH_SIZE},
+     {NULL, no_argument, NULL, 0}
+   };
+ 
+@@ -476,6 +479,12 @@ gld${EMULATION_NAME}_list_options (FILE *file)
+   fprintf (file, _("  --[disable-]no-bind                Do not bind this image\n"));
+   fprintf (file, _("  --[disable-]wdmdriver              Driver uses the WDM model\n"));
+   fprintf (file, _("  --[disable-]tsaware                Image is Terminal Server aware\n"));
++  fprintf (file, _("  --enable-dllpath-section           Reserve room for a path in each imported\n"
++		   "                                       DLL name and list the slots in a\n"
++		   "                                       .dllpath section\n"));
++  fprintf (file, _("  --disable-dllpath-section          Do not reserve room for paths (default)\n"));
++  fprintf (file, _("  --dllpath-size=<size>              Bytes reserved per DLL name, including\n"
++		   "                                       the terminating NUL (default 301)\n"));
+   fprintf (file, _("  --build-id[=STYLE]                 Generate build ID\n"));
+ #ifdef PDB_H
+   fprintf (file, _("  --pdb=[FILENAME]                   Generate PDB file\n"));
+@@ -883,6 +892,22 @@ gld${EMULATION_NAME}_handle_option (int optc)
+     case OPTION_DISABLE_TERMINAL_SERVER_AWARE:
+       pe_dll_characteristics &= ~ IMAGE_DLLCHARACTERISTICS_TERMINAL_SERVER_AWARE;
+       break;
++    case OPTION_ENABLE_DLLPATH_SECTION:
++      pep_dll_enable_dllpath_section = 1;
++      break;
++    case OPTION_DISABLE_DLLPATH_SECTION:
++      pep_dll_enable_dllpath_section = 0;
++      break;
++    case OPTION_DLLPATH_SIZE:
++      {
++	char *end;
++	unsigned long val = strtoul (optarg, &end, 0);
++
++	if (*end != '\0' || val < 2 || val > 0x10000)
++	  fatal (_("%P: invalid --dllpath-size: %s\n"), optarg);
++	pep_dll_dllpath_size = val;
++      }
++      break;
+     case OPTION_BUILD_ID:
+       free ((char *) emit_build_id);
+       emit_build_id = NULL;
+@@ -1799,6 +1824,10 @@ gld${EMULATION_NAME}_after_open (void)
+ 	  }
+       }
+   }
++
++  /* Reserve room for a path in each DLL name and create the .dllpath
++     section.  */
++  pep_dllpath_build_section (link_info.output_bfd, &link_info);
+ }
+ 
+ static void
+@@ -1964,6 +1993,9 @@ gld${EMULATION_NAME}_finish (void)
+ 	asec->flags |= SEC_DATA;
+       }
+   }
++
++  /* All sections are placed now: write the .dllpath contents.  */
++  pep_dllpath_fill_section (link_info.output_bfd, &link_info);
+ }
+ 
+ 
+diff --git a/ld/ldlex.h b/ld/ldlex.h
+index 85e06b6..6a21030 100644
+--- a/ld/ldlex.h
++++ b/ld/ldlex.h
+@@ -392,6 +392,10 @@ enum option_values
+   /* Used by emultempl/pep.em.  */
+   OPTION_DISABLE_HIGH_ENTROPY_VA,
+   OPTION_HIGH_ENTROPY_VA,
++  /* The .dllpath section, used by emultempl/pe.em and emultempl/pep.em.  */
++  OPTION_ENABLE_DLLPATH_SECTION,
++  OPTION_DISABLE_DLLPATH_SECTION,
++  OPTION_DLLPATH_SIZE,
+   /* Used by emultempl/ppc32elf.em.  */
+   OPTION_NEW_PLT,
+   OPTION_OLD_PLT,
+diff --git a/ld/pe-dll.c b/ld/pe-dll.c
+index f43bd14..fc9f238 100644
+--- a/ld/pe-dll.c
++++ b/ld/pe-dll.c
+@@ -162,6 +162,15 @@ int pe_use_coff_long_section_names = -1;
+ int pe_leading_underscore = -1;
+ int pe_dll_enable_reloc_section = 1;
+ 
++/* The .dllpath section: with --enable-dllpath-section, every imported DLL
++   name gets pe_dll_dllpath_size bytes (including the terminating NUL), and
++   a .dllpath section lists the slots, so that a tool such as dllpath
++   (https://github.com/Novavero-AI/dllpath) can later write each DLL's
++   absolute path into its slot in place, as an ELF RUNPATH names where a
++   library is found.  */
++int pe_dll_enable_dllpath_section = 0;
++unsigned int pe_dll_dllpath_size = 301;
++
+ /* Static variables and types.  */
+ 
+ static bfd_vma image_base;
+@@ -3686,6 +3695,421 @@ pe_output_file_set_long_section_names (bfd *abfd)
+     einfo (_("%X%P: error: can't use long section names on this arch\n"));
+ }
+ 
++/* The .dllpath section.
++
++   The DLL names of the import directory (.idata$2) and of the delay
++   import directory (.didat$2) are not created by the linker but come
++   from the import libraries: every import descriptor references its
++   DLL name through a relocation, usually into a separate .idata$7 /
++   .didat$7 (dlltool) or .idata$6 (MS style) input section that holds
++   nothing but the zero padded name.  For every descriptor we follow
++   that relocation and grow the name's input section, so that the name
++   gets pe_dll_dllpath_size bytes (including the terminating NUL) of
++   zero initialized space: its slot.  A tool such as dllpath can then
++   write the DLL's absolute path into the slot in place.
++
++   The .dllpath section, format version 3, lists the slots (all numbers
++   are 32 bit little endian):
++
++     version (3)
++     slot size
++     number of slots of the import directory
++     number of slots of the delay import directory
++     for each slot, those of the import directory first:
++       the RVA of the slot
++       the RVA of the import descriptor that names it
++     the DLL names, NUL terminated, one per slot in the same order
++
++   The size of the section only depends on the names, so it is created
++   before section placement (pe_dllpath_build_section, from after_open),
++   while the contents are written once the final addresses are known
++   (pe_dllpath_fill_section, from finish).  */
++
++#define DLLPATH_VERSION 3
++
++struct dllpath_import
++{
++  asection *desc_sec;	/* Input section holding the descriptor.  */
++  bfd_vma desc_off;	/* Offset of the descriptor in DESC_SEC.  */
++  asection *name_sec;	/* Input section holding the DLL name.  */
++  bfd_vma name_off;	/* Offset of the DLL name in NAME_SEC.  */
++  char *dll_name;
++  bool delayed;
++};
++
++static struct dllpath_import *dllpath_imports;
++static size_t dllpath_num_imports;
++static asection *dllpath_s;
++
++/* Find the reloc at REL_OFF in SEC (with CONTENTS) and return the
++   section and offset it points to in *TSEC and *TOFF.  */
++
++static bool
++dllpath_resolve_reloc (asection *sec, const bfd_byte *contents,
++		       arelent **relocs, long nrelocs, bfd_vma rel_off,
++		       asection **tsec, bfd_vma *toff)
++{
++  long i;
++
++  for (i = 0; i < nrelocs; i++)
++    {
++      arelent *rel = relocs[i];
++      asymbol *sym;
++      /* PE relocs are REL, the addend lives in the section contents.  */
++      bfd_vma addend;
++
++      if (rel->address != rel_off
++	  || rel->sym_ptr_ptr == NULL || *rel->sym_ptr_ptr == NULL)
++	continue;
++
++      sym = *rel->sym_ptr_ptr;
++      addend = bfd_get_32 (sec->owner, contents + rel_off);
++
++      if (bfd_is_und_section (sym->section)
++	  || bfd_is_com_section (sym->section))
++	{
++	  struct bfd_link_hash_entry *h;
++
++	  h = bfd_link_hash_lookup (link_info.hash, sym->name,
++				    false, false, true);
++	  if (h == NULL
++	      || (h->type != bfd_link_hash_defined
++		  && h->type != bfd_link_hash_defweak))
++	    return false;
++	  *tsec = h->u.def.section;
++	  *toff = h->u.def.value + addend;
++	}
++      else
++	{
++	  *tsec = sym->section;
++	  *toff = sym->value + addend;
++	}
++      return true;
++    }
++
++  return false;
++}
++
++/* Make sure the NUL terminated string at TOFF in TSEC is followed by
++   enough zero bytes for a slot of pe_dll_dllpath_size bytes, growing
++   the section if needed.  The name is returned in *NAME.  */
++
++static bool
++dllpath_reserve_name (asection *tsec, bfd_vma toff, char **name)
++{
++  bfd_byte *buf = NULL;
++  bfd_size_type size = tsec->size;
++  bfd_size_type len, i, need;
++
++  if (toff >= size || !bfd_malloc_and_get_section (tsec->owner, tsec, &buf))
++    {
++      einfo (_("%X%P: dllpath: %pB(%pA): cannot read DLL name\n"),
++	     tsec->owner, tsec);
++      free (buf);
++      return false;
++    }
++
++  len = strnlen ((const char *) buf + toff, size - toff);
++  if (toff + len >= size)
++    {
++      einfo (_("%X%P: dllpath: %pB(%pA): DLL name is not NUL terminated\n"),
++	     tsec->owner, tsec);
++      free (buf);
++      return false;
++    }
++  *name = xstrdup ((const char *) buf + toff);
++
++  if (len + 1 > pe_dll_dllpath_size)
++    {
++      einfo (_("%X%P: dllpath: DLL name `%s' (%u bytes) does not fit into "
++	       "--dllpath-size=%u\n"),
++	     *name, (unsigned) (len + 1), pe_dll_dllpath_size);
++      free (buf);
++      return false;
++    }
++
++  /* Only zero padding may follow the name, otherwise growing the section
++     would move data that something else refers to.  */
++  for (i = toff + len; i < size; i++)
++    if (buf[i] != 0)
++      {
++	einfo (_("%X%P: dllpath: %pB(%pA): DLL name `%s' is not at the end "
++		 "of its section, cannot reserve its slot\n"),
++	       tsec->owner, tsec, *name);
++	free (buf);
++	return false;
++      }
++
++  need = toff + pe_dll_dllpath_size;
++  if (need > size)
++    {
++      bfd_byte *nbuf = xcalloc (need, 1);
++
++      memcpy (nbuf, buf, size);
++      tsec->contents = nbuf;
++      tsec->flags |= SEC_IN_MEMORY | SEC_HAS_CONTENTS;
++      tsec->rawsize = 0;
++      bfd_set_section_size (tsec, need);
++      if (bfd_get_flavour (tsec->owner) == bfd_target_coff_flavour
++	  && coff_section_data (tsec->owner, tsec) != NULL
++	  && coff_section_data (tsec->owner, tsec)->contents != NULL)
++	coff_section_data (tsec->owner, tsec)->contents = nbuf;
++    }
++
++  free (buf);
++  return true;
++}
++
++static void
++dllpath_scan_descriptors (bfd *ibfd, asection *sec, bool delayed)
++{
++  /* IMAGE_IMPORT_DESCRIPTOR: 20 bytes, Name RVA at offset 12.
++     ImgDelayDescr: 32 bytes, DLL name RVA at offset 4.  */
++  const bfd_vma desc_size = delayed ? 32 : 20;
++  const bfd_vma name_field = delayed ? 4 : 12;
++  bfd_byte *contents = NULL;
++  arelent **relocs = NULL;
++  asymbol **symbols;
++  long rel_size, nrelocs;
++  bfd_vma off;
++  size_t i;
++
++  if (sec->size < desc_size || (sec->flags & SEC_EXCLUDE) != 0)
++    return;
++
++  if (!bfd_generic_link_read_symbols (ibfd))
++    {
++      einfo (_("%X%P: dllpath: %pB: could not read symbols: %E\n"), ibfd);
++      return;
++    }
++  symbols = bfd_get_outsymbols (ibfd);
++
++  rel_size = bfd_get_reloc_upper_bound (ibfd, sec);
++  if (rel_size <= 0
++      || !bfd_malloc_and_get_section (ibfd, sec, &contents))
++    {
++      einfo (_("%X%P: dllpath: %pB(%pA): cannot read import descriptor\n"),
++	     ibfd, sec);
++      free (contents);
++      return;
++    }
++  relocs = xmalloc (rel_size);
++  nrelocs = bfd_canonicalize_reloc (ibfd, sec, relocs, symbols);
++  if (nrelocs < 0)
++    {
++      einfo (_("%X%P: dllpath: %pB(%pA): unable to process relocs: %E\n"),
++	     ibfd, sec);
++      goto out;
++    }
++
++  for (off = 0; off + desc_size <= sec->size; off += desc_size)
++    {
++      asection *tsec;
++      bfd_vma toff;
++      char *name;
++      struct dllpath_import *imp;
++
++      if (!dllpath_resolve_reloc (sec, contents, relocs, nrelocs,
++				  off + name_field, &tsec, &toff))
++	{
++	  einfo (_("%X%P: dllpath: %pB(%pA+%#" PRIx64 "): cannot find the "
++		   "DLL name of the import descriptor\n"),
++		 ibfd, sec, (uint64_t) off);
++	  continue;
++	}
++      for (i = 0; i < dllpath_num_imports; i++)
++	if (dllpath_imports[i].name_sec == tsec
++	    && dllpath_imports[i].name_off == toff)
++	  break;
++      if (i < dllpath_num_imports)
++	{
++	  /* An auto-imported variable fixed up with no runtime pseudo
++	     relocation, or a version 1 one, gets a descriptor of its own
++	     that names the DLL by the import library's string.
++	     Each slot belongs to one descriptor.  */
++	  einfo (_("%X%P: dllpath: %pB(%pA+%#" PRIx64 "): `%s' has more than "
++		   "one import descriptor for one name, as an auto-imported "
++		   "variable gives it without --enable-runtime-pseudo-reloc-v2\n"),
++		 ibfd, sec, (uint64_t) off, dllpath_imports[i].dll_name);
++	  continue;
++	}
++      if (!dllpath_reserve_name (tsec, toff, &name))
++	continue;
++
++      dllpath_imports = xrealloc (dllpath_imports,
++				  (dllpath_num_imports + 1)
++				  * sizeof (*dllpath_imports));
++      imp = &dllpath_imports[dllpath_num_imports++];
++      imp->desc_sec = sec;
++      imp->desc_off = off;
++      imp->name_sec = tsec;
++      imp->name_off = toff;
++      imp->dll_name = name;
++      imp->delayed = delayed;
++    }
++
++ out:
++  free (relocs);
++  free (contents);
++}
++
++/* Called from after_open, once all input files (including the import
++   objects synthesized by ld itself) are known.  */
++
++void
++pe_dllpath_build_section (bfd *abfd, struct bfd_link_info *info)
++{
++  lang_input_statement_type *dllpath_file;
++  bfd *dllpath_bfd;
++  bfd_size_type size;
++  bfd *ibfd;
++  size_t i;
++
++  if (!pe_dll_enable_dllpath_section || bfd_link_relocatable (info))
++    return;
++
++  for (ibfd = info->input_bfds; ibfd != NULL; ibfd = ibfd->link.next)
++    {
++      asection *sec;
++
++      if (bfd_get_flavour (ibfd) != bfd_target_coff_flavour)
++	continue;
++      for (sec = ibfd->sections; sec != NULL; sec = sec->next)
++	if (strcmp (sec->name, ".idata$2") == 0)
++	  dllpath_scan_descriptors (ibfd, sec, false);
++	else if (strcmp (sec->name, ".didat$2") == 0)
++	  dllpath_scan_descriptors (ibfd, sec, true);
++    }
++
++  size = 16 + 8 * (bfd_size_type) dllpath_num_imports;
++  for (i = 0; i < dllpath_num_imports; i++)
++    size += strlen (dllpath_imports[i].dll_name) + 1;
++
++  dllpath_file = lang_add_input_file ("dllpath stuff",
++				      lang_input_file_is_fake_enum, NULL);
++  dllpath_file->the_bfd = dllpath_bfd
++    = bfd_create ("dllpath stuff", abfd);
++  if (dllpath_bfd == NULL
++      || !bfd_set_arch_mach (dllpath_bfd, bfd_get_arch (abfd),
++			     bfd_get_mach (abfd)))
++    {
++      fatal (_("%P: can not create BFD: %E\n"));
++      return;
++    }
++
++  dllpath_s = bfd_make_section_old_way (dllpath_bfd, ".dllpath");
++  if (dllpath_s == NULL
++      || !bfd_set_section_flags (dllpath_s, (SEC_HAS_CONTENTS
++					     | SEC_ALLOC
++					     | SEC_LOAD
++					     | SEC_READONLY
++					     | SEC_DATA
++					     | SEC_KEEP
++					     | SEC_IN_MEMORY))
++      || !bfd_set_section_alignment (dllpath_s, 2))
++    {
++      einfo (_("%X%P: can not create .dllpath section: %E\n"));
++      dllpath_s = NULL;
++      return;
++    }
++  bfd_set_section_size (dllpath_s, size);
++  dllpath_s->contents = xcalloc (size, 1);
++
++  ldlang_add_file (dllpath_file);
++}
++
++/* The address of IMP's descriptor and of its slot.  */
++
++static bfd_vma
++dllpath_desc_vma (const struct dllpath_import *imp)
++{
++  return (imp->desc_sec->output_section->vma
++	  + imp->desc_sec->output_offset + imp->desc_off);
++}
++
++static bfd_vma
++dllpath_slot_vma (const struct dllpath_import *imp)
++{
++  return (imp->name_sec->output_section->vma
++	  + imp->name_sec->output_offset + imp->name_off);
++}
++
++/* Slots of the import directory first, each group in the order of its
++   descriptors.  */
++
++static int
++dllpath_import_cmp (const void *a, const void *b)
++{
++  const struct dllpath_import *ia = a;
++  const struct dllpath_import *ib = b;
++  bfd_vma va = dllpath_desc_vma (ia);
++  bfd_vma vb = dllpath_desc_vma (ib);
++
++  if (ia->delayed != ib->delayed)
++    return ia->delayed ? 1 : -1;
++  return va < vb ? -1 : va > vb ? 1 : 0;
++}
++
++/* Called from finish, after all sections have been placed.  */
++
++void
++pe_dllpath_fill_section (bfd *abfd, struct bfd_link_info *info)
++{
++  bfd_vma base;
++  bfd_byte *p;
++  size_t i, n_idata = 0, n_didata = 0;
++
++  if (dllpath_s == NULL || bfd_link_relocatable (info))
++    return;
++
++  for (i = 0; i < dllpath_num_imports; i++)
++    {
++      const struct dllpath_import *imp = &dllpath_imports[i];
++      asection *dos = imp->desc_sec->output_section;
++      asection *nos = imp->name_sec->output_section;
++
++      if (dos == NULL || bfd_is_abs_section (dos)
++	  || nos == NULL || bfd_is_abs_section (nos))
++	{
++	  einfo (_("%X%P: dllpath: %pB(%pA): the import descriptor or its "
++		   "DLL name was discarded\n"),
++		 imp->desc_sec->owner, imp->desc_sec);
++	  return;
++	}
++      if (imp->delayed)
++	n_didata++;
++      else
++	n_idata++;
++    }
++
++  qsort (dllpath_imports, dllpath_num_imports, sizeof (*dllpath_imports),
++	 dllpath_import_cmp);
++
++  base = pe_data (abfd)->pe_opthdr.ImageBase;
++  p = dllpath_s->contents;
++  bfd_put_32 (abfd, DLLPATH_VERSION, p);
++  bfd_put_32 (abfd, pe_dll_dllpath_size, p + 4);
++  bfd_put_32 (abfd, n_idata, p + 8);
++  bfd_put_32 (abfd, n_didata, p + 12);
++  p += 16;
++  for (i = 0; i < dllpath_num_imports; i++)
++    {
++      bfd_put_32 (abfd, dllpath_slot_vma (&dllpath_imports[i]) - base, p);
++      bfd_put_32 (abfd, dllpath_desc_vma (&dllpath_imports[i]) - base, p + 4);
++      p += 8;
++    }
++  for (i = 0; i < dllpath_num_imports; i++)
++    {
++      size_t len = strlen (dllpath_imports[i].dll_name) + 1;
++
++      memcpy (p, dllpath_imports[i].dll_name, len);
++      p += len;
++    }
++
++  if (p != dllpath_s->contents + dllpath_s->size)
++    einfo (_("%X%P: dllpath: internal error: .dllpath size mismatch\n"));
++}
++
+ /* These are the main functions, called from the emulation.  The first
+    is called after the bfds are read, so we can guess at how much space
+    we need.  The second is called after everything is placed, so we
+diff --git a/ld/pe-dll.h b/ld/pe-dll.h
+index a23a7b2..0420cf2 100644
+--- a/ld/pe-dll.h
++++ b/ld/pe-dll.h
+@@ -39,6 +39,8 @@ extern int pe_use_nul_prefixed_import_tables;
+ extern int pe_use_coff_long_section_names;
+ extern int pe_leading_underscore;
+ extern int pe_dll_enable_reloc_section;
++extern int pe_dll_enable_dllpath_section;
++extern unsigned int pe_dll_dllpath_size;
+ 
+ typedef enum { EXCLUDESYMS, EXCLUDELIBS, EXCLUDEFORIMPLIB } exclude_type;
+ 
+@@ -70,5 +72,9 @@ extern bool pe_bfd_is_dll
+   (bfd *);
+ extern void pe_output_file_set_long_section_names
+   (bfd *);
++extern void pe_dllpath_build_section
++  (bfd *, struct bfd_link_info *);
++extern void pe_dllpath_fill_section
++  (bfd *, struct bfd_link_info *);
+ 
+ #endif /* PE_DLL_H */
+diff --git a/ld/pep-dll.c b/ld/pep-dll.c
+index 7b1e70f..11a7f34 100644
+--- a/ld/pep-dll.c
++++ b/ld/pep-dll.c
+@@ -39,6 +39,8 @@
+ 				    pep_use_coff_long_section_names
+ #define pe_leading_underscore	    pep_leading_underscore
+ #define pe_dll_enable_reloc_section pep_dll_enable_reloc_section
++#define pe_dll_enable_dllpath_section pep_dll_enable_dllpath_section
++#define pe_dll_dllpath_size           pep_dll_dllpath_size
+ 
+ /* Unique global name for functions to avoid double defined symbols.  */
+ #define pe_find_data_imports        pep_find_data_imports
+@@ -56,6 +58,8 @@
+ #define pe_bfd_is_dll		    pep_bfd_is_dll
+ #define pe_output_file_set_long_section_names \
+ 				    pep_output_file_set_long_section_names
++#define pe_dllpath_build_section      pep_dllpath_build_section
++#define pe_dllpath_fill_section       pep_dllpath_fill_section
+ 
+ /* Uses PE+.  */
+ #define pe_use_plus
+diff --git a/ld/pep-dll.h b/ld/pep-dll.h
+index 8529e99..372ef49 100644
+--- a/ld/pep-dll.h
++++ b/ld/pep-dll.h
+@@ -40,6 +40,8 @@ extern int pep_use_nul_prefixed_import_tables;
+ extern int pep_use_coff_long_section_names;
+ extern int pep_leading_underscore;
+ extern int pep_dll_enable_reloc_section;
++extern int pep_dll_enable_dllpath_section;
++extern unsigned int pep_dll_dllpath_size;
+ 
+ typedef enum { EXCLUDESYMS, EXCLUDELIBS, EXCLUDEFORIMPLIB } exclude_type;
+ 
+@@ -60,5 +62,7 @@ extern void pep_create_import_fixup  (arelent * rel, asection *, bfd_vma,
+ 				      char *, const char *);
+ extern bool pep_bfd_is_dll  (bfd *);
+ extern void pep_output_file_set_long_section_names (bfd *);
++extern void pep_dllpath_build_section (bfd *, struct bfd_link_info *);
++extern void pep_dllpath_fill_section (bfd *, struct bfd_link_info *);
+ 
+ #endif /* PEP_DLL_H */
