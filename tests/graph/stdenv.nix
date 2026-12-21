@@ -15,8 +15,8 @@
 # wrappers, AR binutils' archiver, and nothing sets the C_INCLUDE_PATH the
 # seed stdenv sets for TinyCC; OBJDUMP and STRIP name binutils' programs,
 # WINDRES the windres wrapper, and the fixup looks for a DLL in GCC's bin
-# directory first.  Its wrappers are the bootstrap stdenv's, each begun by
-# bash, and those are written from gcc-native-x86_64's drivers and
+# directory first.  Its wrappers are programs makeBinaryWrapper makes, and
+# those and the bootstrap stdenv's are written from gcc-native-x86_64's drivers and
 # binutils-native-x86_64's linker.
 { dump }:
 let
@@ -41,6 +41,7 @@ let
     bashRoot
   ];
   bootstrapWrappersRoot = "pkgs.bootstrapStdenv.cc";
+  makeWrapperRoot = "pkgs.makeBinaryWrapper";
   wrappersRoot = "pkgs.stdenv.cc";
   stdenvRoot = "pkgs.stdenv";
   helloRoot = "stdenv.hello";
@@ -61,6 +62,7 @@ let
     "stdenv.flags"
     "stdenv.prng"
     "stdenv.phases"
+    "stdenv.wrappers"
   ] ++ packageRoots;
   archives = [
     "hello-2.12.3.tar.gz"
@@ -71,8 +73,15 @@ let
   hello = g.derivationOf helloRoot;
   seedHello = g.derivationOf seedHelloRoot;
   stdenv = g.derivationOf stdenvRoot;
+  makeWrapper = g.derivationOf makeWrapperRoot;
   wrappers = g.derivationOf wrappersRoot;
   bootstrapWrappers = g.derivationOf bootstrapWrappersRoot;
+  toolchainVariables = [
+    "compilers"
+    "linker"
+    "windres"
+    "specs"
+  ];
   binutilsProgram = program: "${g.outputOf binutilsNativeRoot}/bin/${program}.exe";
   bashProgram = "${g.outputOf bashRoot}/bin/bash.exe";
 
@@ -106,12 +115,14 @@ runTests (
       copied = "it reads no input source but what evaluation writes as text, the stdenv's own files, the packages' source directories and the flags and prng checks' sources";
     };
     names = archives ++ [
-      "bash-gcc-wrapper-16.2.0"
+      "gcc-binary-wrapper-16.2.0"
+      "make-binary-wrapper-hook"
       "hello"
       "setup.sh"
       "stdenv-flags"
       "stdenv-phases"
       "stdenv-prng"
+      "stdenv-wrappers"
       "stdenv-windows"
       "sed"
       "zlib"
@@ -120,15 +131,19 @@ runTests (
       "greeter"
     ];
     leaves = [ "setup.sh" ] ++ archives;
-    # The builder script of each derivation made with the stdenv, its
+    # The builder scripts, makeBinaryWrapper's files, the stdenv's
     # config.site and the source directories of libgreet, zdemo and greeter.
     copied = [
+      "builder.sh"
       "bundle-dlls.sh"
       "config.site"
       "configure.sh"
       "default-builder.sh"
       "dependency-flags.sh"
+      "launcher.h"
       "license-files.sh"
+      "link.specs"
+      "make-binary-wrapper.sh"
       "source-stdenv.sh"
       "src"
       "src"
@@ -137,8 +152,9 @@ runTests (
       "stdenv-flags"
       "stdenv-phases"
       "stdenv-prng"
+      "stdenv-wrappers"
       "unpack.sh"
-      "wrap-bash.sh"
+      "wrap-cc.sh"
     ];
     texts = [ ];
   }
@@ -215,15 +231,17 @@ runTests (
       ];
     };
 
-    "OBJDUMP and STRIP name binutils-native-x86_64's programs, WINDRES the windres wrapper, and the fixup looks in gcc-native-x86_64's bin directory first" = {
+    "OBJDUMP, RANLIB and STRIP name binutils-native-x86_64's programs, WINDRES the windres wrapper, and the fixup looks in gcc-native-x86_64's bin directory first" = {
       expr = map (name: g.variable name hello) [
         "OBJDUMP"
+        "RANLIB"
         "STRIP"
         "WINDRES"
         "dllSearchPath"
       ];
       expected = [
         (binutilsProgram "objdump")
+        (binutilsProgram "ranlib")
         (binutilsProgram "strip")
         "windres"
         "${g.outputOf gccNativeRoot}/bin"
@@ -281,23 +299,34 @@ runTests (
       ];
     };
 
-    "the stdenv's wrappers are those, each begun by the bash that runs it, which bash writes" = {
+    "the stdenv's wrappers are made by bash with makeBinaryWrapper, from the same drivers, linker, resource compiler and specs as the bootstrap stdenv's" = {
       expr = [
         wrappers.builder
         (argumentNames wrappers)
-        (g.variable "bootstrapCc" wrappers)
         (g.variable "applets" wrappers)
-        (g.variable "interpreter" wrappers)
+        (g.variable "makeBinaryWrapper" wrappers)
+        (map (name: g.variable name wrappers) toolchainVariables)
       ];
       expected = [
         bashProgram
         [
           "-e"
-          "wrap-bash.sh"
+          "wrap-cc.sh"
         ]
-        bootstrapWrappers.env.out
         (g.outputOf appletsRoot)
-        "${g.outputOf bashRoot}/bin/bash"
+        makeWrapper.env.out
+        (map (name: g.variable name bootstrapWrappers) toolchainVariables)
+      ];
+    };
+
+    "makeBinaryWrapper compiles with gcc-native-x86_64's driver" = {
+      expr = [
+        makeWrapper.builder
+        (g.variable "cc" makeWrapper)
+      ];
+      expected = [
+        bashProgram
+        "${g.outputOf gccNativeRoot}/bin/gcc.exe"
       ];
     };
   }

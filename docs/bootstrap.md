@@ -125,8 +125,8 @@ CI job each:
     ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]), GNU make compiled with
     them to run each recipe through bash, and GNU Bash 5.3 built with them
     ([Bash](#bash)).
-11. **Stdenv.** The stdenv's wrappers and the stdenv derivation that bash
-    sources ([`pkgs/stdenv/windows`][stdenv]).
+11. **Stdenv.** `makeBinaryWrapper`, the stdenv's wrappers it makes, and the
+    stdenv derivation that bash sources ([`pkgs/stdenv/windows`][stdenv]).
 
 Each stage's job also builds checks that run what it built (a `--version`, C
 and C++ programs linked and run, GNU Hello on each stdenv) and compares their
@@ -160,7 +160,9 @@ only of tools built from the seed:
   make compiled by the bootstrap stdenv's GCC (the `gnumake` the other stdenvs
   run is compiled by TinyCC, and runs a recipe from a batch file whose lines end
   in CR LF, which bash reads wrongly), and a compiler and linker behind wrappers
-  that are the bootstrap stdenv's, each begun by bash. It builds for
+  that give every build the flags the bootstrap stdenv's do, but are programs
+  and not scripts, made by [`makeBinaryWrapper`][make-binary-wrapper], so cmake
+  and ninja can start them. It builds for
   `x86_64-windows`, and the packages of the set, GNU Hello among them, build
   with it.
 - `bootstrapStdenv` ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]) is the
@@ -266,7 +268,7 @@ rungs made:
 | binutils, MinGW-w64's headers and runtimes, and the GCC rungs but gcc46 | busybox-w32's `busybox.exe sh` | the seed stdenv's `setup.sh`: unpack, patch, configure, build and install |
 | the seed stdenv's applets, gcc46 and the bootstrap stdenv's wrappers | busybox-w32's `busybox.exe sh` | a script of their own |
 | `gnumake-native` and bash | busybox-w32's `busybox.exe sh` | the bootstrap stdenv's `setup.sh`: the seed stdenv's phases, then a fixup phase |
-| the stdenv's wrappers and its `setup` | bash | a script of their own |
+| `makeBinaryWrapper`, the stdenv's wrappers and its `setup` | bash | a script of their own |
 | the stdenv's packages | bash | nixpkgs' `setup.sh`, sourced from the stdenv's `setup`: nixpkgs' phases |
 
 Nothing else starts a build. No `cmd.exe` runs, and until busybox-w32
@@ -545,8 +547,7 @@ status of its last element alone. A builtin that writes to a pipe whose reader
 has gone ends as if by SIGPIPE, so `while :; do echo y; done | head -n 1`
 returns. `[[ string =~ regex ]]` and `BASH_REMATCH` work, with the POSIX
 extended regex of glibc that busybox-w32 carries, which matches bytes. A
-`#!` line is read as a Windows path: `#!/bin/sh` names no file there, so the
-stdenv's wrappers begin with bash's own store path.
+`#!` line is read as a Windows path, and `#!/bin/sh` names no file there.
 
 ## Rust
 
@@ -648,6 +649,7 @@ What remains of the goal includes:
 [stage0-sources]: ../pkgs/by-name/st/stage0-pe32/sources.nix
 [stdenv]: ../pkgs/stdenv/windows
 [stdenv-nix]: ../pkgs/stdenv/windows/default.nix
+[make-binary-wrapper]: ../pkgs/by-name/ma/makeBinaryWrapper/package.nix
 [substitute]: ../.github/cache/substitute-rungs.sh
 [test-data]: ../tests/ladder
 [tinycc]: ../pkgs/by-name/ti/tinycc/package.nix
