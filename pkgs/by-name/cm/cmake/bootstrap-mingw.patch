@@ -1,0 +1,31 @@
+--- a/bootstrap
++++ b/bootstrap
+@@ -50,7 +50,7 @@
+ }
+ 
+ # Detect system and directory information.
+-cmake_system=`uname`
++cmake_system=MINGW64_NT-nova
+ cmake_source_dir=`cd "\`dirname \"$0\"\`";pwd`
+ cmake_binary_dir=`pwd`
+ 
+@@ -192,7 +192,7 @@
+ *MINGW*)
+   cmake_fix_slashes()
+   {
+-    cmd //c echo "$(echo "$1" | sed 's/\\/\//g')" | sed 's/^"//;s/" *$//'
++    echo "$1" | sed 's/\\/\//g'
+   }
+   ;;
+ *)
+@@ -1650,8 +1650,8 @@
+ # When bootstrapping on MinGW with MSYS we must convert the source
+ # directory to a windows path.
+ if ${cmake_system_mingw}; then
+-    CMAKE_BOOTSTRAP_SOURCE_DIR=`cd "${cmake_source_dir}"; pwd -W`
+-    CMAKE_BOOTSTRAP_BINARY_DIR=`cd "${cmake_binary_dir}"; pwd -W`
++    CMAKE_BOOTSTRAP_SOURCE_DIR=`cd "${cmake_source_dir}"; pwd`
++    CMAKE_BOOTSTRAP_BINARY_DIR=`cd "${cmake_binary_dir}"; pwd`
+ else
+     CMAKE_BOOTSTRAP_SOURCE_DIR="${cmake_source_dir}"
+     CMAKE_BOOTSTRAP_BINARY_DIR="${cmake_binary_dir}"

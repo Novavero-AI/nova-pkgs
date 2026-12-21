@@ -34,6 +34,12 @@ pkgs/build-support/fetchurl/mirrors.nix
   OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
   WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+pkgs/by-name/cm/cmake/setup-hook.sh
+  Adapted from pkgs/by-name/cm/cmake/setup-hook.sh in nixpkgs
+  (https://github.com/NixOS/nixpkgs) at commit
+  f1193203e18cbf69f67a713881790cab46b12147, under the MIT License given
+  for pkgs/build-support/fetchurl/mirrors.nix above.
+
 pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix
   Adapted from pkgs/os-specific/linux/minimal-bootstrap/mes/default.nix,
   libc.nix and nyacc.nix in nixpkgs (https://github.com/NixOS/nixpkgs) at
@@ -251,6 +257,10 @@ Patch files under pkgs/
   - pkgs/by-name/gc/gcc-native-x86_64/no-local-include-dir.patch changes
     gcc/cppdefault.cc of GCC 16.2.0, under the GNU General Public License,
     version 3 or later.
+  - pkgs/by-name/cm/cmake/bootstrap-mingw.patch and
+    remove-impure-search-paths.patch change bootstrap and
+    Modules/Platform/WindowsPaths.cmake of CMake 4.5.0, under the BSD
+    3-Clause License (see LICENSES/BSD-3-Clause.txt).
   - The two fix-tinycc-attribute.patch files, pkgs/by-name/bi/binutils/ and
     pkgs/by-name/gc/gcc-core/, change include/ansidecl.h of GNU Binutils 2.41
     and of GCC 4.6.4, under the GNU General Public License, version 2 or
