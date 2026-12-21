@@ -49,6 +49,17 @@ in
     installPhase = ''cp flags.txt "$out"'';
   };
 
+  # makeBinaryWrapper's wrappers, which check.sh there makes and runs; a check
+  # that fails fails the build.
+  wrappers = building.mkDerivation {
+    name = "stdenv-wrappers";
+    src = ./stdenv-wrappers;
+    nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+    dontConfigure = true;
+    buildPhase = "source ./check.sh 2>&1 | tee checks.txt; (( PIPESTATUS[0] == 0 ))";
+    installPhase = ''cp checks.txt "$out"'';
+  };
+
   # The fixup phase fails a build whose program imports a DLL that is
   # neither a system one nor in a declared input, so this builds only
   # while bcryptprimitives.dll counts as Windows' own.

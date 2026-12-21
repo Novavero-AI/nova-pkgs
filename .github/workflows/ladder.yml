@@ -3810,6 +3810,16 @@ jobs:
             exit 1
           fi
 
+      # tests/ladder/stdenv.nix's wrappers has bash run stdenv-wrappers/check.sh,
+      # which makes wrappers with makeBinaryWrapper and runs them: what a
+      # caller passes, the wrapper's own flags and environment, exit codes, long
+      # command lines and a wrapper that is killed.  A check that fails fails
+      # the build.
+      - name: makeBinaryWrapper's wrappers pass on what they are given
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A wrappers
+
       # tests/ladder/stdenv.nix's phases: a package that setup.sh runs through
       # its phases, whose build is a configure script and a makefile.  Each
       # phase's hook records that its phase ran in nix-support/phases, and the
