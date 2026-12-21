@@ -267,6 +267,10 @@ Patch files under pkgs/
     remove-impure-search-paths.patch change bootstrap and
     Modules/Platform/WindowsPaths.cmake of CMake 4.5.0, under the BSD
     3-Clause License (see LICENSES/BSD-3-Clause.txt).
+  - pkgs/by-name/lz/lz4/cve-2025-62813.patch is the change to lib/lz4frame.c of
+    commit f64efec011c058bd70348576438abac222fe6c82 of LZ4
+    (https://github.com/lz4/lz4), under the BSD 2-Clause License (see
+    LICENSES/BSD-2-Clause.txt).
   - The two fix-tinycc-attribute.patch files, pkgs/by-name/bi/binutils/ and
     pkgs/by-name/gc/gcc-core/, change include/ansidecl.h of GNU Binutils 2.41
     and of GCC 4.6.4, under the GNU General Public License, version 2 or
