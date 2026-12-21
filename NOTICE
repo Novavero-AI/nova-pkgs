@@ -244,6 +244,14 @@ Patch files under pkgs/
   lines, and is under that file's license:
   - pkgs/by-name/ba/bash/win32.patch changes GNU Bash 5.3, under the GNU
     General Public License, version 3 or later.
+  - pkgs/by-name/bi/binutils-native-x86_64/dllpath.patch changes
+    ld/emultempl/pe.em, ld/emultempl/pep.em, ld/ldlex.h, ld/pe-dll.c,
+    ld/pe-dll.h, ld/pep-dll.c and ld/pep-dll.h of GNU Binutils 2.46, under
+    the GNU General Public License, version 3 or later. Its slot
+    reservation and section code is ported from the ld-fixpath branch of
+    nixcloud/binutils-gdb (https://github.com/nixcloud/binutils-gdb/tree/ld-fixpath),
+    commit 40bde53ef9bc979214eb00772d31df9e826c0c6c, copyright Joachim
+    Schiele, under the same license.
   - pkgs/by-name/gc/gcc10/libcpp-configure-ar.patch is the libcpp half of
     GCC commit 731c4ce0e93065fb70db5faa2bd6c9c6bad56738, from GCC 11, applied
     to GCC 10.4.0. It changes libcpp/Makefile.in, libcpp/configure and
