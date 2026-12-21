@@ -40,6 +40,12 @@ pkgs/by-name/cm/cmake/setup-hook.sh
   f1193203e18cbf69f67a713881790cab46b12147, under the MIT License given
   for pkgs/build-support/fetchurl/mirrors.nix above.
 
+pkgs/by-name/ni/ninja/setup-hook.sh
+  Adapted from pkgs/by-name/ni/ninja/setup-hook.sh in nixpkgs
+  (https://github.com/NixOS/nixpkgs) at commit
+  1efcffa700a0650bfab2beb40b6e538d2bfb4bfc, under the MIT License given
+  for pkgs/build-support/fetchurl/mirrors.nix above.
+
 pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix
   Adapted from pkgs/os-specific/linux/minimal-bootstrap/mes/default.nix,
   libc.nix and nyacc.nix in nixpkgs (https://github.com/NixOS/nixpkgs) at
