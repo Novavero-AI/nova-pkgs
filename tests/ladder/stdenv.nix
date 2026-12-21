@@ -6,7 +6,8 @@
 # with that stdenv, and with each other where one is another's
 # buildInputs.  flags has the stdenv's commands build the programs of
 # stdenv-flags and writes what flags.sh there says, which CI compares
-# with stdenv-flags-answer.txt.  prng installs a program that imports
+# with stdenv-flags-answer.txt.  names gives the stdenv's tools file names and
+# arguments that are not ASCII.  prng installs a program that imports
 # bcryptprimitives.dll, which Windows provides and no input does.  phases is a
 # C program with a configure script and a makefile, which runs through nixpkgs'
 # setup.sh's unpack, patch, configure, build, check, install and fixup phases,
@@ -55,6 +56,17 @@ in
     name = "stdenv-wrappers";
     src = ./stdenv-wrappers;
     nativeBuildInputs = [ pkgs.makeBinaryWrapper ];
+    dontConfigure = true;
+    buildPhase = "source ./check.sh 2>&1 | tee checks.txt; (( PIPESTATUS[0] == 0 ))";
+    installPhase = ''cp checks.txt "$out"'';
+  };
+
+  # The stdenv's tools with file names and arguments that are not ASCII, which
+  # check.sh there compares with what Windows holds; a check that fails fails
+  # the build.
+  names = building.mkDerivation {
+    name = "stdenv-names";
+    src = ./stdenv-names;
     dontConfigure = true;
     buildPhase = "source ./check.sh 2>&1 | tee checks.txt; (( PIPESTATUS[0] == 0 ))";
     installPhase = ''cp checks.txt "$out"'';

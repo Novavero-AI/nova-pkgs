@@ -1,6 +1,6 @@
 # The stdenv, read back as the build driver reads it: what its wrappers, the
 # stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, the set's
-# other five packages built with it, flags, prng and phases, add to the
+# other five packages built with it, flags, names, prng and phases, add to the
 # closure of the tools it is made of, busybox-w32, GNU make, the seed stdenv's
 # applets, the native x86_64 binutils and GCC, and bash and gnumake-native
 # with the bootstrap stdenv's wrappers they are built with.  The leaves it adds are nixpkgs'
@@ -9,7 +9,7 @@
 # files, the packages' source directories, the checks' sources and what
 # evaluation writes as text.  Its builds are run by bash, which sources the
 # stdenv derivation's setup, nixpkgs' setup.sh behind the stdenv's hooks,
-# with bash, the applets and gnumake-native on PATH, and the wrappers its
+# with its tools, bash, the applets and gnumake-native, on PATH, and the wrappers its
 # hooks' cc input puts there, and neither toolchain's bin directory, whose programs GNU
 # make would run before a wrapper of the same name; CC, CXX and LD name the
 # wrappers, AR binutils' archiver, and nothing sets the C_INCLUDE_PATH the
@@ -42,6 +42,7 @@ let
   ];
   bootstrapWrappersRoot = "pkgs.bootstrapStdenv.cc";
   makeWrapperRoot = "pkgs.makeBinaryWrapper";
+  toolsRoot = "pkgs.stdenv.tools";
   wrappersRoot = "pkgs.stdenv.cc";
   stdenvRoot = "pkgs.stdenv";
   helloRoot = "stdenv.hello";
@@ -56,6 +57,7 @@ let
     "greeter"
   ];
   roots = [
+    toolsRoot
     wrappersRoot
     stdenvRoot
     helloRoot
@@ -63,6 +65,7 @@ let
     "stdenv.prng"
     "stdenv.phases"
     "stdenv.wrappers"
+    "stdenv.names"
   ] ++ packageRoots;
   archives = [
     "hello-2.12.3.tar.gz"
@@ -73,6 +76,7 @@ let
   hello = g.derivationOf helloRoot;
   seedHello = g.derivationOf seedHelloRoot;
   stdenv = g.derivationOf stdenvRoot;
+  tools = g.derivationOf toolsRoot;
   makeWrapper = g.derivationOf makeWrapperRoot;
   wrappers = g.derivationOf wrappersRoot;
   bootstrapWrappers = g.derivationOf bootstrapWrappersRoot;
@@ -84,6 +88,7 @@ let
   ];
   binutilsProgram = program: "${g.outputOf binutilsNativeRoot}/bin/${program}.exe";
   bashProgram = "${g.outputOf bashRoot}/bin/bash.exe";
+  shellProgram = "${g.outputOf toolsRoot}/bin/bash.exe";
 
   # The name of a file of this repository a derivation reads, from its store
   # path.
@@ -120,10 +125,12 @@ runTests (
       "hello"
       "setup.sh"
       "stdenv-flags"
+      "stdenv-names"
       "stdenv-phases"
       "stdenv-prng"
       "stdenv-wrappers"
       "stdenv-windows"
+      "stdenv-windows-tools"
       "sed"
       "zlib"
       "libgreet"
@@ -150,10 +157,13 @@ runTests (
       "src"
       "stdenv-builder.sh"
       "stdenv-flags"
+      "stdenv-names"
       "stdenv-phases"
       "stdenv-prng"
       "stdenv-wrappers"
+      "tools.sh"
       "unpack.sh"
+      "utf-8.manifest"
       "wrap-cc.sh"
     ];
     texts = [ ];
@@ -170,7 +180,7 @@ runTests (
         (hello.env ? CONFIG_SHELL)
       ];
       expected = [
-        bashProgram
+        shellProgram
         [
           "-e"
           "source-stdenv.sh"
@@ -198,12 +208,12 @@ runTests (
         ])
       ];
       expected = [
-        bashProgram
+        shellProgram
         [
           "-e"
           "stdenv-builder.sh"
         ]
-        bashProgram
+        shellProgram
         setupScript.env.out
         [
           "dependency-flags.sh"
@@ -248,17 +258,39 @@ runTests (
       ];
     };
 
-    "its builds' PATH is bash, the seed stdenv's applets and gnumake-native, and the wrappers its hooks' cc input adds, with neither toolchain's bin directory on it" = {
+    "its tools are bash, the seed stdenv's applets and gnumake-native, which bash puts in one directory with the UTF-8 manifest" = {
       expr = [
-        (g.wordsOf "initialPath" stdenv)
-        (g.wordsOf "buildInputs" hello)
+        tools.builder
+        (argumentNames tools)
+        (map (name: g.variable name tools) [
+          "bash"
+          "applets"
+          "make"
+        ])
+        (nameOfPath (g.variable "manifest" tools))
       ];
       expected = [
+        bashProgram
+        [
+          "-e"
+          "tools.sh"
+        ]
         [
           (g.outputOf bashRoot)
           (g.outputOf appletsRoot)
           (g.outputOf nativeMakeRoot)
         ]
+        "utf-8.manifest"
+      ];
+    };
+
+    "its builds' PATH is its tools and the wrappers its hooks' cc input adds, with neither toolchain's bin directory on it" = {
+      expr = [
+        (g.wordsOf "initialPath" stdenv)
+        (g.wordsOf "buildInputs" hello)
+      ];
+      expected = [
+        [ (g.outputOf toolsRoot) ]
         [ ]
       ];
     };
@@ -308,7 +340,7 @@ runTests (
         (map (name: g.variable name wrappers) toolchainVariables)
       ];
       expected = [
-        bashProgram
+        shellProgram
         [
           "-e"
           "wrap-cc.sh"
