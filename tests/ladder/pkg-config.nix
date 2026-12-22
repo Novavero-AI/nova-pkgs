@@ -12,9 +12,10 @@
 # zlib-pc asks it about zlib alone, which needs no more than the stdenv and
 # pkg-config to build.
 #
-# zlib and brotli are each a program that cmake builds with
+# zlib, libpng and brotli are each a program that cmake builds with
 # FindPkgConfig's pkg_check_modules, in Makefiles, and with ninja under the
-# name's -ninja.
+# name's -ninja.  libpng's takes libpng alone, whose zlib comes to it as a
+# propagated input.
 let
   pkgs = import ../.. { };
   inherit (pkgs) stdenv;
@@ -57,6 +58,10 @@ let
       modules = [ "zlib" ];
       buildInputs = [ pkgs.zlib ];
     };
+    libpng = {
+      modules = [ "libpng" ];
+      buildInputs = [ pkgs.libpng ];
+    };
     brotli = {
       modules = [
         "libbrotlienc"
@@ -70,6 +75,7 @@ let
 
   modules = [
     zlibModule
+    [ "libpng" pkgs.libpng.version pkgs.libpng ]
     [ "libbrotlicommon" pkgs.brotli.version pkgs.brotli ]
     [ "libbrotlidec" pkgs.brotli.version pkgs.brotli ]
     [ "libbrotlienc" pkgs.brotli.version pkgs.brotli ]

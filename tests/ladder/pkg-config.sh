@@ -68,6 +68,7 @@ done
 number='[0-9]+\.[0-9]+(\.[0-9]+)?'
 for build in "" -ninja; do
   run "zlib$build" "zlib$build" zlib "zlib ($number), built for $number"
+  run "libpng$build" "libpng$build" libpng "libpng $number, built for zlib $number"
   run "brotli$build" "brotli$build" brotli "brotli $number"
 done
 
