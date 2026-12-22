@@ -8,7 +8,8 @@
 # The makefile names ar, windres and strip by those names, which neither
 # a stdenv that keeps its toolchain off PATH nor busybox's applets
 # provide, so each is given as the stdenv names it, AR, WINDRES and STRIP,
-# where it does, and by its name otherwise.
+# where it does, and by its name otherwise.  It writes the prefix it is given
+# into zlib.pc, which pkg-config reads, and /usr/local where it is given none.
 { stdenv, fetchurl }:
 stdenv.mkDerivation {
   name = "zlib";
@@ -25,6 +26,6 @@ stdenv.mkDerivation {
   '';
   installPhase = ''
     mkdir -p "$prefix/bin" "$prefix/include" "$prefix/lib"
-    make install -f win32/Makefile.gcc SHARED_MODE=1 AR="''${AR:-ar}" RC="''${WINDRES:-windres}" STRIP="''${STRIP:-strip}" BINARY_PATH="$prefix/bin" INCLUDE_PATH="$prefix/include" LIBRARY_PATH="$prefix/lib"
+    make install -f win32/Makefile.gcc SHARED_MODE=1 prefix="$prefix" AR="''${AR:-ar}" RC="''${WINDRES:-windres}" STRIP="''${STRIP:-strip}" BINARY_PATH="$prefix/bin" INCLUDE_PATH="$prefix/include" LIBRARY_PATH="$prefix/lib"
   '';
 }
