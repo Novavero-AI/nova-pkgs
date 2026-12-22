@@ -31,8 +31,8 @@ and the patches, and scripts evaluation writes. The graph tests
 stage by stage.
 [`stage0-pe32.nix`][graph-stage0] checks that the chain's leaves are the seed
 and the five source archives it builds from, and that each step's builder is
-one of its inputs, the program its command runs. A test for each later rung
-but dllpath checks which leaves the rung adds and which input sources it reads.
+one of its inputs, the program its command runs. Each later rung except
+dllpath has a test of which leaves it adds and which input sources it reads.
 [`seed-stdenv.nix`][graph-seed-stdenv] checks that the leaves of Hello's
 closure on the seed stdenv are the seed and the ladder's sources, all fetched
 fixed-output.
