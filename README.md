@@ -12,7 +12,7 @@ ARM64 Windows.
 
 ## Build GNU Hello
 
-On Windows, with nova-nix 0.14.0.0 or later installed:
+On Windows, with nova-nix 0.16.0.0 or later installed:
 
 ```console
 > nova-nix build '<nova-pkgs>' -A hello
@@ -39,10 +39,10 @@ downloads the toolchain and builds only what the cache lacks.
 
 ## Requirements
 
-A nova-nix built from the commit
+nova-nix 0.16.0.0 or later. CI builds and tests the set with the commit
 [`ci/nova-nix.json`](https://github.com/Novavero-AI/nova-pkgs/blob/main/ci/nova-nix.json)
-names, or a later one. CI builds and tests the set with that commit. The
-entry aborts, naming them, when the evaluator lacks a builtin the set calls.
+names. The entry aborts, naming them, when the evaluator lacks a builtin the
+set calls.
 
 ## The set
 

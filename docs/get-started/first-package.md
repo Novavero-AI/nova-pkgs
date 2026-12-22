@@ -6,7 +6,7 @@ This page writes one for a small C program, builds it with the stdenv of
 
 ## What you need
 
-nova-nix 0.14.0.0 or later on Windows, installed as
+nova-nix 0.16.0.0 or later on Windows, installed as
 [Get started on Windows](https://github.com/Novavero-AI/nova-nix/blob/main/docs/get-started/windows.md)
 describes. You need no compiler: the stdenv brings GCC.
 

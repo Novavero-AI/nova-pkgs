@@ -11,7 +11,7 @@ downloads from crates.io as `Cargo.lock` pins it.
 
 ## What you need
 
-- nova-nix 0.14.0.0 or later on Windows, installed as
+- nova-nix 0.16.0.0 or later on Windows, installed as
   [Get started on Windows](https://github.com/Novavero-AI/nova-nix/blob/main/docs/get-started/windows.md)
   describes.
 - A Cargo project with its `Cargo.lock` beside `Cargo.toml`.
@@ -20,8 +20,9 @@ downloads from crates.io as `Cargo.lock` pins it.
 
 Save this as `default.nix` next to `Cargo.toml`. It pins nova-pkgs at a
 commit, so the build stays the same when the set moves; replace `<commit>` and
-the placeholder `sha256` as [Pin a package set in a project](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/use-in-a-project.md) shows, and
-`my-program` and `0.1.0` with your package's name and version:
+the placeholder `sha256` as
+[Pin a package set in a project](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/use-in-a-project.md)
+shows, and `my-program` and `0.1.0` with your package's name and version:
 
 ```nix
 let
