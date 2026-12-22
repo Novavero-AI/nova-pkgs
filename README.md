@@ -39,7 +39,7 @@ downloads the toolchain and builds only what the cache lacks.
 
 ## Requirements
 
-nova-nix 0.16.0.0 or later. CI builds and tests the set with the commit
+nova-nix 0.16.0.0 or later. CI builds and tests the toolchain with the commit
 [`ci/nova-nix.json`](https://github.com/Novavero-AI/nova-pkgs/blob/main/ci/nova-nix.json)
 names. The entry aborts, naming them, when the evaluator lacks a builtin the
 set calls.
