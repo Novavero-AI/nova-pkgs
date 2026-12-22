@@ -17,7 +17,7 @@ recipes, starts every builder, and runs two builders itself:
 `builtin:fetchurl`, which downloads a source, and `builtin:unpack`, which
 unpacks the first archives. Beyond Windows and the nova-nix executable, a
 build in the stdenv's closure runs no program the ladder did not build but
-the seed. The Rust toolchain is the exception: `rustc` and `cargo` are
+the seed. The Rust toolchain is outside that closure: `rustc` and `cargo` are
 upstream's prebuilt binaries ([Rust](#rust)).
 
 The derivation graph carries this. In the stdenv's closure every builder is
@@ -26,12 +26,13 @@ builtins. Every leaf is a fixed-output fetch, of the seed or of a source: an
 archive, or a single file, such as MinGW-w64's `dirent.c`, the MinGW-w64
 runtime sources busybox-w32 compiles and nixpkgs' `setup.sh`. The other inputs
 are files from this repository, such as the stdenvs' scripts and setup hooks
-and the patches, and scripts evaluation writes. The graph tests ([`tests/graph`][graph-tests], run by
-[`tests/run.sh`][run-tests]) pin this stage by stage.
+and the patches, and scripts evaluation writes. The graph tests
+([`tests/graph`][graph-tests], run by [`tests/run.sh`][run-tests]) pin this
+stage by stage.
 [`stage0-pe32.nix`][graph-stage0] checks that the chain's leaves are the seed
 and the five source archives it builds from, and that each step's builder is
 one of its inputs, the program its command runs. A test for each later rung
-checks which leaves the rung adds and which input sources it reads.
+but dllpath checks which leaves the rung adds and which input sources it reads.
 [`seed-stdenv.nix`][graph-seed-stdenv] checks that the leaves of Hello's
 closure on the seed stdenv are the seed and the ladder's sources, all fetched
 fixed-output.
@@ -130,9 +131,9 @@ CI job each:
     stdenv derivation that bash sources ([`pkgs/stdenv/windows`][stdenv]).
 
 Each stage's job also builds checks that run what it built (a `--version`, C
-and C++ programs linked and run, GNU Hello on each stdenv) and compares their
-output with strings in [`ladder.yml`][ladder] for Mes and TinyCC, and with
-answer files in [`tests/ladder`][test-data] from GCC 4.6.4 on.
+and C++ programs linked and run, GNU Hello on the seed stdenv and on the
+stdenv) and compares their output with strings in [`ladder.yml`][ladder] or
+with answer files in [`tests/ladder`][test-data].
 
 ## The stdenvs
 
@@ -157,19 +158,18 @@ only of tools built from the seed:
   because busybox-w32 lacks a command they run: `multiple-outputs.sh`
   (`readlink -m`), so a package has one output, and `patch-shebangs.sh`
   (`stat --printf`), so `patchShebangs` is not defined. `__structuredAttrs` is
-  refused. Its tools are the seed stdenv's applets and `gnumake-native`, GNU
-  make compiled by the bootstrap stdenv's GCC (the `gnumake` the other stdenvs
-  run is compiled by TinyCC, and runs a recipe from a batch file whose lines end
-  in CR LF, which bash reads wrongly), and a compiler and linker behind wrappers
-  that give every build the flags the bootstrap stdenv's do, but are programs
-  and not scripts, made by [`makeBinaryWrapper`][make-binary-wrapper], so cmake
+  refused. Its tools are the seed stdenv's applets, `gnumake-native`, which is
+  GNU make compiled by the bootstrap stdenv's GCC ([Bash](#bash) says why), and
+  a compiler and linker behind wrappers that give every build the flags the
+  bootstrap stdenv's do, but are programs and not scripts, made by
+  [`makeBinaryWrapper`][make-binary-wrapper], so cmake
   and ninja can start them. It builds for
   `x86_64-windows`, and the packages of the set, GNU Hello among them, build
   with it.
 - `bootstrapStdenv` ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]) is the
   seed stdenv's shell and tools with the ladder's native x86_64 GCC and
   binutils behind compiler and linker wrappers, and a straight-line `setup.sh`
-  run by busybox's `sh`. It builds bash and `gnumake-native`, as
+  run by busybox's `sh`. It builds `gnumake-native`, dllpath and bash, as
   `x86_64-windows` derivations.
 - `seedStdenv` ([`pkgs/stdenv/windows/seed`][seed-stdenv]) is busybox-w32's
   `sh` and applets, GNU make and TinyCC. It builds binutils, MinGW-w64's
@@ -268,7 +268,7 @@ rungs made:
 | stage0's bin directories, then Mes, TinyCC, GNU make, busybox-w32 and MinGW-w64's `dirent` | kaem | a script that runs earlier rungs' programs by their store paths |
 | binutils, MinGW-w64's headers and runtimes, and the GCC rungs but gcc46 | busybox-w32's `busybox.exe sh` | the seed stdenv's `setup.sh`: unpack, patch, configure, build and install |
 | the seed stdenv's applets, gcc46 and the bootstrap stdenv's wrappers | busybox-w32's `busybox.exe sh` | a script of their own |
-| `gnumake-native` and bash | busybox-w32's `busybox.exe sh` | the bootstrap stdenv's `setup.sh`: the seed stdenv's phases, then a fixup phase |
+| `gnumake-native`, dllpath and bash | busybox-w32's `busybox.exe sh` | the bootstrap stdenv's `setup.sh`: the seed stdenv's phases, then a fixup phase |
 | `makeBinaryWrapper`, the stdenv's tools, wrappers and `setup` | bash | a script of their own |
 | the stdenv's packages | bash | nixpkgs' `setup.sh`, sourced from the stdenv's `setup`: nixpkgs' phases |
 
@@ -306,7 +306,8 @@ gives every package the same builder and tools: busybox-w32's `sh` runs
 compiler, and `CC` is tinycc-native, which compiles binutils and GCC 4.6.4. A
 later GCC rung names the GCC before it in its inputs and configures with it.
 The bootstrap stdenv's `mkDerivation` is that one with the native x86_64
-toolchain, and adds a fixup phase; it builds bash, and bash builds the rest.
+toolchain, and adds a fixup phase; it builds `gnumake-native`, dllpath and
+bash, and bash builds the rest.
 
 ## Sources
 
@@ -363,8 +364,9 @@ executable runs under emulation. It is the system upstream Nix gives itself
 when built for Windows, and the double nixpkgs makes of a `*-w64-mingw32`
 triple. Every rung before the Bash stage is an `i686-windows` derivation,
 the native x86_64 toolchain included, since the seed stdenv's 32-bit tools
-build it, and x64 Windows runs those through WoW64. Bash, `gnumake-native`,
-the stdenvs' wrappers, and what the stdenv builds, are `x86_64-windows`.
+build it, and x64 Windows runs those through WoW64. `gnumake-native`,
+dllpath, bash, the stdenvs' wrappers, and what the stdenv builds, are
+`x86_64-windows`.
 
 `x86_64-w64-mingw32` is MinGW-w64's own triple, the one its build guide
 configures binutils and GCC for, and the one nixpkgs'
@@ -410,7 +412,8 @@ machine, the user or the time. Each such dependence is removed at its source:
   ([`no-build-path.sh`][no-build-path]).
 - ld stamps a PE image with the time unless told not to, so the GCC rungs and
   the stdenv link with `--no-insert-timestamp`, and CI checks the stamp in
-  the programs of each rung GCC links. tcc writes none.
+  the compilers and binutils of the stages from GCC 4.6.4 C++ to Native
+  x86_64 and in programs the stdenv's compilers link. tcc writes none.
 - The GMP in GCC 4.6.4's tree writes a table of digits per bit at build time
   with the build machine's `log` and `printf`, whose last digit differs under
   the ARM64 emulator's x87 arithmetic, so the two GCC 4.6.4 rungs patch it to
@@ -627,20 +630,19 @@ crate it names, at the checksum the lock records, into one directory source.
 `buildRustPackage` runs `cargo build --release --frozen` against it, and
 refuses a crate from anywhere but crates.io. A crate whose build script
 compiles C or C++ through the `cc` crate gets the native GCC's `gcc.exe` and
-`g++.exe` and the native binutils' `ar.exe` by their paths, since the
-stdenv's compilers are bash scripts Windows cannot start, with `-std=gnu17`
-for C, as the stdenv's `gcc` gives it. cargo reads the `.cargo/config.toml` and `.cargo/config`
-of every directory above the one it runs in, and a Windows build has no
-filesystem of its own to keep the store's directories from holding one, so
-`buildRustPackage` refuses a build when a directory above the build's has
-either, naming the file.
+`g++.exe` and the native binutils' `ar.exe` by their paths, with
+`-std=gnu17` for C, as the stdenv's `gcc` gives it. cargo reads the
+`.cargo/config.toml` and `.cargo/config` of every directory above the one it
+runs in, and a Windows build has no filesystem of its own to keep the store's
+directories from holding one, so `buildRustPackage` refuses a build when a
+directory above the build's has either, naming the file.
 
 A crate's archive is in the package's `srcs`, so `sources.nix` lists it.
 [`ladder-sources.nix`][ladder-sources] is the same list without the Rust
 toolchain's archives, which only the Stdenv stage reads, after its push to
-the handoff, so no handoff carries them. That stage also builds a Rust program with
-the toolchain the run's own rungs made, so a change to a rung under the native
-x86_64 GCC is shown to still link Rust.
+the handoff, so no handoff carries them. That stage also builds a Rust program
+with the toolchain the run's own rungs made, so a change to a rung under the
+native x86_64 GCC is shown to still link Rust.
 
 ## What is open
 
@@ -648,8 +650,7 @@ What remains of the goal includes:
 
 - Packages from a pinned, unpatched nixpkgs building natively on the stdenv,
   in CI on x64 and ARM64.
-- Every rung rebuilding to the same bytes, across rebuilds and across x64 and
-  ARM64 hosts.
+- Every rung rebuilt on one host and compared with itself.
 - An outsider reproducing the ladder from written instructions.
 
 [audit-cases]: ../.github/bootstrap/process-audit-cases.sh
