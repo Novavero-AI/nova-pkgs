@@ -8,7 +8,7 @@
 #   NOVA_NIX  the nova-nix executable
 #   cases     run only the cases and the check of zlib's own .pc file, which
 #             need no cmake: what CI runs, whose Stdenv job has no time to
-#             build cmake
+#             build cmake, curl and SDL2
 #
 # No set -e: a check that fails is the output, not a reason to stop before
 # the rest have run.
@@ -70,6 +70,9 @@ for build in "" -ninja; do
   run "zlib$build" "zlib$build" zlib "zlib ($number), built for $number"
   run "libpng$build" "libpng$build" libpng "libpng $number, built for zlib $number"
   run "brotli$build" "brotli$build" brotli "brotli $number"
+  run "curl$build" "curl$build" curl "libcurl $number, Schannel, zlib $number, brotli/$number"
 done
+run "libcurl.a, with --static's flags" static curl-static \
+  "libcurl $number, Schannel, zlib $number, brotli/$number"
 
 exit "$status"
