@@ -9,6 +9,9 @@
 # a build that takes the package as an input finds it, and links with its
 # answers.
 #
+# zlib-pc asks it about zlib alone, which needs no more than the stdenv and
+# pkg-config to build.
+#
 # zlib and brotli are each a program that cmake builds with
 # FindPkgConfig's pkg_check_modules, in Makefiles, and with ninja under the
 # name's -ninja.
@@ -63,8 +66,10 @@ let
     };
   };
 
+  zlibModule = [ "zlib" "1.3.2" pkgs.zlib ];
+
   modules = [
-    [ "zlib" "1.3.2" pkgs.zlib ]
+    zlibModule
     [ "libbrotlicommon" pkgs.brotli.version pkgs.brotli ]
     [ "libbrotlidec" pkgs.brotli.version pkgs.brotli ]
     [ "libbrotlienc" pkgs.brotli.version pkgs.brotli ]
@@ -73,6 +78,18 @@ let
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
   ];
+
+  # Each of modules is a name, a version and the package that installs the file.
+  answersOf =
+    name: modules:
+    check name {
+      buildInputs = map (module: builtins.elemAt module 2) modules;
+      expected = builtins.concatStringsSep "\n" (
+        map (module: builtins.concatStringsSep " " (map (part: "${part}") module)) modules
+      );
+      buildPhase = "source ./packages.sh | tee answers";
+      installPhase = "cp answers \"$out\"";
+    };
 in
 {
   cases = check "cases" {
@@ -80,14 +97,8 @@ in
     installPhase = "cp answers \"$out\"";
   };
 
-  packages = check "packages" {
-    buildInputs = map (module: builtins.elemAt module 2) modules;
-    expected = builtins.concatStringsSep "\n" (
-      map (module: builtins.concatStringsSep " " (map (part: "${part}") module)) modules
-    );
-    buildPhase = "source ./packages.sh | tee answers";
-    installPhase = "cp answers \"$out\"";
-  };
+  packages = answersOf "packages" modules;
+  zlib-pc = answersOf "zlib-pc" [ zlibModule ];
 }
 // builtins.mapAttrs program libraries
 // builtins.listToAttrs (
