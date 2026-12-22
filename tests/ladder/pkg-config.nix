@@ -12,7 +12,7 @@
 # zlib-pc asks it about zlib alone, which needs no more than the stdenv and
 # pkg-config to build.
 #
-# zlib, libpng, brotli and curl are each a program that cmake builds with
+# zlib, libpng, brotli, curl and sdl2 are each a program that cmake builds with
 # FindPkgConfig's pkg_check_modules, in Makefiles, and with ninja under the
 # name's -ninja.  libpng's takes libpng alone, whose zlib comes to it as a
 # propagated input.
@@ -76,6 +76,10 @@ let
       modules = [ "libcurl" ];
       buildInputs = [ pkgs.curl ];
     };
+    sdl2 = {
+      modules = [ "sdl2" ];
+      buildInputs = [ pkgs.SDL2 ];
+    };
   };
 
   zlibModule = [ "zlib" "1.3.2" pkgs.zlib ];
@@ -87,6 +91,7 @@ let
     [ "libbrotlidec" pkgs.brotli.version pkgs.brotli ]
     [ "libbrotlienc" pkgs.brotli.version pkgs.brotli ]
     [ "libcurl" pkgs.curl.version pkgs.curl ]
+    [ "sdl2" pkgs.SDL2.version pkgs.SDL2 ]
     [ "liblz4" pkgs.lz4.version pkgs.lz4 ]
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
