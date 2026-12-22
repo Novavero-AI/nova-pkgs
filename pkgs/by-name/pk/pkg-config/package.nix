@@ -17,6 +17,10 @@
 # registry, which is the machine's and not the build's inputs'.  pkgconf
 # deprecates that itself, and 3.1 is to be without it.
 #
+# test-runner-no-cmd.patch has the check phase's test runner start each program
+# itself, and not with popen, which starts it through cmd.exe, a program from
+# outside the store.
+#
 # The library is static, so pkgconf.exe imports Windows' DLLs alone.
 { stdenv, fetchurl }:
 let
@@ -31,7 +35,10 @@ stdenv.mkDerivation {
     sha256 = "d0cd841bc8e55b9da888106c00dc256d05b7d1d8e5a46f4be4eb4c5125bd2dc4";
   };
 
-  patches = [ ./no-registry-search-path.patch ];
+  patches = [
+    ./no-registry-search-path.patch
+    ./test-runner-no-cmd.patch
+  ];
 
   setupHook = ./setup-hook.sh;
 
