@@ -1,0 +1,5 @@
+Name: too-new
+Description: requires a base that is not there
+Version: 1.0
+Requires: base >= 9
+Libs: -ltoo-new

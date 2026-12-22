@@ -1,0 +1,9 @@
+prefix=C:/Program Files/spaces
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: spaces
+Description: a prefix that holds a space
+Version: 1.0
+Cflags: -I"${includedir}"
+Libs: -L"${libdir}" -lspaces
