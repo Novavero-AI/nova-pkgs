@@ -80,9 +80,9 @@ $ bash tests/parity.sh nova-nix
 `tests/tinycc-windows.sh` are CI's Windows checks, and each documents its
 arguments in its header.
 
-nova-nix's CI runs these scripts at the nova-pkgs commit it pins, so a change
-to a script's arguments, environment or exit status needs a matching change
-in nova-nix's workflows.
+nova-nix's CI runs these scripts, except `tests/tinycc-windows.sh`, at the
+nova-pkgs commit it pins, so a change to a script's arguments, environment or
+exit status needs a matching change in nova-nix's workflows.
 
 ## Documentation
 
