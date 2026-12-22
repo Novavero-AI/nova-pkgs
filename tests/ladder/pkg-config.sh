@@ -6,8 +6,9 @@
 #
 # Usage: pkg-config.sh NOVA_NIX [cases]
 #   NOVA_NIX  the nova-nix executable
-#   cases     run only the cases, which need pkgconf alone and no cmake: what
-#             CI runs, whose Stdenv job has no time to build cmake
+#   cases     run only the cases and the check of zlib's own .pc file, which
+#             need no cmake: what CI runs, whose Stdenv job has no time to
+#             build cmake
 #
 # No set -e: a check that fails is the output, not a reason to stop before
 # the rest have run.
@@ -52,8 +53,8 @@ run() {
   fi
 }
 
-checks=(cases packages)
-[[ ${2-} == cases ]] && checks=(cases)
+checks=(cases zlib-pc)
+[[ ${2-} == cases ]] || checks+=(packages)
 for check in "${checks[@]}"; do
   if out=$(output_of "$check"); then
     echo "ok    $check: $(tail -n 1 "$out")"

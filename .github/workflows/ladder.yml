@@ -3985,7 +3985,8 @@ jobs:
         run: bash tests/ladder/import-paths.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
       # pkg-config, built with the stdenv along with its own test suite, and
-      # its answers over .pc files made for it (tests/ladder/pkg-config.sh).
+      # its answers over .pc files made for it and over zlib's own
+      # (tests/ladder/pkg-config.sh).
       # The programs cmake builds with it are not built here, since the
       # job builds no cmake.
       - name: pkg-config finds .pc files and answers of them
