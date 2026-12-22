@@ -12,10 +12,13 @@
 # zlib-pc asks it about zlib alone, which needs no more than the stdenv and
 # pkg-config to build.
 #
-# zlib, libpng and brotli are each a program that cmake builds with
+# zlib, libpng, brotli and curl are each a program that cmake builds with
 # FindPkgConfig's pkg_check_modules, in Makefiles, and with ninja under the
 # name's -ninja.  libpng's takes libpng alone, whose zlib comes to it as a
 # propagated input.
+#
+# static links libcurl.a in place of libcurl.dll with the flags
+# --static gives.
 let
   pkgs = import ../.. { };
   inherit (pkgs) stdenv;
@@ -69,6 +72,10 @@ let
       ];
       buildInputs = [ pkgs.brotli ];
     };
+    curl = {
+      modules = [ "libcurl" ];
+      buildInputs = [ pkgs.curl ];
+    };
   };
 
   zlibModule = [ "zlib" "1.3.2" pkgs.zlib ];
@@ -79,6 +86,7 @@ let
     [ "libbrotlicommon" pkgs.brotli.version pkgs.brotli ]
     [ "libbrotlidec" pkgs.brotli.version pkgs.brotli ]
     [ "libbrotlienc" pkgs.brotli.version pkgs.brotli ]
+    [ "libcurl" pkgs.curl.version pkgs.curl ]
     [ "liblz4" pkgs.lz4.version pkgs.lz4 ]
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
@@ -105,6 +113,17 @@ in
 
   packages = answersOf "packages" modules;
   zlib-pc = answersOf "zlib-pc" [ zlibModule ];
+
+  static = check "static" {
+    buildInputs = [ pkgs.curl ];
+    buildPhase = ''
+      gcc -o curl-static.exe cmake/curl.c $(pkg-config --static --cflags --libs libcurl | sed 's/-lcurl /-l:libcurl.a /')
+    '';
+    installPhase = ''
+      mkdir -p "$prefix/bin"
+      cp curl-static.exe "$prefix/bin"
+    '';
+  };
 }
 // builtins.mapAttrs program libraries
 // builtins.listToAttrs (
