@@ -71,6 +71,7 @@ for build in "" -ninja; do
   run "libpng$build" "libpng$build" libpng "libpng $number, built for zlib $number"
   run "brotli$build" "brotli$build" brotli "brotli $number"
   run "curl$build" "curl$build" curl "libcurl $number, Schannel, zlib $number, brotli/$number"
+  run "sdl2$build" "sdl2$build" sdl2 "SDL $number, built for $number"
 done
 run "libcurl.a, with --static's flags" static curl-static \
   "libcurl $number, Schannel, zlib $number, brotli/$number"
