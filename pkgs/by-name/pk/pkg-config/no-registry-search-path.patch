@@ -1,0 +1,18 @@
+--- a/libpkgconf/client.c
++++ b/libpkgconf/client.c
+@@ -69,15 +69,6 @@
+ 		pkgconf_list_t dir_list = PKGCONF_LIST_INITIALIZER;
+ 		const pkgconf_list_t *prepend_list = &personality->dir_list;
+ 
+-#ifdef _WIN32
+-		/*
+-		 * NOTE: setting the pkgconf path from the registry is deprecated
+-		 * and will be removed in pkgconf 3.1.
+-		 */
+-		(void) pkgconf_path_build_from_registry(client, HKEY_CURRENT_USER, &client->dir_list, true);
+-		(void) pkgconf_path_build_from_registry(client, HKEY_LOCAL_MACHINE, &client->dir_list, true);
+-#endif
+-
+ 		if (pkgconf_client_getenv(client, "PKG_CONFIG_LIBDIR") != NULL)
+ 		{
+ 			/* PKG_CONFIG_LIBDIR= should empty the search path entirely. */

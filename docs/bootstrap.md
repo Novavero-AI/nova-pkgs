@@ -174,6 +174,14 @@ only of tools built from the seed:
   and ninja can start them. It builds for
   `x86_64-windows`, and the packages of the set, GNU Hello among them, build
   with it.
+
+  A package that finds its dependencies with pkg-config takes `pkg-config`
+  ([`pkgs/by-name/pk/pkg-config`][pkg-config]) in `nativeBuildInputs`, whose setup
+  hook puts the `.pc` files of each dependency on `PKG_CONFIG_PATH`, separated
+  by `;`. A `.pc` file that requires another package's, in `Requires.private`
+  too, needs that package among the propagated inputs of its own. Nothing sets
+  `PKG_CONFIG_SYSROOT_DIR`: a store path is absolute, and pkgconf would put the
+  directory in front of its drive.
 - `bootstrapStdenv` ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]) is the
   seed stdenv's shell and tools with the ladder's native x86_64 GCC and
   binutils behind compiler and linker wrappers, and a straight-line `setup.sh`
@@ -828,6 +836,7 @@ What remains of the goal includes:
 [stdenv]: ../pkgs/stdenv/windows
 [stdenv-nix]: ../pkgs/stdenv/windows/default.nix
 [make-binary-wrapper]: ../pkgs/by-name/ma/makeBinaryWrapper/package.nix
+[pkg-config]: ../pkgs/by-name/pk/pkg-config
 [substitute]: ../.github/cache/substitute-rungs.sh
 [test-data]: ../tests/ladder
 [tinycc]: ../pkgs/by-name/ti/tinycc/package.nix
