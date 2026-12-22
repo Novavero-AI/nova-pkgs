@@ -3984,6 +3984,14 @@ jobs:
         shell: bash
         run: bash tests/ladder/import-paths.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
+      # pkg-config, built with the stdenv along with its own test suite, and
+      # its answers over .pc files made for it (tests/ladder/pkg-config.sh).
+      # The programs cmake builds with it are not built here, since the
+      # job builds no cmake.
+      - name: pkg-config finds .pc files and answers of them
+        shell: bash
+        run: bash tests/ladder/pkg-config.sh "$RUNNER_TEMP/bin/nova-nix.exe" cases
+
       # No stage takes a handoff from this one, so the store is pushed to it
       # for the narinfos the record below reads, and not uploaded.  --all is
       # every valid path but the derivations: the sources, the rungs and the

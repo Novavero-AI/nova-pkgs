@@ -1,0 +1,12 @@
+prefix=C:/hidden
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: hidden
+Description: requires base for itself alone
+Version: 2.1
+Requires.private: base >= 1.0
+Cflags: -I${includedir}
+Cflags.private: -DHIDDEN_STATIC
+Libs: -L${libdir} -lhidden
+Libs.private: -lcrypt32

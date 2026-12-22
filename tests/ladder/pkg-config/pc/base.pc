@@ -1,0 +1,10 @@
+prefix=C:/base
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: base
+Description: what middle and hidden stand on
+Version: 1.2.0
+Cflags: -I${includedir}
+Libs: -L${libdir} -lbase
+Libs.private: -lws2_32

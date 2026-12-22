@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+# Build tests/ladder/pkg-config.nix's checks and run what they make, on
+# Windows: pkg-config's answers, and the programs cmake built with them, each
+# from an empty directory with nothing but Windows' own directories on PATH,
+# so that each finds its DLLs by the store paths the fixup wrote.
+#
+# Usage: pkg-config.sh NOVA_NIX [cases]
+#   NOVA_NIX  the nova-nix executable
+#   cases     run only the cases, which need pkgconf alone and no cmake: what
+#             CI runs, whose Stdenv job has no time to build cmake
+#
+# No set -e: a check that fails is the output, not a reason to stop before
+# the rest have run.
+set -uo pipefail
+
+nova_nix=${1:?the nova-nix executable}
+nix=tests/ladder/pkg-config.nix
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+cd "$root" || exit 1
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/empty"
+status=0
+
+# output_of ATTR: builds it, and prints its path.
+output_of() {
+  local out
+  if ! out=$("$nova_nix" build "$nix" -A "$1" 2> "$work/log" | tail -n 1); then
+    echo "::error::$1 did not build:" >&2
+    tail -n 60 "$work/log" >&2
+    return 1
+  fi
+  cygpath -m "$out"
+}
+
+# run LABEL ATTR PROGRAM PATTERN: builds ATTR and runs its PROGRAM, whose
+# output, less the carriage return msvcrt ends a line with, is to match the
+# extended regular expression PATTERN whole.
+run() {
+  local out got
+  out=$(output_of "$2") || {
+    status=1
+    return
+  }
+  got=$(cd "$work/empty" && PATH=$(cygpath -u "$SYSTEMROOT")/System32 "$out/bin/$3.exe" 2>&1 || echo "exit $?")
+  got=${got//$'\r'/}
+  if [[ $got =~ ^($4)$ ]]; then
+    echo "ok    $1: $got"
+  else
+    echo "::error::$1: wanted $4 and got $got"
+    status=1
+  fi
+}
+
+checks=(cases packages)
+[[ ${2-} == cases ]] && checks=(cases)
+for check in "${checks[@]}"; do
+  if out=$(output_of "$check"); then
+    echo "ok    $check: $(tail -n 1 "$out")"
+  else
+    status=1
+  fi
+done
+
+[[ ${2-} == cases ]] && exit "$status"
+
+number='[0-9]+\.[0-9]+(\.[0-9]+)?'
+for build in "" -ninja; do
+  run "zlib$build" "zlib$build" zlib "zlib ($number), built for $number"
+  run "brotli$build" "brotli$build" brotli "brotli $number"
+done
+
+exit "$status"

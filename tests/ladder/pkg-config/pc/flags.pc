@@ -1,0 +1,9 @@
+prefix=/opt/flags
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: flags
+Description: include directories, definitions and other flags
+Version: 3.24.1
+Cflags: -I${includedir}/flags-3.0 -I${includedir}/pango-1.0 -I${libdir}/flags/include -DFLAGS_WIN32 -DFLAGS_VERSION=3 -DFLAGS_NAME=\"flags\" -mms-bitfields -pthread
+Libs: -L${libdir} -lflags-3 -lgdk-3 -lz -Wl,-luuid -mwindows
