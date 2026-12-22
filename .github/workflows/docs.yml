@@ -58,6 +58,6 @@ jobs:
         shell: powershell
         run: irm https://raw.githubusercontent.com/Novavero-AI/install-nova-nix/v1/install.ps1 | iex
 
-      - uses: Novavero-AI/nova-nix/.github/actions/docs-page@b0b4ee0a63e028a2c3481cef9d98b8ea576f2b63 # main, 2026-12-15
+      - uses: Novavero-AI/nova-nix/.github/actions/docs-page@dbc245c4c39051e0b7e6d3742b9743cb0d73648a # main, 2026-12-15
         with:
           page: ${{ matrix.page }}
