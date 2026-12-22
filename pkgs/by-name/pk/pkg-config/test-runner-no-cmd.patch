@@ -1,0 +1,100 @@
+--- a/tests/test-runner.c
++++ b/tests/test-runner.c
+@@ -860,6 +860,69 @@
+ #endif // _WIN32
+ }
+ 
++#ifdef _WIN32
++static HANDLE tool_process;
++
++/*
++ * popen() runs its command through cmd.exe.  This starts the program itself,
++ * and does the one redirection the tests ask for, a 2>&1 that ends the command.
++ */
++static FILE *
++tool_popen(const char *command)
++{
++	static const char merge[] = " 2>&1";
++	SECURITY_ATTRIBUTES inherit = { sizeof(inherit), NULL, TRUE };
++	STARTUPINFOA startup = { .cb = sizeof(startup), .dwFlags = STARTF_USESTDHANDLES };
++	PROCESS_INFORMATION process;
++	HANDLE reader, writer;
++	char *line = strdup(command);
++	size_t len = strlen(command), merge_len = sizeof(merge) - 1;
++	bool merged = len > merge_len && !strcmp(command + len - merge_len, merge);
++
++	errno = ENOEXEC;
++	if (line == NULL || !CreatePipe(&reader, &writer, &inherit, 0))
++	{
++		free(line);
++		return NULL;
++	}
++	if (merged)
++		line[len - merge_len] = '\0';
++
++	SetHandleInformation(reader, HANDLE_FLAG_INHERIT, 0);
++	startup.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
++	startup.hStdOutput = writer;
++	startup.hStdError = merged ? writer : GetStdHandle(STD_ERROR_HANDLE);
++
++	BOOL started = CreateProcessA(NULL, line, NULL, NULL, TRUE, 0, NULL, NULL, &startup, &process);
++	free(line);
++	CloseHandle(writer);
++	if (!started)
++	{
++		CloseHandle(reader);
++		return NULL;
++	}
++
++	CloseHandle(process.hThread);
++	tool_process = process.hProcess;
++	return _fdopen(_open_osfhandle((intptr_t) reader, _O_RDONLY | _O_TEXT), "r");
++}
++
++static int
++tool_pclose(FILE *pipe)
++{
++	DWORD status = (DWORD) -1;
++
++	fclose(pipe);
++	WaitForSingleObject(tool_process, INFINITE);
++	GetExitCodeProcess(tool_process, &status);
++	CloseHandle(tool_process);
++	return (int) status;
++}
++#else
++#	define tool_popen(command) popen(command, "r")
++#	define tool_pclose(pipe) pclose(pipe)
++#endif
++
+ static int
+ run_tool(const pkgconf_test_case_t *testcase, pkgconf_buffer_t *o_stdout, pkgconf_buffer_t *o_stderr)
+ {
+@@ -875,6 +938,9 @@
+ 	}
+ 
+ 	pkgconf_buffer_append(&cmdbuf, pkgconf_buffer_str(&testcase->tool));
++#ifdef _WIN32
++	pkgconf_buffer_append(&cmdbuf, ".exe");
++#endif
+ 
+ 	if (pkgconf_buffer_len(&testcase->tool_args))
+ 	{
+@@ -896,7 +962,7 @@
+ 		pkgconf_buffer_finalize(&expanded);
+ 	}
+ 
+-	FILE *pipe = popen(pkgconf_buffer_str(&cmdbuf), "r");
++	FILE *pipe = tool_popen(pkgconf_buffer_str(&cmdbuf));
+ 	pkgconf_buffer_finalize(&cmdbuf);
+ 
+ 	PKGCONF_FOREACH_LIST_ENTRY(testcase->env_vars.head, iter)
+@@ -914,7 +980,7 @@
+ 
+ 	bool ok = read_file_into_buffer(pipe, o_stdout);
+ 	int saved_errno = errno; // pclose() will clobber errno, save it
+-	int status = pclose(pipe);
++	int status = tool_pclose(pipe);
+ 	if (!ok)
+ 	{
+ 		fprintf(stderr, "read failed into buffer for command '%s': %s",
