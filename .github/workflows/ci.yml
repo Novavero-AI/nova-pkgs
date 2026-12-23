@@ -20,7 +20,7 @@ on:
   # The merge queue tests each entry against a temporary
   # gh-readonly-queue/main branch, so every required check must also
   # report there or the queue times the context out to a failure and
-  # ejects the pull request.  Same jobs, matched by check name.
+  # ejects the pull request.  Checks are matched by name.
   # checks_requested is the only activity type the event has.
   merge_group:
     types: [checks_requested]
@@ -174,15 +174,29 @@ jobs:
   # jobs that use a check run its cases too where the check decides a run.
   # no-build-path-cases.sh needs cygpath, which Git for Windows' bash has,
   # and the ladder's Stdenv stage runs it there.
+  #
+  # On macOS it is the cases of every check that says it is portable to bash
+  # 3.2, which is what macOS ships, run under macOS's own bash, which refuses
+  # constructs the newer bash of Linux reads.  /bin comes first on PATH there
+  # so that a script a check starts with bash runs under it too.
   shell-cases:
-    name: Shell cases
+    name: Shell cases (${{ matrix.os }})
     # Skipped on a push by the merge queue and on a draft (the comment above
     # ASCII source).
     if: ${{ !(github.event_name == 'push' && github.actor == 'github-merge-queue[bot]') && !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        # GitHub runs few macOS jobs at once, so a pull request's runs once,
+        # in the merge queue, where a failure stops the merge.
+        exclude:
+          - os: ${{ github.event_name == 'pull_request' && 'macos-latest' }}
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Every check decides its cases
+        if: runner.os == 'Linux'
         run: |
           status=0
           while IFS= read -r script; do
@@ -193,20 +207,8 @@ jobs:
             bash "$script" || status=1
           done < <(git ls-files '*-cases.sh')
           exit "$status"
-
-  # The cases of every check that says it is portable to bash 3.2, which is
-  # what macOS ships, run under macOS's own bash, which refuses constructs the
-  # newer bash of Shell cases reads.  /bin comes first on PATH so that a
-  # script a check starts with bash runs under it too.
-  shell-cases-bash32:
-    name: Shell cases (bash 3.2)
-    # Skipped on a push by the merge queue and on a draft (the comment above
-    # ASCII source).
-    if: ${{ !(github.event_name == 'push' && github.actor == 'github-merge-queue[bot]') && !github.event.pull_request.draft }}
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Every check portable to bash 3.2 decides its cases under it
+        if: runner.os == 'macOS'
         run: |
           export PATH="/bin:$PATH"
           bash --version | head -n 1
@@ -739,7 +741,7 @@ jobs:
   # The merge queue's verdict is no need of it: it runs on a push alone.
   ci-passed:
     name: CI passed
-    needs: [ascii, actionlint, shell-cases, shell-cases-bash32, changelog, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, rust-windows]
+    needs: [ascii, actionlint, shell-cases, changelog, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, rust-windows]
     # Skipped with the jobs on a push by the merge queue, where always()
     # would otherwise run it and fail it on jobs that never ran.  Not skipped
     # on a draft (the comment above ASCII source), where a required check
