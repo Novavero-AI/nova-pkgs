@@ -27,6 +27,12 @@
 #     which cmake does not read, so it is added to the C and C++ flags.  The
 #     -L of LDFLAGS cmake reads itself.
 
+# CMake takes CMAKE_SYSTEM_PROCESSOR from PROCESSOR_ARCHITECTURE, which
+# Windows sets in every session and a build's environment does not hold.
+# Without it the processor is empty, which a project that chooses sources by
+# processor refuses.
+export PROCESSOR_ARCHITECTURE=AMD64
+
 # Adds the dependency to CMAKE_PREFIX_PATH, separated by ';', once.
 addCMakeParams() {
   local dependency="${1//\\//}"
