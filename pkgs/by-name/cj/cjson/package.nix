@@ -9,14 +9,14 @@
 # their own, and Windows looks for a DLL on PATH and not where the program
 # was linked with it, so the build directory is on PATH for them.
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
   cmake,
 }:
 let
   version = "1.7.19";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "cjson";
   inherit version;
 
@@ -26,17 +26,16 @@ stdenv.mkDerivation {
     sha256 = "7fa616e3046edfa7a28a32d5f9eacfd23f92900fe1f8ccd988c1662f30454562";
   };
 
-  postPatch = ''
-    substituteInPlace CMakeLists.txt \
-      --replace-fail -std=c89 -std=c99 \
-      --replace-fail 'cmake_minimum_required(VERSION 3.0)' 'cmake_minimum_required(VERSION 3.10)'
-  '';
-
   nativeBuildInputs = [ cmake ];
 
+  postPatch = ''
+    substitute-in-place CMakeLists.txt {
+      "-std=c89": "-std=c99"
+      "cmake_minimum_required(VERSION 3.0)": "cmake_minimum_required(VERSION 3.10)"
+    }
+  '';
   doCheck = true;
-  checkTarget = "test";
-  preCheck = ''PATH="$PWD:$PATH"'';
+  checkPhase.path = [ "." ];
 
   meta = {
     homepage = "https://github.com/DaveGamble/cJSON";

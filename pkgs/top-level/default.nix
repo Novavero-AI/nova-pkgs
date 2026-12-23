@@ -25,6 +25,9 @@
 #   pkgs/build-support/rust/              rustPlatform: upstream's Rust
 #                                         toolchain, linked by the ladder's
 #                                         GCC, and buildRustPackage
+#   pkgs/stdenv/nu/                       nuStdenv: a stdenv whose builder is
+#                                         Nushell, running the phases of
+#                                         nixpkgs' stdenv
 #   pkgs/build-support/fetchurl/, fetchzip/
 #                                         the fetchers
 #   ci/unused-prebuilt.json               the prebuilt files in the source
@@ -67,6 +70,7 @@ let
     };
 
     rustPlatform = final.callPackage ../build-support/rust { };
+    nuStdenv = final.callPackage ../stdenv/nu { };
     fetchurl = import ../build-support/fetchurl;
     fetchzip = import ../build-support/fetchzip;
 

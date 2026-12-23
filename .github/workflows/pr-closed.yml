@@ -1,15 +1,16 @@
 name: PR closed
 
-# Cancels a closed pull request's CI and ladder runs.  Nothing pushes to a
-# pull request once it merges or closes, so the concurrency groups of
-# ci.yml and seed-ladder.yml never cancel its runs, and they keep building
-# on the runners the merge queue's runs then wait for, though the push to
+# Cancels a closed pull request's CI, ladder and packages runs.  Nothing
+# pushes to a pull request once it merges or closes, so the concurrency groups of
+# ci.yml, seed-ladder.yml and packages.yml never cancel its runs, and they keep
+# building on the runners the merge queue's runs then wait for, though the push to
 # main that follows a merge runs the ladder again.  A run or a job that
 # enters a concurrency group with cancel-in-progress cancels the group's
 # run in progress, whichever workflow it belongs to, so this workflow joins
-# ci.yml's group for the pull request, its job joins seed-ladder.yml's, and
-# neither does anything else.  It takes no token and checks nothing out,
-# so a pull request from a fork runs it as safely as one from a branch.
+# ci.yml's group for the pull request, one job joins seed-ladder.yml's and
+# the other packages.yml's, and none does anything else.
+# It takes no token and checks nothing out, so a pull request from a fork runs it
+# as safely as one from a branch.
 on:
   pull_request:
     types: [closed]
@@ -36,3 +37,16 @@ jobs:
         env:
           PR: ${{ github.event.pull_request.number }}
         run: echo "pull request $PR closed; its CI and ladder runs in these groups are cancelled"
+
+  cancel-packages:
+    name: Cancel the pull request's packages run
+    runs-on: ubuntu-latest
+    # packages.yml's group for the same pull request, packages-<event>-<ref>.
+    concurrency:
+      group: packages-pull_request-refs/pull/${{ github.event.pull_request.number }}/merge
+      cancel-in-progress: true
+    steps:
+      - name: Joined the group of packages.yml
+        env:
+          PR: ${{ github.event.pull_request.number }}
+        run: echo "pull request $PR closed; its packages run in this group is cancelled"

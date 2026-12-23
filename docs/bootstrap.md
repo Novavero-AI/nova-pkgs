@@ -754,10 +754,19 @@ apply to build scripts and procedural macros as well as to the program.
 
 ### Crates
 
-`importCargoLock` reads a `Cargo.lock` as data and fetches each crates.io
-crate it names, at the checksum the lock records, into one directory source.
-`buildRustPackage` runs `cargo build --release --frozen` against it, and
-refuses a crate from anywhere but crates.io.
+`buildRustPackage` runs `cargo build --release --frozen` against crates fetched
+before it, in one of two ways:
+
+- With `cargoHash`, `fetchCargoCrates` runs `cargo fetch` over the package's
+  source. The crates' archives and the source's `Cargo.lock` are fixed by that
+  one hash, so evaluation reads no lock, and a program from upstream needs no
+  copy of its lock here.
+- With `cargoLock`, `importCargoLock` reads a `Cargo.lock` as data and fetches
+  each crates.io crate it names, at the checksum the lock records.
+
+Either way the crates become one directory source, and a crate from anywhere but
+crates.io is refused. So is a build whose source has another `Cargo.lock` than
+its crates were fetched by.
 
 A crate whose build script compiles C or C++ through the `cc` crate gets the
 native GCC's `gcc.exe` and `g++.exe` and the native binutils' `ar.exe` by their
@@ -768,8 +777,9 @@ above the one it runs in. A Windows build has no filesystem of its own to keep
 the store's directories from holding one. So `buildRustPackage` refuses a build
 when a directory above the build's has either, naming the file.
 
-A crate's archive is in the package's `srcs`, so `sources.nix` lists it.
-[`ladder-sources.nix`][ladder-sources] is the same list without the Rust
+A package's crates are in its `srcs`, so `sources.nix` lists them.
+[`ladder-sources.nix`][ladder-sources] is the same list without the source and
+crates of the set's Rust packages, which no stage reads, and without the Rust
 toolchain's archives. Only the Stdenv stage reads those, after its push to the
 handoff, so no handoff carries them. That stage also builds a Rust program with
 the toolchain the run's own rungs made, so a change to a rung under the native

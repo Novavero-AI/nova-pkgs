@@ -78,7 +78,11 @@ let
   # The file names of the derivations the targets need, themselves included.
   closure = keys: closureOfFiles (map fileOf keys);
 
-  isFetch = drv: drv.builder == "builtin:fetchurl" || drv.builder == "builtin:fetchzip";
+  # A fetch is a derivation of one of the builtin fetchers, or one that runs a
+  # downloader, as fetchCargoCrates runs cargo, and so is let see the proxies.
+  isFetch =
+    drv:
+    drv.builder == "builtin:fetchurl" || drv.builder == "builtin:fetchzip" || drv.env ? impureEnvVars;
   isFixedOutput = drv: drv.outputs.out ? hash;
   isLeaf = drv: drv.inputs.drvs == { };
 

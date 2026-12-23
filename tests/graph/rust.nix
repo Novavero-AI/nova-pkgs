@@ -333,7 +333,7 @@ runTests {
     ];
   };
 
-  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the debugging information stripped" = {
+  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the debugging information and symbol table stripped, print the DLLs each imports and add systemDlls to the DLLs of Windows" = {
     expr = [
       (builtins.filter (line: g.hasPrefix "cargo build" line || g.hasPrefix "export CARGO_TARGET" line) (
         g.linesOf "buildPhase" checks
@@ -348,7 +348,11 @@ runTests {
       [
         "mkdir -p \"$prefix/bin\""
         "cp target/release/*.exe \"$prefix/bin\""
-        "\"$STRIP\" -p --strip-debug \"$prefix\"/bin/*.exe"
+        "\"$STRIP\" -p --strip-all \"$prefix\"/bin/*.exe"
+        "for program in \"$prefix\"/bin/*.exe; do"
+        "echo \"imports of \${program##*/}:\" $(\"$OBJDUMP\" -p \"$program\" | sed -n 's/.*DLL Name: //p' | tr -d '\\r')"
+        "done"
+        "windowsSystemDlls+=\"$systemDlls \""
       ]
     ];
   };

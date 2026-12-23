@@ -10,14 +10,14 @@
 # links, which busybox's tar cannot make, and a prebuilt gradle-wrapper.jar,
 # and no build for Windows reads them.
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
   cmake,
 }:
 let
   version = "2.32.10";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "SDL2";
   inherit version;
 
@@ -26,18 +26,12 @@ stdenv.mkDerivation {
     sha256 = "5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165";
   };
 
-  unpackPhase = ''
-    runHook preUnpack
-    tar xf "$src" --exclude="SDL2-$version/android-project*"
-    cd "SDL2-$version"
-    runHook postUnpack
-  '';
-
   nativeBuildInputs = [ cmake ];
 
-  # sdl2.pc and sdl2-config put the prefix before each of these, which cmake's
-  # setup hook gives as absolute paths.
-  cmakeFlags = [
+  unpackPhase.exclude = [ "SDL2-${version}/android-project*" ];
+  # sdl2.pc and sdl2-config put the prefix before each of these, which the
+  # phase gives as absolute paths.
+  configurePhase.flags = [
     "-DCMAKE_INSTALL_BINDIR=bin"
     "-DCMAKE_INSTALL_INCLUDEDIR=include"
     "-DCMAKE_INSTALL_LIBDIR=lib"

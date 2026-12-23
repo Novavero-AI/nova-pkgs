@@ -1,16 +1,13 @@
-# Ninja, built from source with CMake through cmake's setup hook, and the
-# setup hook a package that takes it as a build input builds with
-# (setup-hook.sh), as nixpkgs' ninja is.  With both cmake and ninja in a
-# package's nativeBuildInputs, cmake's hook writes build.ninja files and
-# ninja's hook builds and installs from them:
+# Ninja, built from source with CMake.  A nuStdenv package that has it
+# and cmake in nativeBuildInputs builds with it, as cmake's configure phase then
+# writes build.ninja files.  A package of the bash stdenv does by setup-hook.sh, which it installs: with cmake and ninja
+# in nativeBuildInputs, cmake's hook writes build.ninja files and ninja's builds
+# and installs from them.
 #
-#   { stdenv, cmake, ninja }:
-#   stdenv.mkDerivation { name = "foo"; src = ...; nativeBuildInputs = [ cmake ninja ]; }
-#
-# The source holds the lexers re2c generates, so no re2c is needed, and the
-# hook builds no tests, whose googletest CMake would download.
-{ stdenv, fetchurl, cmake }:
-stdenv.mkDerivation {
+# The source holds the lexers re2c generates, so no re2c is needed, and no tests
+# are built, whose googletest CMake would download.
+{ nuStdenv, fetchurl, cmake }:
+nuStdenv.mkDerivation {
   pname = "ninja";
   version = "1.13.2";
 
@@ -21,7 +18,6 @@ stdenv.mkDerivation {
   };
 
   nativeBuildInputs = [ cmake ];
-
   setupHook = ./setup-hook.sh;
 
   meta = {

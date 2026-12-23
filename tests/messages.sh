@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Fail unless the package set's fetchers, importCargoLock and stdenv refuse what
-# they refuse with the message they give: evaluating each of these makes
-# nova-nix exit non-zero and say the message.  The Nix tests check that the
-# refusals happen (tests/eval/fetchurl.nix, fetchzip.nix, cargo-lock.nix);
-# only what nova-nix prints shows the words, since a test inside the
-# evaluation cannot read an error's message.
+# Fail unless the package set's fetchers, importCargoLock, buildRustPackage and
+# stdenv refuse what they refuse with the message they give: evaluating each of
+# these makes nova-nix exit non-zero and say the message.  The Nix tests check
+# that the refusals happen (tests/eval/fetchurl.nix, fetchzip.nix,
+# cargo-lock.nix, cargo-hash.nix); only what nova-nix prints shows the words,
+# since a test inside the evaluation cannot read an error's message.
 #
 # Usage: messages.sh NOVA_NIX
 #        messages.sh --list
@@ -129,6 +129,21 @@ cargoLock "a crate from a git repository, naming it and its source" git \
 
 cargoLock "a registry crate with no checksum, naming it" unchecked \
   "importCargoLock: itoa-1.0.19 has no checksum in the lock"
+
+# buildRustPackage LABEL ATTRIBUTES MESSAGE: buildRustPackage called with the
+# attributes ATTRIBUTES beside a name, a version and a source.
+buildRustPackage() {
+  refuse "buildRustPackage refuses $1" \
+    "((import ./default.nix { }).rustPlatform.buildRustPackage { pname = \"x\"; version = \"1\"; src = ./tests/ladder/rust-checks; $2 }).drvPath" \
+    "$3"
+}
+
+buildRustPackage "neither a cargoHash nor a cargoLock" "" \
+  "buildRustPackage: x needs exactly one of cargoHash or cargoLock"
+
+buildRustPackage "both a cargoHash and a cargoLock" \
+  "cargoHash = \"$SRI\"; cargoLock.lockFile = ./tests/ladder/rust-checks/Cargo.lock;" \
+  "buildRustPackage: x needs exactly one of cargoHash or cargoLock"
 
 # stdenv LABEL ATTRIBUTES MESSAGE: the stdenv's mkDerivation called with
 # the attributes ATTRIBUTES, whose name is read.

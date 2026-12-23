@@ -5,7 +5,8 @@
 # source missing from it is one every run fetches from its upstream host.  A
 # package's derivations are its value and the attributes at most two sets
 # below it, as tinycc.boot0.libs is.  ci/ladder-sources.nix is that list less
-# what only Rust builds fetch, the archives of rustc, rust-std and cargo.
+# what only Rust builds fetch: the archives of rustc, rust-std and cargo, and
+# the source and crates of each Rust package.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
@@ -57,8 +58,22 @@ runTests {
     expected = [ ];
   };
 
-  "ladder-sources.nix is the list without the archives of rustc, rust-std and cargo" = {
+  "ladder-sources.nix is the list without the archives of rustc, rust-std and cargo, and without a Rust package's source and crates" = {
     expr = g.sorted (map nameOf (builtins.filter (file: !(builtins.elem file ladder)) listed));
-    expected = g.sorted rustArchives;
+    # Nushell's: "source" is the name fetchzip gives a tree.
+    expected = g.sorted (
+      rustArchives
+      ++ [
+        "cargo-crates-0.118.0"
+        "source"
+      ]
+    );
+  };
+
+  "ladder-sources.nix lists no crates" = {
+    expr = builtins.filter (name: g.hasPrefix "crate-" name || g.hasPrefix "cargo-crates-" name) (
+      map nameOf ladder
+    );
+    expected = [ ];
   };
 }

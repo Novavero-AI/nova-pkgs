@@ -16,7 +16,7 @@
 # the stdenv's list of Windows' DLLs (bundle-dlls.sh) does not name, so the
 # fixup would refuse libcurl.dll, and any program that imports it.
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
   cmake,
   pkg-config,
@@ -26,7 +26,7 @@
 let
   version = "8.24.0";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "curl";
   inherit version;
 
@@ -44,7 +44,7 @@ stdenv.mkDerivation {
     zlib
   ];
 
-  cmakeFlags = [
+  configurePhase.flags = [
     "-DBUILD_STATIC_LIBS=ON"
     "-DBUILD_EXAMPLES=OFF"
     "-DCURL_USE_SCHANNEL=ON"
@@ -59,11 +59,13 @@ stdenv.mkDerivation {
 
   doInstallCheck = true;
   installCheckPhase = ''
-    runHook preInstallCheck
-    echo "a file of this build" > page
-    "$prefix/bin/curl.exe" --version
-    "$prefix/bin/curl.exe" --silent --show-error "file:///$PWD/page" | cmp - page
-    runHook postInstallCheck
+    "a file of this build" | save page
+    ^($env.out)/bin/curl.exe --version
+    let url = $"file:///($env.PWD | str replace --all '\' '/')/page"
+    let read = ^($env.out)/bin/curl.exe --silent --show-error $url
+    if $read != "a file of this build" {
+      error make --unspanned { msg: $"curl read '($read)' from ($url)" }
+    }
   '';
 
   meta = {

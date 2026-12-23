@@ -156,6 +156,8 @@ jobs:
           git ls-files -z '*.sh' \
             ':(exclude)pkgs/stdenv' \
             ':(exclude)pkgs/build-support/rust/ancestor-cargo-config.sh' \
+            ':(exclude)pkgs/build-support/rust/fetch-crates.sh' \
+            ':(exclude)pkgs/build-support/rust/vendor-crates.sh' \
             ':(exclude)pkgs/build-support/rust/vendor.sh' \
             ':(exclude)tests/ladder' \
             | xargs -0 shellcheck -S style
@@ -729,6 +731,56 @@ jobs:
         shell: bash
         run: bash .github/bootstrap/no-build-path.sh checks "$CHECKS_OUT" bin/checks.exe
 
+  # ---------------------------------------------------------------------------
+  # nuStdenv (Windows): the stdenv whose builder is Nushell.  The job builds
+  # that Nushell, nushell-minimal, on the stdenv the public cache holds, and
+  # runs tests/nu-stdenv-windows.sh, which says what it checks: packages that
+  # build and run, and builds nuStdenv refuses, with the message and the line
+  # of the Nix file each gives.  It then builds pkg-config, a package of
+  # nuStdenv's, with its own tests, and has it answer of .pc files made for it
+  # (tests/ladder/pkg-config.sh).  The other packages nuStdenv builds take
+  # hours, and packages.yml builds them.
+  # ---------------------------------------------------------------------------
+
+  nu-stdenv-windows:
+    name: nuStdenv (Windows)
+    needs: [nova-nix]
+    # Skipped as E2E (stdenv hello) is.
+    if: ${{ !cancelled() && needs.nova-nix.result == 'success' && !(github.event_name == 'push' && github.actor == 'github-merge-queue[bot]') && !github.event.pull_request.draft }}
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Into the temp root, so the executable is $RUNNER_TEMP/bin/nova-nix.exe
+      # with share/ beside bin/.
+      - name: Download nova-nix
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pinned-nova-nix
+          path: ${{ runner.temp }}
+
+      - name: Take the stdenv from the public cache
+        id: stdenv
+        uses: ./.github/actions/stdenv-from-cache
+
+      # A step of its own, for its time and its log.
+      - name: Build the Nushell that nuStdenv runs
+        if: steps.stdenv.outputs.held == 'true'
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A nushell-minimal --no-link
+
+      - name: nuStdenv builds, and refuses what it must
+        if: steps.stdenv.outputs.held == 'true'
+        shell: bash
+        run: bash tests/nu-stdenv-windows.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+      - name: pkg-config finds .pc files and answers of them
+        if: steps.stdenv.outputs.held == 'true'
+        shell: bash
+        run: bash tests/ladder/pkg-config.sh "$RUNNER_TEMP/bin/nova-nix.exe" cases
+
   # The one check branch protection requires from this workflow, so that a
   # job may skip by design without a required name going unreported: a light
   # pull request skips the jobs the Tier job gates, and a matrix job skipped
@@ -741,7 +793,7 @@ jobs:
   # The merge queue's verdict is no need of it: it runs on a push alone.
   ci-passed:
     name: CI passed
-    needs: [ascii, actionlint, shell-cases, changelog, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, rust-windows]
+    needs: [ascii, actionlint, shell-cases, changelog, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, rust-windows, nu-stdenv-windows]
     # Skipped with the jobs on a push by the merge queue, where always()
     # would otherwise run it and fail it on jobs that never ran.  Not skipped
     # on a draft (the comment above ASCII source), where a required check

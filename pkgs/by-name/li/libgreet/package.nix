@@ -1,12 +1,12 @@
-# A tiny static library built from source, used as a buildInputs dependency by
+# A tiny static library built from source, used as an input by
 # greeter.  The source is a local directory (not a tarball), which exercises
-# the stdenv's directory-source path and its "no ./configure, just make" path.
+# unpacking a directory, and a makefile without a configure script.
 #
-# The makefile's prefix is /usr/local unless given one, and the install phase
-# passes make none of its own, so the package gives it the output.
-{ stdenv }:
-stdenv.mkDerivation {
+# The makefile's prefix is /usr/local unless given one, so the package
+# gives it the output.
+{ nuStdenv }:
+nuStdenv.mkDerivation {
   name = "libgreet";
   src = ./src;
-  makeFlags = [ "prefix=$(out)" ];
+  installPhase.flags = [ "prefix=$(out)" ];
 }

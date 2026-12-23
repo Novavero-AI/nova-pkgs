@@ -9,14 +9,14 @@
 #   nova-nix build . -A brotli
 #   .\result\bin\brotli.exe --version
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
   cmake,
 }:
 let
   version = "1.2.1";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "brotli";
   inherit version;
 
@@ -29,7 +29,6 @@ stdenv.mkDerivation {
   nativeBuildInputs = [ cmake ];
 
   doCheck = true;
-  checkTarget = "test";
 
   meta = {
     homepage = "https://github.com/google/brotli";

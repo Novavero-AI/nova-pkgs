@@ -8,7 +8,7 @@
 #   nova-nix build . -A libdeflate
 #   .\result\bin\libdeflate-gzip.exe -V
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
   cmake,
   zlib,
@@ -16,7 +16,7 @@
 let
   version = "1.26";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "libdeflate";
   inherit version;
 
@@ -27,12 +27,10 @@ stdenv.mkDerivation {
   };
 
   nativeBuildInputs = [ cmake ];
-  buildInputs = [ zlib ];
-
-  cmakeFlags = [ "-DLIBDEFLATE_BUILD_TESTS=ON" ];
 
   doCheck = true;
-  checkTarget = "test";
+  checkInputs = [ zlib ];
+  configurePhase.flags = [ "-DLIBDEFLATE_BUILD_TESTS=ON" ];
 
   meta = {
     homepage = "https://github.com/ebiggers/libdeflate";

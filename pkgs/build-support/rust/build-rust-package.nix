@@ -1,9 +1,18 @@
-# buildRustPackage { pname, version, src, cargoLock }: a Rust program, built
-# by cargo build --release in the stdenv, against the crates cargoLock
-# names ({ lockFile = ./Cargo.lock; }, see ./import-cargo-lock.nix), which
-# are fetched before the build and which cargo, run --frozen, takes from the
-# store.  The output's bin holds each program the package builds, with its
-# debugging information stripped.
+# buildRustPackage { pname, version, src, cargoHash }: a Rust program, built
+# by cargo build --release in the stdenv, against the crates the Cargo.lock
+# in src names, which are fetched before the build and which cargo, run
+# --frozen, takes from the store.  The output's bin holds each program the
+# package builds, with its debugging information and symbol table stripped.
+#
+# cargoHash is the one hash of all the crates (./fetch-cargo-crates.nix); an
+# empty one makes the build stop and say it.  A package whose source has no
+# lock, or whose lock lies beside its default.nix, passes cargoLock =
+# { lockFile = ./Cargo.lock; } instead, and each crate is fetched at the
+# checksum the lock records (./import-cargo-lock.nix).
+#
+# buildNoDefaultFeatures and buildFeatures choose the cargo features, and
+# systemDlls names DLLs of Windows that the program imports and the stdenv's
+# list of them lacks.
 #
 # rustc compiles and links for x86_64-pc-windows-gnu, and links with the
 # ladder's GCC and binutils instead of the toolchain upstream builds with:
@@ -48,6 +57,7 @@
   cargo,
   libgccEh,
   importCargoLock,
+  fetchCargoCrates,
   binutils-native-x86_64,
   gcc-native-x86_64,
   mingw-w64-pthreads,
@@ -56,10 +66,34 @@
   pname,
   version,
   src,
-  cargoLock,
+  cargoHash ? null,
+  cargoLock ? null,
+  systemDlls ? [ ],
+  buildNoDefaultFeatures ? false,
+  buildFeatures ? [ ],
 }:
 let
-  cargoDeps = importCargoLock cargoLock;
+  cargoDeps =
+    if (cargoHash == null) == (cargoLock == null) then
+      throw "buildRustPackage: ${pname} needs exactly one of cargoHash or cargoLock"
+    else if cargoHash != null then
+      fetchCargoCrates {
+        inherit version src;
+        hash = cargoHash;
+      }
+    else
+      importCargoLock cargoLock;
+
+  # The features cargo builds the package with: its default ones, unless
+  # buildNoDefaultFeatures, and buildFeatures.
+  featureFlags =
+    (if buildNoDefaultFeatures then " --no-default-features" else "")
+    + (
+      if buildFeatures == [ ] then
+        ""
+      else
+        " --features ${builtins.concatStringsSep "," buildFeatures}"
+    );
 
   package = stdenv.mkDerivation {
     name = "${pname}-${version}";
@@ -87,6 +121,13 @@ let
     AR_x86_64_pc_windows_gnu = "${binutils-native-x86_64}/bin/ar.exe";
     CFLAGS_x86_64_pc_windows_gnu = "-std=gnu17";
 
+    # The resource compiler winresource runs for a program that embeds an
+    # icon or version information, which reads WINDRES and AR, and starts it
+    # as a process: cc's windres.exe by its path, since the WINDRES the
+    # stdenv sets names it as a command, which cargo does not look up in cc's
+    # bin.  The build phase exports it, since mkDerivation sets WINDRES.
+    windres = "${stdenv.cc}/bin/windres.exe";
+
     # The flags that name store paths, which the build phase adds the one
     # flag that names the build directory to.  They are not called RUSTFLAGS
     # in any case: a name that differs from it only in case is that variable
@@ -105,20 +146,33 @@ let
       sh "$ancestorCheck" "$NIX_BUILD_TOP" || exit 1
       cp -r "$cargoDeps/cargo-vendor-dir" "$cargoDeps/.cargo" "$NIX_BUILD_TOP"
       cmp "$cargoDeps/Cargo.lock" Cargo.lock || {
-        echo "the source's Cargo.lock is not the one cargoLock names" >&2
+        echo "the source's Cargo.lock is not the one its crates were fetched by: update cargoHash, or the file cargoLock names" >&2
         exit 1
       }
       export CARGO_HOME="$NIX_BUILD_TOP/cargo-home"
+      export WINDRES="$windres"
       export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build"
-      cargo build --frozen --release --jobs "$NIX_BUILD_CORES"
+      cargo build --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
     '';
 
     # strip -p keeps the zero time stamp the link wrote, as the ladder's own
-    # install steps do, so a program carries no time of the build.
+    # install steps do, so a program carries no time of the build.  --strip-all
+    # drops the symbol table with the debugging information: Windows does not
+    # read it, and it is a third of a large Rust program.
+    #
+    # The DLLs each program imports are printed, so that a build the fixup
+    # stops at one DLL it cannot find shows them all, and systemDlls, the
+    # DLLs of Windows' own a program imports that the stdenv's list of them
+    # (bundle-dlls.sh) does not name, joins that list.
+    inherit systemDlls;
     installPhase = ''
       mkdir -p "$prefix/bin"
       cp target/release/*.exe "$prefix/bin"
-      "$STRIP" -p --strip-debug "$prefix"/bin/*.exe
+      "$STRIP" -p --strip-all "$prefix"/bin/*.exe
+      for program in "$prefix"/bin/*.exe; do
+        echo "imports of ''${program##*/}:" $("$OBJDUMP" -p "$program" | sed -n 's/.*DLL Name: //p' | tr -d '\r')
+      done
+      windowsSystemDlls+="$systemDlls "
     '';
   };
 in
