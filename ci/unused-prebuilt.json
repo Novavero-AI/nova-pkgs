@@ -204,5 +204,19 @@
     "paths": [
       "stage0-pe32-bf8befe55c730da384ba7bf1a3eb6ec63e1a538d/x86/Development/hex0_32-original.exe"
     ]
+  },
+  {
+    "archive": "Vulkan-Loader-1.4.370.0.tar.gz",
+    "why": "Libraries the tests of the loader read, built for ELF and PE. The build leaves BUILD_TESTS off.",
+    "paths": [
+      "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/dummy_library_elf_32.dll",
+      "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/dummy_library_elf_64.dll",
+      "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/dummy_library_pe_32.dll",
+      "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/dummy_library_pe_32.so",
+      "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/dummy_library_pe_64.dll",
+      "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/dummy_library_pe_64.so",
+      "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/libdummy_library_elf_32.so",
+      "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/libdummy_library_elf_64.so"
+    ]
   }
 ]

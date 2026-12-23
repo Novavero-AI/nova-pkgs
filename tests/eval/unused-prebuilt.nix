@@ -79,6 +79,7 @@ runTests {
       (builtins.length (pathsOf archive))
     ]) archives;
     expected = [
+      [ "Vulkan-Loader-1.4.370.0.tar.gz" 8 ]
       [ "binutils-2.41.tar.xz" 7 ]
       [ "binutils-with-gold-2.46.tar.bz2" 7 ]
       [ "cmake-4.5.0.tar.gz" 11 ]
