@@ -3,17 +3,19 @@ name: Public cache
 # Refreshes the public cache from each push to main, checks it from a fresh
 # store, and moves nova-pkgs-unstable to a commit the cache serves.  The seed
 # ladder's x64 leg publishes the rungs (seed-ladder.yml); this publishes what
-# `build . -A hello` and a build of the Rust toolchain leave in a store, and
-# every source the package set fetches.  No job here is a required check,
-# and pull requests and the merge queue run none.
+# `build . -A hello` and a build of the Rust toolchain leave in a store, the
+# packages ci/packages.nix lists, and every source the package set fetches.
+# No job here is a required check, and pull requests and the merge queue run
+# none.
 #
 # It runs again once the seed ladder's run on a push to main succeeds.  A
 # push that alters the toolchain finds the toolchain missing from the
 # cache, since the ladder takes hours to build and publish it, so its own
-# run here leaves Hello and the Rust toolchain undone; the run after the
-# ladder's finds the toolchain published and builds, checks and publishes
-# them on it.  A workflow_run event checks out the tip of main, as a push's
-# run checks out its own push, so either run publishes the newest tree.
+# run here leaves Hello, the Rust toolchain and the packages undone; the run
+# after the ladder's finds the toolchain published and builds, checks and
+# publishes them on it.  A workflow_run event checks out the tip of main, as
+# a push's run checks out its own push, so either run publishes the newest
+# tree.
 #
 # The write token is a secret of the `cache` environment, whose deployment
 # branch rule admits main alone, and GitHub refuses a job that references
@@ -32,8 +34,9 @@ on:
     branches: [main]
 
 # The default GITHUB_TOKEN is read-only.  Advance nova-pkgs-unstable asks for
-# contents: write for itself, and runs only after the publish job, whose
-# condition admits a push to main and the seed ladder's run on one alone.
+# contents: write for itself, and runs only after the publish jobs, the first
+# of whose conditions admits a push to main and the seed ladder's run on one
+# alone.
 permissions:
   contents: read
 
@@ -175,20 +178,113 @@ jobs:
             --compression zstd --all
 
   # ---------------------------------------------------------------------------
+  # Publish packages (public cache): the packages ci/packages.nix lists, so
+  # that building one downloads it.  A job of its own, since a change to the
+  # stdenv rebuilds every one of them, which takes far longer than the job
+  # above needs.
+  #
+  # They are built on a stdenv the seed ladder has built, checked and
+  # published: on a push that alters it, the cache lacks it, and the run
+  # after the ladder's builds the packages.  The bytes pushed are this job's,
+  # so this job checks them first, and a failure publishes none of them.
+  # Each build runs the checks its package states, pkg-config.sh builds and
+  # runs programs with cmake, ninja and the libraries, and the step after it
+  # runs what neither covers.
+  #
+  # The timeout covers a run that builds them all.  cmake, which most of them
+  # build with, takes about a quarter of an hour on twelve cores, so up to
+  # three times that on the runner's four, which leaves the other packages and
+  # the checks over an hour.
+  # ---------------------------------------------------------------------------
+  publish-packages:
+    name: Publish packages (public cache)
+    needs: [publish]
+    runs-on: windows-latest
+    timeout-minutes: 120
+    outputs:
+      held: ${{ steps.stdenv.outputs.held }}
+    environment:
+      name: cache
+      url: ${{ env.CACHE_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The nova-nix that ci/nova-nix.json pins, in $RUNNER_TEMP/bin.
+      - name: Restore or build the pinned nova-nix
+        uses: ./.github/actions/nova-nix
+
+      # As in Publish (public cache).
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
+
+      - name: Name the public cache as a substituter
+        shell: bash
+        run: bash .github/cache/name-substituters.sh "$CACHE_URL" "$CACHE_PUBLIC_KEY"
+
+      - name: Take the stdenv from the public cache
+        id: stdenv
+        if: needs.publish.outputs.held == 'true'
+        shell: bash
+        run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv defer
+
+      - name: Build the packages, substituting what the cache already has
+        if: steps.stdenv.outputs.held == 'true'
+        shell: bash
+        run: bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/packages.nix
+
+      - name: Programs built with cmake, ninja and the libraries run
+        if: steps.stdenv.outputs.held == 'true'
+        shell: bash
+        run: bash tests/ladder/pkg-config.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+      # The programs of the CMake examples, and lz4's, which no check of a
+      # package and nothing in pkg-config.sh runs.
+      - name: The CMake examples and lz4 run
+        if: steps.stdenv.outputs.held == 'true'
+        shell: bash
+        env:
+          LC_ALL: C
+        run: |
+          set -euo pipefail
+          outputOf() {
+            local out
+            out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$1" --no-out-link | tail -n 1)
+            cygpath -u "$out"
+          }
+          for package in greeter-cmake greeter-cmake-ninja; do
+            out=$(outputOf "$package")
+            got=$("$out/bin/greeter-cmake.exe" | tr -d '\r')
+            echo "$package: $got"
+            [[ $got == "Hello from libgreet-cmake"* ]] || { echo "unexpected $package output: $got" >&2; exit 1; }
+          done
+          lz4=$(outputOf lz4)/bin/lz4.exe
+          got=$(echo "round trip" | "$lz4" -c | "$lz4" -dc | tr -d '\r')
+          echo "lz4: $got"
+          [ "$got" = "round trip" ] || { echo "lz4 did not give back what it compressed" >&2; exit 1; }
+
+      - name: Publish the packages to the public cache
+        if: steps.stdenv.outputs.held == 'true'
+        shell: bash
+        env:
+          NOVA_CACHE_API_KEY: ${{ secrets.NOVA_CACHE_API_KEY }}
+        run: bash .github/cache/publish.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+  # ---------------------------------------------------------------------------
   # End-to-end (public cache): building Hello on Windows from the cache users
   # are given.
   # A fresh store, the public cache as the only substituter, and the build
   # must come entirely from it: a single derivation built means the cache is
   # missing part of the current closure and the job turns red, instead of
-  # a silent local rebuild hiding the gap.  Once the publish job above has
-  # refreshed the cache from this same tree, and only when it built Hello:
+  # a silent local rebuild hiding the gap.  Once the publish jobs above have
+  # refreshed the cache from this same tree, and only for what they built:
   # on a push that alters the toolchain, the cache holds this tree's Hello
   # once the run after the seed ladder's publishes it, and that run checks
   # it here.
   # ---------------------------------------------------------------------------
   e2e-public-cache:
     name: E2E (public cache)
-    needs: [publish]
+    needs: [publish, publish-packages]
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -281,19 +377,43 @@ jobs:
             exit 1
           fi
 
+      # The packages, into the default store, whose path the programs in the
+      # cache name their DLLs by, so that curl runs as it does for a user.
+      # Nothing before this step puts a path there.
+      - name: Substitute the packages from the public cache and run curl
+        if: needs.publish-packages.outputs.held == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          source .github/cache/realised-lines.sh
+          log="$RUNNER_TEMP/packages.log"
+          if ! bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/packages.nix 2> "$log"; then
+            cat "$log" >&2
+            exit 1
+          fi
+          grep -E "$SUBST_LINE" "$log" || { echo "no package came from the public cache" >&2; cat "$log" >&2; exit 1; }
+          if grep -E "$BUILD_LINE" "$log"; then
+            echo "the public cache is missing part of the packages: the lines above were built locally" >&2
+            exit 1
+          fi
+          out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A curl --no-out-link \
+            --substituter "$CACHE_URL" \
+            --trusted-key "$CACHE_PUBLIC_KEY" | tail -n 1)
+          "$(cygpath -u "$out")/bin/curl.exe" --version
+
       - name: Dump the substitution log on failure
         if: failure()
         shell: bash
-        run: cat "$RUNNER_TEMP/substitute.log" "$RUNNER_TEMP/rust.log" || true
+        run: cat "$RUNNER_TEMP/substitute.log" "$RUNNER_TEMP/rust.log" "$RUNNER_TEMP/packages.log" || true
 
   # ---------------------------------------------------------------------------
   # Advance nova-pkgs-unstable: the branch a new store's <nova-pkgs> follows
   # moves to this run's commit once the public cache serves the commit's
-  # toolchain, Hello and Rust and a fresh store has taken them from it, as
-  # nixpkgs-unstable moves only to a commit Hydra has built and tested.  So
-  # whatever the branch names, a store builds it from downloads.  A push that
-  # alters the toolchain leaves this to the run after the seed ladder's, which
-  # publishes and checks Hello and Rust on the new toolchain.
+  # toolchain, Hello, Rust and packages and a fresh store has taken them from
+  # it, as nixpkgs-unstable moves only to a commit Hydra has built and tested.
+  # So whatever the branch names, a store builds it from downloads.  A push
+  # that alters the toolchain or the stdenv leaves this to the run after the
+  # seed ladder's, which publishes and checks what is built on them.
   #
   # The branch only moves forward.  A run whose commit is not ahead of the
   # branch, as one that finishes after a newer run would be, leaves it where
@@ -302,8 +422,8 @@ jobs:
   # ---------------------------------------------------------------------------
   advance-unstable:
     name: Advance nova-pkgs-unstable
-    needs: [publish, e2e-public-cache]
-    if: needs.publish.outputs.held == 'true'
+    needs: [publish, publish-packages, e2e-public-cache]
+    if: needs.publish.outputs.held == 'true' && needs.publish-packages.outputs.held == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

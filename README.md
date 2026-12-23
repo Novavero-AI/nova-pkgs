@@ -21,8 +21,8 @@ Hello, world!
 ```
 
 `<nova-pkgs>` is the archive of the `nova-pkgs-unstable` branch, which follows
-main to each commit whose toolchain cache.novavero.ai serves, so the build
-downloads the toolchain and builds only what the cache lacks.
+main to each commit whose toolchain and packages cache.novavero.ai serves, so
+building one of the set's packages downloads it.
 
 ## Documentation
 

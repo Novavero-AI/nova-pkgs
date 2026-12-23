@@ -20,10 +20,12 @@
 # ci/sources.nix is every source the package set fetches, and
 # ci/ladder-sources.nix leaves out the Rust toolchain's archives,
 # so that the stores the ladder's stages hand on do not carry them.
+# ci/packages.nix is a list of packages rather than of sources, which the
+# public cache's workflow realises the same way: one the cache lacks is built.
 #
 # Usage: realise-sources.sh NOVA_NIX LIST [BUILD-ARGUMENT ...]
 #   NOVA_NIX         the nova-nix executable
-#   LIST             the file of sources, from the repository root
+#   LIST             the file of the list, from the repository root
 #   BUILD-ARGUMENT   passed to each `nova-nix build`, as --store DIR is
 # Required environment:
 #   CACHE_URL          the cache's address
@@ -31,7 +33,7 @@
 set -euo pipefail
 
 nova_nix=${1:?the nova-nix executable}
-list=${2:?the file of sources}
+list=${2:?the file of the list}
 shift 2
 : "${CACHE_URL:?}" "${CACHE_PUBLIC_KEY:?}"
 
@@ -44,4 +46,4 @@ for ((index = 0; index < count; index++)); do
   "$nova_nix" build --expr "builtins.elemAt ($SOURCES) $index" \
     --substituter "$CACHE_URL" --trusted-key "$CACHE_PUBLIC_KEY" "$@" > /dev/null
 done
-echo "realised $count sources"
+echo "realised the $count derivations of $list"
