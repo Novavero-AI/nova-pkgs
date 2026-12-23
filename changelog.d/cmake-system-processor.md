@@ -1,0 +1,1 @@
+- **A project that `cmake`'s setup hook configures sees `CMAKE_SYSTEM_PROCESSOR` as `AMD64`.** CMake reads it from `PROCESSOR_ARCHITECTURE`, which a build's environment lacks, so it was empty.
