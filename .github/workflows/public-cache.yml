@@ -174,8 +174,8 @@ jobs:
             --compression zstd --all
 
   # ---------------------------------------------------------------------------
-  # End-to-end (public cache): the loop the Linux job proves against a
-  # throwaway server, run on Windows against the cache users are given.
+  # End-to-end (public cache): building Hello on Windows from the cache users
+  # are given.
   # A fresh store, the public cache as the only substituter, and the build
   # must come entirely from it: a single [build] line means the cache is
   # missing part of the current closure and the job turns red, instead of

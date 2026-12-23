@@ -3540,8 +3540,8 @@ jobs:
   # Bash stage's gnumake-native as make and the native x86_64 toolchain,
   # whose compilers and linker its builds run through the wrappers
   # stdenv.cc writes, and GNU Hello built with it, which runs here and names
-  # neither the store directory nor its build directory, and the set's other
-  # five packages built with it, which work.  Hello and the packages after it
+  # neither the store directory nor its build directory, and five more of the
+  # set's packages built with it, which work.  Hello and the packages after it
   # build in a time zone west of UTC, where GNU make has to read the store's
   # times without taking them for out of its range.
   # tests/ladder/stdenv.nix's phases is a C program with a configure script
