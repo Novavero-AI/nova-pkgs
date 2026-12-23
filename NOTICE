@@ -279,6 +279,10 @@ Patch files under pkgs/
     commit f64efec011c058bd70348576438abac222fe6c82 of LZ4
     (https://github.com/lz4/lz4), under the BSD 2-Clause License (see
     LICENSES/BSD-2-Clause.txt).
+  - pkgs/by-name/pk/pkg-config/no-registry-search-path.patch and
+    test-runner-no-cmd.patch change libpkgconf/client.c and
+    tests/test-runner.c of pkgconf 3.0.11, under its license (see
+    LICENSES/pkgconf.txt).
   - The two fix-tinycc-attribute.patch files, pkgs/by-name/bi/binutils/ and
     pkgs/by-name/gc/gcc-core/, change include/ansidecl.h of GNU Binutils 2.41
     and of GCC 4.6.4, under the GNU General Public License, version 2 or
