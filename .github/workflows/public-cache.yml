@@ -119,11 +119,12 @@ jobs:
         shell: bash
         run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" native-x86_64 defer
 
-      # build prints the out path as its last stdout line; the [subst] and
-      # [build] lines go to stderr and stay in the job log.  LC_ALL pinned
-      # as E2E (public cache) pins it, since the greeting is compared
-      # literally.  The build never sees it: the builder scrubs the ambient
-      # environment down to SystemRoot, SystemDrive and windir.
+      # build prints the out path as its last stdout line; the lines that say
+      # what was built and what came from a cache go to stderr and stay in the
+      # job log.  LC_ALL pinned as E2E (public cache) pins it, since the
+      # greeting is compared literally.  The build never sees it: the builder
+      # scrubs the ambient environment down to SystemRoot, SystemDrive and
+      # windir.
       - name: Build hello.nix, substituting what the cache already has, and run it
         if: steps.toolchain.outputs.held == 'true'
         shell: bash
@@ -177,7 +178,7 @@ jobs:
   # End-to-end (public cache): the loop the Linux job proves against a
   # throwaway server, run on Windows against the cache users are given.
   # A fresh store, the public cache as the only substituter, and the build
-  # must come entirely from it: a single [build] line means the cache is
+  # must come entirely from it: a single derivation built means the cache is
   # missing part of the current closure and the job turns red, instead of
   # a silent local rebuild hiding the gap.  Once the publish job above has
   # refreshed the cache from this same tree, and only when it built Hello:
@@ -216,6 +217,7 @@ jobs:
           LC_ALL: C
         run: |
           set -euo pipefail
+          source .github/cache/realised-lines.sh
           store='C:\nova-public-cache\store'
           log="$RUNNER_TEMP/substitute.log"
           out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A hello \
@@ -224,8 +226,8 @@ jobs:
             --trusted-key "$CACHE_PUBLIC_KEY" \
             2> "$log" | tail -n 1)
           echo "out path: $out"
-          grep -F '[subst]' "$log" || { echo "nothing was substituted from the public cache" >&2; cat "$log" >&2; exit 1; }
-          if grep -F '[build]' "$log"; then
+          grep -E "$SUBST_LINE" "$log" || { echo "nothing was substituted from the public cache" >&2; cat "$log" >&2; exit 1; }
+          if grep -E "$BUILD_LINE" "$log"; then
             echo "the public cache is missing part of the current closure: the lines above were built locally" >&2
             exit 1
           fi
@@ -234,13 +236,14 @@ jobs:
           [ "$got" = "Hello, world!" ] || { echo "unexpected hello output: $got" >&2; exit 1; }
 
       # The Rust toolchain the publish job built and pushed, into the store
-      # Hello was substituted into: a [build] line is a part the cache lacks,
+      # Hello was substituted into: a build here means a part the cache lacks,
       # which a store's first Rust build would then build.
       - name: Substitute the Rust toolchain from the public cache
         if: needs.publish.outputs.held == 'true'
         shell: bash
         run: |
           set -euo pipefail
+          source .github/cache/realised-lines.sh
           store='C:\nova-public-cache\store'
           log="$RUNNER_TEMP/rust.log"
           read -ra attributes <<< "$RUST_TOOLCHAIN"
@@ -251,31 +254,32 @@ jobs:
               --trusted-key "$CACHE_PUBLIC_KEY" \
               2>> "$log" | tail -n 1
           done
-          if grep -F '[build]' "$log"; then
+          grep -E "$SUBST_LINE" "$log" || { echo "nothing of the Rust toolchain came from the public cache" >&2; cat "$log" >&2; exit 1; }
+          if grep -E "$BUILD_LINE" "$log"; then
             echo "the public cache is missing part of the Rust toolchain: the lines above were built locally" >&2
             exit 1
           fi
-          echo "$(grep -c -F '[subst]' "$log") paths of the Rust toolchain came from the public cache"
 
       # The publish job above pushed every source the package set fetches, so
-      # each has to come from the cache here.  A [build] line is a source
-      # the cache lacks, which every other job then fetches from its
-      # upstream host on every run.
+      # each has to come from the cache here.  A build here means a source the
+      # cache lacks, which every other job then fetches from its upstream host
+      # on every run.
       - name: Every source comes from the public cache
         shell: bash
         run: |
           set -euo pipefail
+          source .github/cache/realised-lines.sh
           store='C:\nova-public-cache\store'
           log="$RUNNER_TEMP/sources.log"
           if ! bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/sources.nix --store "$store" 2> "$log"; then
             cat "$log" >&2
             exit 1
           fi
-          if grep -F '[build]' "$log"; then
+          grep -E "$SUBST_LINE" "$log" || { echo "no source came from the public cache" >&2; cat "$log" >&2; exit 1; }
+          if grep -E "$BUILD_LINE" "$log"; then
             echo "the public cache is missing the sources above: each was fetched from its upstream host" >&2
             exit 1
           fi
-          echo "$(grep -c -F '[subst]' "$log") sources came from the public cache"
 
       - name: Dump the substitution log on failure
         if: failure()

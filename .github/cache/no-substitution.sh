@@ -2,14 +2,13 @@
 # Fail where the record of a stage's builds shows a substituter at work.
 #
 # The record is what keep-stderr.sh kept of the stage's `nova-nix build`
-# commands.  nova-nix writes `  [build]  NAME` to stderr for each derivation
-# it builds, and these lines of the caches in force, each at the start of a
-# line:
+# commands.  nova-nix writes a line to stderr for each derivation it builds
+# (BUILD_LINE in realised-lines.sh), and these lines of the caches in force,
+# each at the start of a line:
 #
-#   - a line tagged `[subst]`, such as `  [subst]  NAME` for a derivation
-#     whose outputs it substituted;
-#   - `copying path 'PATH' from 'URL'...`, or with `to 'URL'` or both, as
-#     each copy of a path starts, whatever comes of it, and after it
+#   - a line for each path it copies, from a cache or to one, as the copy
+#     starts, whatever comes of it, or for each derivation whose outputs it
+#     substituted (SUBST_LINE in realised-lines.sh), and after a copy
 #     `warning: file 'FILE' does not exist in binary cache...` for a NAR the
 #     cache no longer holds;
 #   - an `error:` line that names a narinfo's file in quotes, such as
@@ -37,7 +36,7 @@
 # nix-cache-info, and is not a cache's; a builder's own lines do not start
 # as these do, whatever they hold.
 #
-# A stage builds paths, so a record with no `[build]` line is not the stage's
+# A stage builds paths, so a record with no build's line is not the stage's
 # build output: the builds were not recorded, or nova-nix no longer writes
 # what this script reads.  Either way the record shows nothing, and the script
 # fails rather than pass it.
@@ -50,18 +49,14 @@ set -euo pipefail
 
 log=${1:?the record of the builds of a stage}
 
-# A line nova-nix writes starts with its tag, after the indent it gives a
-# derivation's line, or with upstream Nix's words, and may end in the
-# carriage return of Windows' text mode.
-readonly SUBST_LINE='^[[:space:]]*\[subst\]'
-readonly COPY_LINE="^copying path '"
+# shellcheck source=.github/cache/realised-lines.sh
+source "$(dirname "${BASH_SOURCE[0]}")/realised-lines.sh"
 readonly GONE_LINE="^warning: file '[^']*' does not exist in binary cache"
 readonly NARINFO_LINE="^error: .*['\"][^'\"]*\.narinfo['\"]"
 readonly DOWNLOAD_LINE="^(error|warning): unable to download '[^']*(\.narinfo|/nix-cache-info)'"
 readonly NOT_A_CACHE_LINE="^warning: '[^']*' does not appear to be a binary cache"
 readonly UNSIGNED_LINE="^warning: ignoring substitute for '"
-readonly CACHE_LINE="$SUBST_LINE|$COPY_LINE|$GONE_LINE|$NARINFO_LINE|$DOWNLOAD_LINE|$NOT_A_CACHE_LINE|$UNSIGNED_LINE"
-readonly BUILD_LINE='^[[:space:]]*\[build\]'
+readonly CACHE_LINE="$SUBST_LINE|$GONE_LINE|$NARINFO_LINE|$DOWNLOAD_LINE|$NOT_A_CACHE_LINE|$UNSIGNED_LINE"
 
 fail() {
   echo "::error::$*" >&2
@@ -76,6 +71,6 @@ if grep -q -E "$CACHE_LINE" "$log"; then
 fi
 
 grep -q -E "$BUILD_LINE" "$log" ||
-  fail "$log has no [build] line, so it is not the output of the stage's builds"
+  fail "$log has no line of a build, so it is not the output of the stage's builds"
 
 echo "the stage's builds took nothing from a cache, and no cache they asked offered a path or failed in a way nova-nix reports ($(grep -c -E "$BUILD_LINE" "$log") builds)"
