@@ -1,0 +1,1 @@
+- **`vulkan-headers` is the Khronos Group's Vulkan headers 1.4.370.0, with the registry they are generated from.** A program that uses Vulkan is compiled against them.
