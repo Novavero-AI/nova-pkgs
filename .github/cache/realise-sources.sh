@@ -16,7 +16,8 @@
 # stage jobs do (name-substituters.sh).
 #
 # `nova-nix build` takes one derivation, so a list is realised an element at
-# a time.
+# a time.  No `result` link is made: nothing reads it, and nova-nix does not
+# replace one that an earlier build with another --store left.
 # ci/sources.nix is every source the package set fetches, and
 # ci/ladder-sources.nix leaves out the Rust toolchain's archives,
 # so that the stores the ladder's stages hand on do not carry them.
@@ -43,7 +44,7 @@ readonly SOURCES="import ./$list"
 count=$("$nova_nix" eval --expr "builtins.length ($SOURCES)" | tr -d '\r')
 
 for ((index = 0; index < count; index++)); do
-  "$nova_nix" build --expr "builtins.elemAt ($SOURCES) $index" \
+  "$nova_nix" build --expr "builtins.elemAt ($SOURCES) $index" --no-out-link \
     --substituter "$CACHE_URL" --trusted-key "$CACHE_PUBLIC_KEY" "$@" > /dev/null
 done
 echo "realised the $count derivations of $list"
