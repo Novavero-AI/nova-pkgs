@@ -129,7 +129,7 @@ dllPathsCheckImports() {
 }
 
 dllPaths() {
-  local file files candidates name input listing line kind slot linked current resolved
+  local file files magic name input listing line kind slot linked current resolved
   local -a outputs lines pairs
   # The files of the output and of its inputs, by lowercased name: each
   # value is the paths of that name, a line each.
@@ -151,12 +151,15 @@ dllPaths() {
     dllPathsIndexInput "$input"
   done
 
-  # One process finds the files with a line that starts with MZ, which every
-  # PE file has, so that few are read one by one.
-  candidates=$(find "$prefix" -type f -exec grep -l '^MZ' {} + || true)
-  mapfile -t outputs <<< "$candidates"
+  # bash reads the MZ every PE file starts with, so that dllPathsIsPe starts
+  # od for few files.  find does not run grep for it, since in nova-nix's
+  # Windows sandbox no applet of busybox started by a link can start a
+  # program.
   for file in "${outputs[@]}"; do
     [[ -n $file ]] || continue
+    magic=
+    IFS= read -r -N 2 magic < "$file" || true
+    [[ $magic == MZ ]] || continue
     dllPathsIsPe "$file" || continue
     name=${file#"$prefix"/}
     listing=$("$DLLPATH" --list "$file") || {
