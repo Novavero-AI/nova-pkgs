@@ -590,6 +590,9 @@ jobs:
   # through bcryptprimitives.dll, and a thread.  The lines
   # are compared with tests/ladder/rust-checks-answer.txt, and the program is
   # held to naming neither the store directory nor its build directory.
+  # tests/ladder/rust-inputs is built with each option of buildRustPackage: a
+  # library of the set in buildInputs, pkg-config in nativeBuildInputs,
+  # features and the tests, one of which a second build makes fail.
   #
   # The native toolchain comes from the public cache, as E2E (stdenv hello)'s does,
   # and the Rust toolchain, the checks and everything built with them are
@@ -728,6 +731,49 @@ jobs:
         if: steps.toolchain.outputs.held == 'true'
         shell: bash
         run: bash .github/bootstrap/no-build-path.sh checks "$CHECKS_OUT" bin/checks.exe
+
+      # The build runs cargo test, the documentation test among them.  The
+      # program runs with an empty PATH, so it loads zlib's DLL from the
+      # store path the fixup wrote into it.
+      - name: A Rust program with a library of the set, features and tests runs without PATH
+        if: steps.toolchain.outputs.held == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=tests/ladder/rust-inputs-answer.txt
+          got="$RUNNER_TEMP/inputs-output.txt"
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/rust.nix -A inputs | tail -n 1); then
+            echo "::error::inputs did not build"
+            exit 1
+          fi
+          if ! PATH='' "$(cygpath -u "$out")/bin/inputs-checks.exe" > "$got"; then
+            echo "::error::inputs-checks.exe failed"
+            exit 1
+          fi
+          if cmp "$expected" "$got"; then
+            echo "ok    inputs-checks.exe printed the lines of $expected"
+          else
+            echo "::error::inputs-checks.exe's lines differ from $expected:"
+            diff "$expected" "$got"
+            exit 1
+          fi
+
+      # The same package with the feature that makes one test fail, which
+      # reaches the test run only if the features do.
+      - name: A Rust package with a failing test does not build
+        if: steps.toolchain.outputs.held == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          log="$RUNNER_TEMP/failing-test.log"
+          if "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/rust.nix -A failingTest > "$log" 2>&1; then
+            cat "$log"
+            echo "::error::failingTest built"
+            exit 1
+          fi
+          cat "$log"
+          grep -qF 'the failing-test feature fails this test' "$log" || { echo "::error::failingTest failed, but not at its test"; exit 1; }
+          echo "ok    the failing test failed the build"
 
   # The one check branch protection requires from this workflow, so that a
   # job may skip by design without a required name going unreported: a light

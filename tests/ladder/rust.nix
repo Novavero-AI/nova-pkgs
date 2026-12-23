@@ -9,6 +9,13 @@
 # procedural macro and a crate from crates.io, which prints a line for each of
 # the things the toolchain has to get right, and which CI compares with
 # rust-checks-answer.txt.
+#
+# inputs is the package in rust-inputs, built with each of buildRustPackage's
+# options: a build script that runs pkg-config, a DLL library of the set
+# linked by its name and included from C, features in place of the default
+# ones, and the tests.  CI compares what its program prints with
+# rust-inputs-answer.txt.  failingTest is the same package with the feature
+# that makes a test fail, so its build fails.
 let
   pkgs = import ../.. { };
 
@@ -22,6 +29,20 @@ let
 
   mingw-w64-pthreads = withStdenv "/by-name/mi/mingw-w64-pthreads/package.nix" { };
   rustPlatform = withStdenv "/build-support/rust" { inherit mingw-w64-pthreads; };
+
+  inputsWith =
+    features:
+    rustPlatform.buildRustPackage {
+      pname = "inputs-checks";
+      version = "0.0.0";
+      src = ./rust-inputs;
+      cargoLock.lockFile = ./rust-inputs/Cargo.lock;
+      nativeBuildInputs = [ pkgs.pkg-config ];
+      buildInputs = [ pkgs.zlib ];
+      buildNoDefaultFeatures = true;
+      buildFeatures = features;
+      doCheck = true;
+    };
 in
 {
   checks = rustPlatform.buildRustPackage {
@@ -30,4 +51,11 @@ in
     src = ./rust-checks;
     cargoLock.lockFile = ./rust-checks/Cargo.lock;
   };
+
+  inputs = inputsWith [ "loud" ];
+
+  failingTest = inputsWith [
+    "loud"
+    "failing-test"
+  ];
 }

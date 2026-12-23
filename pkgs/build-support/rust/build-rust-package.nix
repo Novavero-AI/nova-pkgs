@@ -5,6 +5,21 @@
 # store.  The output's bin holds each program the package builds, with its
 # debugging information stripped.
 #
+# Each of these may be given too, with the name and the meaning nixpkgs'
+# buildRustPackage gives it:
+#
+#   nativeBuildInputs     tools a build script runs, such as pkg-config
+#   buildInputs           libraries the program links, which pkg-config, the
+#                         cc crate and the linker find
+#   buildFeatures         the features cargo builds with (--features)
+#   buildNoDefaultFeatures
+#                         leaves the default features out
+#                         (--no-default-features)
+#   doCheck               runs cargo test --release with the same features
+#                         before installing.  It is off unless asked for,
+#                         where nixpkgs has it on, so that a recipe that does
+#                         not name it builds without running tests.
+#
 # rustc compiles and links for x86_64-pc-windows-gnu, and links with the
 # ladder's GCC and binutils instead of the toolchain upstream builds with:
 #
@@ -42,7 +57,22 @@
 # their sources by that absolute path, so a panic message from a crate's
 # code would name it: --remap-path-prefix rewrites the prefix to /build.
 # cargo gives the workspace's own sources relative to its root.
+#
+# rustc runs gcc.exe itself, so the search paths the stdenv hands its own
+# compiler and linker on LDFLAGS and CPPFLAGS (dependency-flags.sh) do not
+# reach rustc or the cc crate.  A build with buildInputs passes each of them
+# on: the lib directories to rustc, where a library linked by its name is
+# looked for, and the include directories to the cc crate's compilers, since
+# older releases of the crate do not read CPPFLAGS.  The fixup writes the
+# store path of each DLL the program imports from them, so it runs without
+# PATH.  A test program runs before the fixup, and finds the DLLs on PATH,
+# where the stdenv puts each input's bin.
+#
+# cargo test builds the programs anew, with whatever features the
+# dev-dependencies turn on, over the ones cargo build left, so the check
+# phase keeps those and puts them back to be installed.
 {
+  lib,
   stdenv,
   rustc,
   cargo,
@@ -57,11 +87,66 @@
   version,
   src,
   cargoLock,
+  buildInputs ? [ ],
+  nativeBuildInputs ? [ ],
+  buildFeatures ? [ ],
+  buildNoDefaultFeatures ? false,
+  doCheck ? false,
 }:
 let
   cargoDeps = importCargoLock cargoLock;
 
-  package = stdenv.mkDerivation {
+  # The features, as words after a cargo command.
+  featureFlags =
+    (if buildNoDefaultFeatures then " --no-default-features" else "")
+    + (
+      if buildFeatures == [ ] then
+        ""
+      else
+        " --features=${lib.escapeShellArg (builtins.concatStringsSep "," buildFeatures)}"
+    );
+
+  # What buildInputs adds to the build phase.  The words of LDFLAGS are each
+  # -L and a directory.
+  dependencySearch = if buildInputs == [ ] then "" else ''
+    for flag in ''${LDFLAGS-}; do
+      nativeSearch+=" -L native=''${flag#-L}"
+    done
+    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS+="''${nativeSearch-}"
+    export CFLAGS_x86_64_pc_windows_gnu+=" ''${CPPFLAGS-}"
+    export CXXFLAGS_x86_64_pc_windows_gnu="''${CPPFLAGS-}"
+  '';
+
+  # What nativeBuildInputs adds to the build phase: what a cmake that a build
+  # script runs needs, which cmake's setup hook gives the stdenv's own builds
+  # as flags.  The cmake crate, given no generator, asks for MSYS Makefiles,
+  # which spell a path /C/..., as only MSYS's programs read it.  cmake takes
+  # an archiver from no variable of the environment, and the ar it finds on
+  # PATH is busybox's, so a toolchain file names binutils'.
+  toolEnvironment = if nativeBuildInputs == [ ] then "" else ''
+    export CMAKE_GENERATOR="Unix Makefiles"
+    export CMAKE_TOOLCHAIN_FILE="$NIX_BUILD_TOP/toolchain.cmake"
+    printf 'set(%s "%s" CACHE FILEPATH "")\n' CMAKE_AR "$AR" CMAKE_RANLIB "$RANLIB" > "$CMAKE_TOOLCHAIN_FILE"
+  '';
+
+  # rustdoc links each documentation test itself, and takes its flags from
+  # RUSTDOCFLAGS.
+  check = {
+    inherit doCheck;
+
+    checkPhase = ''
+      mkdir "$NIX_BUILD_TOP/programs"
+      cp target/release/*.exe "$NIX_BUILD_TOP/programs"
+      export RUSTDOCFLAGS="$linkFlags''${nativeSearch-}"
+      cargo test --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
+      rm target/release/*.exe
+      cp "$NIX_BUILD_TOP"/programs/*.exe target/release
+    '';
+  };
+
+  # An attribute a build does not use is left out of its derivation, so that
+  # the option's presence here changes no store path.
+  attributes = {
     name = "${pname}-${version}";
 
     inherit src cargoDeps;
@@ -69,7 +154,8 @@ let
     buildInputs = [
       rustc
       cargo
-    ];
+    ]
+    ++ buildInputs;
 
     dontConfigure = true;
 
@@ -110,7 +196,7 @@ let
       }
       export CARGO_HOME="$NIX_BUILD_TOP/cargo-home"
       export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build"
-      cargo build --frozen --release --jobs "$NIX_BUILD_CORES"
+      ${toolEnvironment}${dependencySearch}cargo build --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
     '';
 
     # strip -p keeps the zero time stamp the link wrote, as the ladder's own
@@ -121,5 +207,11 @@ let
       "$STRIP" -p --strip-debug "$prefix"/bin/*.exe
     '';
   };
+
+  package = stdenv.mkDerivation (
+    attributes
+    // (if nativeBuildInputs == [ ] then { } else { inherit nativeBuildInputs; })
+    // (if doCheck then check else { })
+  );
 in
 package // { srcs = package.srcs ++ cargoDeps.srcs; }

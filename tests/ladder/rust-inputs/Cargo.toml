@@ -1,0 +1,24 @@
+[package]
+name = "inputs-checks"
+version = "0.0.0"
+edition = "2021"
+publish = false
+build = "build.rs"
+
+[features]
+default = ["polite"]
+polite = []
+loud = []
+# Makes one test fail, so that a build that runs the tests is shown to fail.
+failing-test = []
+
+[dependencies]
+greeting = { path = "greeting" }
+
+[dev-dependencies]
+greeting = { path = "greeting", features = ["from-tests"] }
+
+[build-dependencies]
+# A release that does not read CPPFLAGS, as many lock files pin, so that the
+# C source finds zlib.h only through the flags buildRustPackage adds.
+cc = "=1.2.0"
