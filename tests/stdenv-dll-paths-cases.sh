@@ -128,6 +128,14 @@ fixup() {
   STUB_LOG="$base/log" STUB="$base/dllpath" DLLPATH=stub dllSearchPath="$case_dir/toolchain" \
     prefix=$1 runtimeDlls=$runtime "${hook_shell[@]}" -c '
       hooks=$1
+      # A find that can start no program, as busybox started by a link is in
+      # the Windows sandbox of nova-nix.
+      find() {
+        case " $* " in
+          *" -exec "*) echo "find: cannot start a program" >&2; return 1 ;;
+        esac
+        command find "$@"
+      }
       shift
       pkgsHostHost=() pkgsHostTarget=("$@") fixupOutputHooks=()
       stub() { "$BASH" "$STUB" "$@"; }
