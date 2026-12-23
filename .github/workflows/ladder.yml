@@ -3870,12 +3870,12 @@ jobs:
             exit 1
           fi
 
-      # The set's five other packages, each with the stdenv: GNU sed, from
+      # Five more of the set's packages, each with the stdenv: GNU sed, from
       # a .tar.xz; zlib, through its own win32 makefile, as a DLL with its
       # import library; libgreet, a static library from a directory; and
       # zdemo and greeter, programs linking zlib and libgreet as
       # buildInputs.  Each is timed.
-      - name: Build the set's other packages with the stdenv
+      - name: Build five more packages with the stdenv
         shell: bash
         run: |
           set -euo pipefail
@@ -3895,7 +3895,7 @@ jobs:
       # line is compared.  Each check reads its program's output through a
       # pipe into the step's own shell (lastpipe), so a failure reaches
       # the step's exit status.
-      - name: The set's other packages built with the stdenv work
+      - name: The five packages built with the stdenv work
         shell: bash
         run: |
           set -euo pipefail

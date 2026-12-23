@@ -68,7 +68,8 @@ let
       sha256 = "6928c8dabb5a641552b06313dd4cfe1977ee8f0d5b953d83c73427cd95ce690d";
     };
 
-    # Release 1.13.1 with the fork's fixes, behind the fork's master.
+    # Upstream after release 1.13.1 with the fork's fixes, behind the fork's
+    # master.
     # Upstream's master scales pointer arithmetic by the target's size, which
     # no release has yet, and GNU Mes, which scales its own for the released
     # behaviour, runs out of memory under it.  The pin moves to the fork's
