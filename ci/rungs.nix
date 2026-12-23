@@ -102,7 +102,7 @@
 
   # The bootstrap stdenv's compiler and linker wrappers on that toolchain,
   # GNU make, which its GCC compiles to run recipes through bash, dllpath,
-  # which the stdenv's fixup will run, and GNU Bash built with them, the
+  # which the stdenv's fixup runs, and GNU Bash built with them, the
   # Bash stage.
   bash = [
     "bootstrapStdenv.cc"

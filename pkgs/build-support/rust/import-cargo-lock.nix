@@ -19,7 +19,7 @@
 #
 # which build-rust-package.nix copies into a build and compares its source's
 # Cargo.lock with.  The derivation carries the crates' archives as srcs,
-# which ../sources.nix collects.
+# which ci/sources.nix collects.
 { busybox-w32, fetchurl }:
 { lockFile }:
 let

@@ -539,8 +539,7 @@ jobs:
   # ---------------------------------------------------------------------------
   # E2E (TinyCC): the seed ladder's TinyCC stage, built here on stage0-pe32's
   # tools and GNU Mes from the public cache, and a program tinycc-native
-  # compiles, run, checked by tests/tinycc-windows.sh, whose interface is the
-  # one nova-nix's CI calls at the commit it locks.  Where a change alters
+  # compiles, run, checked by tests/tinycc-windows.sh.  Where a change alters
   # the Mes stage's rungs the cache lacks them, and the ladder builds them
   # and TinyCC on them, so this job builds nothing.  The job takes about 9
   # minutes, and the timeout is over three times that.  No store cache, as

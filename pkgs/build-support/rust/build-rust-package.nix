@@ -8,8 +8,7 @@
 # rustc compiles and links for x86_64-pc-windows-gnu, and links with the
 # ladder's GCC and binutils instead of the toolchain upstream builds with:
 #
-#   the linker                  gcc-native-x86_64's gcc.exe, by its path; the
-#                               stdenv's gcc is a script Windows cannot start
+#   the linker                  gcc-native-x86_64's gcc.exe, by its path
 #   -C link-self-contained=no   the C runtime and import libraries are the
 #                               ladder's MinGW-w64, not the copies Rust ships
 #   -C dlltool=                 binutils-native-x86_64's, which rustc runs
@@ -80,10 +79,9 @@ let
 
     # The C and C++ compilers and the archiver the cc crate runs for a crate
     # that compiles C or C++, as crates that wrap a C library do: the
-    # ladder's drivers by their paths, since the stdenv's gcc and g++ are
-    # scripts Windows cannot start as a process, with -std=gnu17 for C as
-    # the stdenv's gcc gives it (cc-wrapper.sh says why).  The cc crate reads
-    # each name with the target triple after it.
+    # ladder's drivers by their paths, with -std=gnu17 for C as the stdenv's
+    # gcc gives it (cc-wrapper.sh says why).  The cc crate reads each name
+    # with the target triple after it.
     CC_x86_64_pc_windows_gnu = "${gcc-native-x86_64}/bin/gcc.exe";
     CXX_x86_64_pc_windows_gnu = "${gcc-native-x86_64}/bin/g++.exe";
     AR_x86_64_pc_windows_gnu = "${binutils-native-x86_64}/bin/ar.exe";

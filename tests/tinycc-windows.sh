@@ -21,10 +21,7 @@
 # to the nova-nix that builds it.  While the cache lacks a rung, the script
 # says so in a `::notice::`, builds no TinyCC and exits 0.
 #
-# CI runs it as E2E (TinyCC) in .github/workflows/ci.yml.  The arguments,
-# the environment and the exit status below are the interface nova-nix's CI
-# calls at the commit of this repository that it locks, so a change to one
-# needs a matching change there.
+# CI runs it as E2E (TinyCC) in .github/workflows/ci.yml.
 #
 # Usage: tests/tinycc-windows.sh NOVA_NIX
 #   NOVA_NIX  the nova-nix executable, with its share/ directory beside bin/

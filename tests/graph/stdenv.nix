@@ -1,6 +1,6 @@
 # The stdenv, read back as the build driver reads it: what its wrappers, the
-# stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, the set's
-# other five packages built with it, flags, names, prng and phases, add to the
+# stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, five
+# more packages built with it, flags, names, prng and phases, add to the
 # closure of the tools it is made of, busybox-w32, GNU make, the seed stdenv's
 # applets, the native x86_64 binutils and GCC, and bash, gnumake-native
 # and dllpath with the bootstrap stdenv's wrappers they are built with.  The
@@ -51,7 +51,7 @@ let
   helloRoot = "stdenv.hello";
   seedHelloRoot = "seed-stdenv.hello";
 
-  # The set's other five packages, built with the stdenv.
+  # Five more of the set's packages, built with the stdenv.
   packageRoots = map (name: "stdenv.${name}") [
     "sed"
     "zlib"
