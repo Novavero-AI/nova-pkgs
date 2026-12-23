@@ -7,8 +7,9 @@
 # Usage: pkg-config.sh NOVA_NIX [cases]
 #   NOVA_NIX  the nova-nix executable
 #   cases     run only the cases and the check of zlib's own .pc file, which
-#             need no cmake: what CI runs, whose Stdenv job has no time to
-#             build cmake, curl and SDL2
+#             need no cmake: what ci.yml's nuStdenv (Windows) job runs, which
+#             has no time to build cmake, curl and SDL2; packages.yml runs all
+#             of it
 #
 # No set -e: a check that fails is the output, not a reason to stop before
 # the rest have run.

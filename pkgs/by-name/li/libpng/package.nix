@@ -10,7 +10,7 @@
 # and not where a program was linked with it, so the build directory and
 # zlib are on PATH for them.
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
   cmake,
   zlib,
@@ -18,7 +18,7 @@
 let
   version = "1.6.59";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "libpng";
   inherit version;
 
@@ -31,8 +31,7 @@ stdenv.mkDerivation {
   propagatedBuildInputs = [ zlib ];
 
   doCheck = true;
-  checkTarget = "test";
-  preCheck = ''PATH="$PWD:$PATH"'';
+  checkPhase.path = [ "." ];
 
   meta = {
     homepage = "http://www.libpng.org/pub/png/libpng.html";

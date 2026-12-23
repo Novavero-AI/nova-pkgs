@@ -7,6 +7,8 @@
 #                       the ladder's GCC does not install (./libgcc-eh.nix)
 #   importCargoLock     the crates a Cargo.lock names, as a cargo directory
 #                       source (./import-cargo-lock.nix)
+#   fetchCargoCrates    the crates of the lock in a source, fetched as one
+#                       under one hash (./fetch-cargo-crates.nix)
 #   buildRustPackage    cargo build of a package against those crates, with
 #                       the stdenv's linker (./build-rust-package.nix)
 #
@@ -48,6 +50,7 @@ let
   };
   libgccEh = import ./libgcc-eh.nix { inherit busybox-w32 binutils-native-x86_64 gcc-native-x86_64; };
   importCargoLock = import ./import-cargo-lock.nix { inherit busybox-w32 fetchurl; };
+  fetchCargoCrates = import ./fetch-cargo-crates.nix { inherit busybox-w32 rustc cargo; };
   buildRustPackage = import ./build-rust-package.nix {
     inherit
       stdenv
@@ -55,6 +58,7 @@ let
       cargo
       libgccEh
       importCargoLock
+      fetchCargoCrates
       binutils-native-x86_64
       gcc-native-x86_64
       mingw-w64-pthreads
@@ -67,6 +71,7 @@ in
     cargo
     libgccEh
     importCargoLock
+    fetchCargoCrates
     buildRustPackage
     ;
 

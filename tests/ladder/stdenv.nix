@@ -2,11 +2,11 @@
 # check forbids substitutes, as the checks kaem builds do (see check.nix),
 # so the stdenv builds it on every run.
 #
-# hello and the five packages after it are the package set's own, each called
-# with that stdenv, and with each other where one is another's
-# buildInputs.  flags has the stdenv's commands build the programs of
-# stdenv-flags and writes what flags.sh there says, which CI compares
-# with stdenv-flags-answer.txt.  names gives the stdenv's tools file names and
+# hello is the package set's own, called with that stdenv, and the five
+# packages after it are packages of the set as it builds them (./packages), one
+# another's buildInputs where they are.  flags has the stdenv's commands build
+# the programs of stdenv-flags and writes what flags.sh there says, which CI
+# compares with stdenv-flags-answer.txt.  names gives the stdenv's tools file names and
 # arguments that are not ASCII.  prng installs a program that imports
 # bcryptprimitives.dll, which Windows provides and no input does.  phases is a
 # C program with a configure script and a makefile, which runs through nixpkgs'
@@ -20,12 +20,13 @@ let
     mkDerivation = attrs: pkgs.stdenv.mkDerivation (attrs // { allowSubstitutes = false; });
   };
 
-  # A package of pkgs/by-name called with the stdenv, and with
-  # what else it takes from the builds here.
+  # A package of pkgs/by-name called with the stdenv.
   withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs/by-name + path) ({ stdenv = building; } // args);
 
-  zlib = withStdenv "/zl/zlib/package.nix" { };
-  libgreet = withStdenv "/li/libgreet/package.nix" { };
+  packages = import ./packages {
+    inherit pkgs;
+    stdenv = building;
+  };
 
   # A command for a phase's hook to run: it appends the phase's name to a
   # file beside the source tree, which a phase that ran to its end, and each
@@ -34,10 +35,13 @@ let
 in
 {
   hello = withStdenv "/he/hello/package.nix" { };
-  sed = withStdenv "/se/sed/package.nix" { };
-  inherit zlib libgreet;
-  zdemo = withStdenv "/zd/zdemo/package.nix" { inherit zlib; };
-  greeter = withStdenv "/gr/greeter/package.nix" { inherit libgreet; };
+  inherit (packages)
+    sed
+    zlib
+    libgreet
+    zdemo
+    greeter
+    ;
 
   flags = building.mkDerivation {
     name = "stdenv-flags";

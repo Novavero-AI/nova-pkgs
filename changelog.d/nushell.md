@@ -1,0 +1,4 @@
+- **`nushell` packages Nushell 0.118.0 with its default features, and `nushell-minimal` packages it with none of them.** The minimal one, which has no HTTP client, SQLite, plugins or editor servers, is what `nuStdenv` builds with.
+- **`buildRustPackage` takes `buildNoDefaultFeatures`, `buildFeatures` and `systemDlls`, and gives build scripts a `windres`.** A program that embeds an icon through the `winresource` crate now builds. `systemDlls` names DLLs of Windows that the stdenv's list lacks.
+- **`buildRustPackage` takes `cargoHash`, one hash for all of a package's crates, in place of `cargoLock`.** The lock is read from the package's own source, so a program from upstream needs no copy of its `Cargo.lock` in the set.
+- **A program `buildRustPackage` builds has no symbol table.** It is about a third smaller, and a native debugger or profiler shows its functions without their names.

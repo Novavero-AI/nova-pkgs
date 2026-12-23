@@ -10,14 +10,14 @@
 #   nova-nix build . -A lz4
 #   .\result\bin\lz4.exe --version
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
   cmake,
 }:
 let
   version = "1.10.0";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "lz4";
   inherit version;
 
@@ -31,16 +31,16 @@ stdenv.mkDerivation {
 
   nativeBuildInputs = [ cmake ];
 
-  cmakeDir = "../build/cmake";
-  cmakeBuildDir = "build-dist";
-
+  configurePhase = {
+    sourceDir = "build/cmake";
+    buildDir = "build-dist";
+  };
   # The top directory's LICENSE names the licenses of lib and of the program,
   # whose texts are beside their sources.
-  postInstall = ''
-    mkdir -p "$out/share/licenses/lz4"
-    cp ../lib/LICENSE "$out/share/licenses/lz4/LICENSE.lib"
-    cp ../programs/COPYING "$out/share/licenses/lz4/COPYING.programs"
-  '';
+  fixupPhase.extraLicenses = {
+    "LICENSE.lib" = "lib/LICENSE";
+    "COPYING.programs" = "programs/COPYING";
+  };
 
   meta = {
     homepage = "https://lz4.github.io/lz4/";

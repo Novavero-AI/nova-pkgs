@@ -1,0 +1,74 @@
+name: Packages
+
+# Every package nuStdenv builds, built on x64 Windows and put to work: its
+# program run on a task, or a program linked with its library
+# (tests/nu-stdenv/packages), and the packages of the bash stdenv that take
+# them (tests/ladder/pkg-config.sh).
+#
+# Building them all takes hours, CMake half of it, and the public
+# cache holds none of them, so this is no required check and the merge queue
+# does not wait for it.  It runs on a pull request that changes a package, the
+# stdenv or these tests, and once a day on main.  ci.yml's nuStdenv (Windows)
+# job, which is required, runs the tests of nuStdenv itself.
+on:
+  schedule:
+    # Off the hour, as seed.yml's is, and at a different minute.
+    - cron: "11 5 * * *"
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "pkgs/by-name/**"
+      - "pkgs/build-support/**"
+      - "pkgs/stdenv/nu/**"
+      - "tests/nu-stdenv/**"
+      - "tests/nu-stdenv-packages-windows.sh"
+      - "tests/ladder/pkg-config*"
+      - ".github/workflows/packages.yml"
+      - ".github/actions/stdenv-from-cache/**"
+  workflow_dispatch:
+
+# Drop the default GITHUB_TOKEN to read-only; nothing here writes via it.
+permissions:
+  contents: read
+
+# As in ci.yml: a newer push to a pull request cancels the run in flight.
+# pr-closed.yml spells a pull request's group out to cancel its run once it
+# closes, so a change to the group changes it too.
+concurrency:
+  group: packages-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# The public cache's address and signing key, as ci.yml spells them.
+env:
+  CACHE_URL: https://cache.novavero.ai
+  CACHE_PUBLIC_KEY: cache.novavero.ai-1:9gQ7tLWMM+2tdC9H5sKMJltDIPfD7X2GWlZe8Aa8hHQ=
+
+jobs:
+  # The job builds the nushell-minimal that nuStdenv runs, and then the packages.
+  # On a machine with 7 cores, CMake took 40 minutes and the others about 30.  The
+  # runner has fewer.
+  packages:
+    name: Packages (Windows)
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: windows-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Restore or build the pinned nova-nix
+        uses: ./.github/actions/nova-nix
+
+      - name: Take the stdenv from the public cache
+        id: stdenv
+        uses: ./.github/actions/stdenv-from-cache
+
+      - name: Build the packages and put them to work
+        if: steps.stdenv.outputs.held == 'true'
+        shell: bash
+        run: bash tests/nu-stdenv-packages-windows.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+      # After the packages, which it finds built, and though one of them failed.
+      - name: Packages of the bash stdenv take them
+        if: ${{ !cancelled() && steps.stdenv.outputs.held == 'true' }}
+        shell: bash
+        run: bash tests/ladder/pkg-config.sh "$RUNNER_TEMP/bin/nova-nix.exe"

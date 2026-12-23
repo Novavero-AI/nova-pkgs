@@ -1,6 +1,5 @@
 # greeter-cmake and the libgreet-cmake it links, each built by ninja from
-# the build.ninja files cmake's setup hook writes when ninja's setup hook
-# builds the package.  The program is the same as greeter-cmake's.
+# the build.ninja files cmake writes for it.  The program is the same as greeter-cmake's.
 #
 #   nova-nix build . -A greeter-cmake-ninja
 #   .\result\bin\greeter-cmake.exe

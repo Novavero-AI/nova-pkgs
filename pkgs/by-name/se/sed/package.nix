@@ -1,10 +1,7 @@
-# GNU sed through the stdenv -- the generalization proof.  A second,
-# different package (and a .tar.xz, exercising the xz decompression of
-# busybox's tar), built with the same two-line mkDerivation as hello.  If
-# this works with no new machinery, nova-nix has a real stdenv, not a hello
-# special-case.
-{ stdenv, fetchurl }:
-stdenv.mkDerivation {
+# GNU sed: configure, make and make install, from a .tar.xz, which busybox's
+# tar reads.
+{ nuStdenv, fetchurl }:
+nuStdenv.mkDerivation {
   name = "sed";
   src = fetchurl {
     url = "mirror://gnu/sed/sed-4.10.tar.xz";

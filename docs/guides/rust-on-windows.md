@@ -50,6 +50,12 @@ pkgs.rustPlatform.buildRustPackage {
 does not change the source. The `Cargo.lock` in `src` must have the content of
 the file `cargoLock.lockFile` names, or the build stops.
 
+To package a program whose source you fetch, pass `cargoHash` in place of
+`cargoLock`: one hash for all the crates the source's own `Cargo.lock` names, so
+you keep no copy of the lock. Leave it empty (`cargoHash = "";`) for the first
+build, which stops and prints the hash after `got:`. A new lock needs a new hash,
+and a `cargoHash` from nixpkgs is a hash of other files, so it does not fit here.
+
 ## Build and run
 
 ```powershell
@@ -59,7 +65,7 @@ nova-nix build .
 
 The first build downloads the Rust toolchain and the crates, then compiles.
 `.\result` links the output, whose `bin` holds each program the package
-builds, with its debugging information stripped.
+builds, with its debugging information and symbol table stripped.
 
 ## Try it on supernova
 
@@ -101,6 +107,12 @@ shows how to undo a change to a profile.
 - A crate that compiles C or C++ sources it ships, through the `cc` crate,
   builds with nothing added from you. `buildRustPackage` gives the `cc` crate
   the set's `gcc.exe`, `g++.exe` and `ar.exe`, with `-std=gnu17` for C.
+- A build script that embeds an icon through the `winresource` crate runs the
+  set's `windres.exe`.
+- `buildNoDefaultFeatures = true` and `buildFeatures = [ "name" ]` choose the
+  cargo features.
+- `systemDlls = [ "pdh.dll" ]` names a DLL of Windows the program imports and
+  the build refuses because the stdenv does not list it.
 - A build has the tools of the set's stdenv, `rustc` and `cargo`, so a build
   script that runs another tool, such as CMake or pkg-config, finds none.
 

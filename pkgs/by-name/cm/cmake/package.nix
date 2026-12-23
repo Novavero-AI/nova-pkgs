@@ -1,9 +1,7 @@
-# CMake, built from source with its bootstrap script, and the setup hook a
-# package that takes it as a build input builds with (setup-hook.sh), as
-# nixpkgs' cmake is:
-#
-#   { stdenv, cmake }:
-#   stdenv.mkDerivation { name = "foo"; src = ...; nativeBuildInputs = [ cmake ]; }
+# CMake, built from source with its bootstrap script.  A package that has it
+# in nativeBuildInputs is built with it, as with nixpkgs' cmake: one of nuStdenv by
+# the phases it provides (providesPhases below), and one of the bash stdenv by the
+# setup hook it installs (setup-hook.sh).
 #
 # bootstrap compiles a cmake of its own with the stdenv's make, and that
 # cmake configures the build of the whole of CMake, with the libraries
@@ -25,15 +23,15 @@
 # inputs are in, as nixpkgs' patch of the same name does for Unix's.
 #
 # CMake links the C++ runtime statically on MinGW, so cmake, ctest and cpack
-# import Windows' DLLs alone, and the fixup bundles none.
+# import Windows' DLLs alone, and the fixup has none to see to.
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
 }:
 let
   version = "4.5.0";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "cmake";
   inherit version;
 
@@ -47,38 +45,40 @@ stdenv.mkDerivation {
     ./remove-impure-search-paths.patch
   ];
 
+  # bootstrap takes --prefix and --parallel and, after --, the arguments of the
+  # cmake it runs; it refuses the --build that the configure phase gives a
+  # script, so it is run here.  Tests and the Qt and curses dialogs are not
+  # built.
+  configurePhase = ''
+    run-posix $env.SHELL ./bootstrap ...[
+      $"--prefix=($env.out)"
+      $"--parallel=($env.build.cores)"
+      "--generator=Unix Makefiles"
+      --no-system-libs
+      --no-qt-gui
+      --
+      $"-DCMAKE_C_COMPILER=($env.CC)"
+      $"-DCMAKE_CXX_COMPILER=($env.CXX)"
+      $"-DCMAKE_RC_COMPILER=($env.WINDRES)"
+      $"-DCMAKE_AR=($env.AR)"
+      $"-DCMAKE_RANLIB=($env.RANLIB)"
+      $"-DCMAKE_STRIP=($env.STRIP)"
+      $"-DCMAKE_MAKE_PROGRAM=($env.build.toolchain.make)"
+      -DCMAKE_BUILD_TYPE=Release
+      -DBUILD_TESTING=OFF
+      -DBUILD_CursesDialog=OFF
+      -DCMAKE_USE_OPENSSL=OFF
+    ]
+  '';
   setupHook = ./setup-hook.sh;
 
-  # bootstrap takes --prefix and --parallel and, after --, the arguments of
-  # the cmake it runs; it refuses the --build the stdenv's configure hook
-  # gives a configure script, so it is run here.  Tests and the Qt and
-  # curses dialogs are not built.
-  configurePhase = ''
-    runHook preConfigure
-
-    "$SHELL" ./bootstrap \
-      "--prefix=$prefix" \
-      "--parallel=$NIX_BUILD_CORES" \
-      --generator="Unix Makefiles" \
-      --no-system-libs \
-      --no-qt-gui \
-      -- \
-      "-DCMAKE_C_COMPILER=$CC" \
-      "-DCMAKE_CXX_COMPILER=$CXX" \
-      "-DCMAKE_RC_COMPILER=$WINDRES" \
-      "-DCMAKE_AR=$AR" \
-      "-DCMAKE_RANLIB=$RANLIB" \
-      "-DCMAKE_STRIP=$STRIP" \
-      "-DCMAKE_MAKE_PROGRAM=$(command -v make)" \
-      -DCMAKE_BUILD_TYPE=Release \
-      -DBUILD_TESTING=OFF \
-      -DBUILD_CursesDialog=OFF \
-      -DCMAKE_USE_OPENSSL=OFF
-
-    runHook postConfigure
-  '';
-
-  enableParallelBuilding = true;
+  # The phases of a nuStdenv package that has cmake in nativeBuildInputs.
+  passthru.providesPhases = {
+    configure = nuStdenv.phases.cmakeConfigure;
+    build = nuStdenv.phases.cmakeBuild;
+    check = nuStdenv.phases.cmakeCheck;
+    install = nuStdenv.phases.cmakeInstall;
+  };
 
   meta = {
     homepage = "https://cmake.org/";

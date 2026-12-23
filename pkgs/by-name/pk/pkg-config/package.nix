@@ -1,14 +1,9 @@
-# pkg-config: pkgconf, a maintained implementation of it, built from source,
-# and the setup hook a package that takes it as a build input builds with
-# (setup-hook.sh):
+# pkg-config: pkgconf, a maintained implementation of it, built from source.  In
+# a build that has it among its inputs, nuStdenv's or the bash stdenv's by the
+# setup hook it installs (setup-hook.sh), it finds the .pc files of the others:
 #
-#   { stdenv, pkg-config, zlib }:
-#   stdenv.mkDerivation {
-#     name = "foo";
-#     src = ...;
-#     nativeBuildInputs = [ pkg-config ];
-#     buildInputs = [ zlib ];
-#   }
+#   nuStdenv.mkDerivation { ...; nativeBuildInputs = [ pkg-config ]; buildInputs = [ zlib ]; }
+#   stdenv.mkDerivation { ...; nativeBuildInputs = [ pkg-config ]; buildInputs = [ zlib ]; }
 #
 # The program is installed under both names: cmake's FindPkgConfig and
 # autoconf's PKG_PROG_PKG_CONFIG look for pkg-config.
@@ -17,16 +12,16 @@
 # registry, which is the machine's and not the build's inputs'.  pkgconf
 # deprecates that itself, and 3.1 is to be without it.
 #
-# test-runner-no-cmd.patch has the check phase's test runner start each program
+# test-runner-no-cmd.patch has the tests' runner start each program
 # itself, and not with popen, which starts it through cmd.exe, a program from
 # outside the store.
 #
 # The library is static, so pkgconf.exe imports Windows' DLLs alone.
-{ stdenv, fetchurl }:
+{ nuStdenv, fetchurl }:
 let
   version = "3.0.11";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "pkgconf";
   inherit version;
 
@@ -40,12 +35,13 @@ stdenv.mkDerivation {
     ./test-runner-no-cmd.patch
   ];
 
-  setupHook = ./setup-hook.sh;
-
   # libtool takes a MinGW build for one on MSYS, whose paths, /c/..., it has
-  # cygpath or cmd respell.  This stdenv's bash spells a path C:/... already,
-  # so nothing is to be converted, and these are configure's answers.
-  configureFlags = [
+  # cygpath or cmd respell.  The stdenv's bash spells a path C:/... already,
+  # so nothing is to be converted, and the lt_cv flags are configure's answers.
+  #
+  # The default personality directory is two separated by ':', which pkgconf for
+  # Windows does not split a list at.
+  configurePhase.flags = [
     "--disable-shared"
     # Without it the headers declare the library's functions as a DLL's.
     "CPPFLAGS=-DPKGCONFIG_IS_STATIC"
@@ -53,27 +49,22 @@ stdenv.mkDerivation {
     "lt_cv_to_tool_file_cmd=func_convert_file_noop"
     "lt_cv_cmd_slashes=one"
   ];
-
-  # The default is two directories separated by ':', which pkgconf for
-  # Windows does not split a list at.
   preConfigure = ''
-    configureFlagsArray+=("--with-personality-dir=$prefix/share/pkgconfig/personality.d")
+    $configureFlags ++= [$"--with-personality-dir=($env.out)/share/pkgconfig/personality.d"]
   '';
 
-  enableParallelBuilding = true;
-
-  # The makefile's check needs files named pkgconf, test-runner and so on, which
-  # are .exe files here, and the stdenv runs no tests, and says so alone, where
-  # make has no rule for one.  Naming the target makes that an error.
+  # The makefile's check needs files named pkgconf, test-runner and so on,
+  # which are .exe files here.
   doCheck = true;
-  checkTarget = "check";
   preCheck = ''
-    for program in pkgconf.exe test-*.exe; do touch "''${program%.exe}"; done
+    for program in ((glob pkgconf.exe) ++ (glob test-*.exe)) {
+      touch ($program | str replace --regex '[.]exe$' "")
+    }
   '';
-
   postInstall = ''
-    cp "$prefix/bin/pkgconf.exe" "$prefix/bin/pkg-config.exe"
+    cp ($env.out)/bin/pkgconf.exe ($env.out)/bin/pkg-config.exe
   '';
+  setupHook = ./setup-hook.sh;
 
   meta = {
     homepage = "https://github.com/pkgconf/pkgconf";

@@ -4,14 +4,14 @@
 #
 # The check phase runs the project's tests.
 {
-  stdenv,
+  nuStdenv,
   fetchurl,
   cmake,
 }:
 let
   version = "1.16";
 in
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "pugixml";
   inherit version;
 
@@ -21,17 +21,15 @@ stdenv.mkDerivation {
     sha256 = "357bcab8877dc9943f355d3a72daba1b053238ba955f50fa81586afb65090219";
   };
 
-  postPatch = ''
-    substituteInPlace src/pugiconfig.hpp \
-      --replace-fail '// #define PUGIXML_HAS_LONG_LONG' '#define PUGIXML_HAS_LONG_LONG'
-  '';
-
   nativeBuildInputs = [ cmake ];
 
-  cmakeFlags = [ "-DPUGIXML_BUILD_TESTS=ON" ];
-
+  postPatch = ''
+    substitute-in-place src/pugiconfig.hpp {
+      "// #define PUGIXML_HAS_LONG_LONG": "#define PUGIXML_HAS_LONG_LONG"
+    }
+  '';
   doCheck = true;
-  checkTarget = "test";
+  configurePhase.flags = [ "-DPUGIXML_BUILD_TESTS=ON" ];
 
   meta = {
     homepage = "https://pugixml.org/";

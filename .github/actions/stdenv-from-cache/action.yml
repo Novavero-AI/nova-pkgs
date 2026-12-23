@@ -1,0 +1,44 @@
+name: stdenv from the public cache
+description: >-
+  Give a Windows job the package set's stdenv to build packages with: every
+  source the set fetches, then the native toolchain, bash and the stdenv, each
+  from the public cache where it holds it.  A change under the native
+  toolchain leaves the cache without the toolchain it alters, which takes the
+  seed ladder hours to build, so held is then false, and the job has nothing
+  to build with and passes.  The job has nova-nix in the runner's temp
+  directory, and its workflow sets CACHE_URL and CACHE_PUBLIC_KEY.
+outputs:
+  held:
+    description: Whether the cache holds the native toolchain, "true" or "false"
+    value: ${{ steps.toolchain.outputs.held }}
+runs:
+  using: composite
+  steps:
+    # No default substituter, ahead of the first nova-nix command
+    # (.github/cache/no-default-substituter.sh): what follows takes from the
+    # public cache, which it names, and from nothing else.
+    - name: State that nova-nix has no default substituter
+      shell: bash
+      run: bash .github/cache/no-default-substituter.sh
+    - name: Take the sources from the public cache
+      shell: bash
+      run: bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/sources.nix
+    - name: Name the public cache as a substituter
+      shell: bash
+      run: bash .github/cache/name-substituters.sh "$CACHE_URL" "$CACHE_PUBLIC_KEY"
+    - name: Take the native toolchain from the public cache
+      id: toolchain
+      shell: bash
+      run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" native-x86_64 defer
+    - name: Take bash and the stdenv from the public cache, or build them
+      if: steps.toolchain.outputs.held == 'true'
+      shell: bash
+      run: |
+        set -euo pipefail
+        for stage in bash stdenv; do
+          bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" "$stage" build
+        done
+    - name: Say that nothing is built
+      if: steps.toolchain.outputs.held != 'true'
+      shell: bash
+      run: echo "::warning::the native toolchain is not in the public cache, so this job builds nothing; it does once the seed ladder has published the toolchain from main"

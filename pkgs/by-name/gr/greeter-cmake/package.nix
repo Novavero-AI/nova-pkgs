@@ -1,20 +1,19 @@
 # A C++ program built with CMake that finds libgreet-cmake with
-# find_package, the CMake counterpart of greeter.  cmake's setup hook puts
+# find_package, the CMake counterpart of greeter: the configure phase puts
 # libgreet-cmake on CMAKE_PREFIX_PATH, and the fixup has the program import
-# greet.dll by its store path, as the stdenv does for every program that
-# imports a dependency's DLL.  With useNinja, ninja's setup hook builds it,
-# and greeter-cmake-ninja builds both packages so.
+# greet.dll by its store path.  With useNinja, ninja builds it, and
+# greeter-cmake-ninja builds both packages so.
 #
 #   nova-nix build . -A greeter-cmake
 #   .\result\bin\greeter-cmake.exe
 {
-  stdenv,
+  nuStdenv,
   cmake,
   ninja,
   libgreet-cmake,
   useNinja ? false,
 }:
-stdenv.mkDerivation {
+nuStdenv.mkDerivation {
   pname = "greeter-cmake${if useNinja then "-ninja" else ""}";
   version = "1.0";
   src = ./src;

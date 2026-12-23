@@ -98,7 +98,8 @@ rec {
   #                  derivation would put a set in the builder's
   #                  environment, and kept on the package
   #   passthru       likewise, and its attributes are the package's own
-  #   overrideAttrs  the package again with attributes changed: by a
+  #   overrideAttrs  the package again with attributes changed: by a set of
+  #                  them, or by a
   #                  function of the old attributes, or of the final ones
   #                  and the old ones
   makeMkDerivation =
@@ -126,7 +127,7 @@ rec {
               extends (
                 final: prev:
                 let
-                  changed = f prev;
+                  changed = if builtins.isFunction f then f prev else f;
                 in
                 if builtins.isFunction changed then f final prev else changed
               ) rattrs
