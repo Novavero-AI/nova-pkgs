@@ -219,8 +219,8 @@ jobs:
           done < <(git grep -l -F 'Portable to bash 3.2' -- '*-cases.sh')
           exit "$status"
 
-  # Fragments are pasted into CHANGELOG.md verbatim at release, so a malformed
-  # one is only noticed while cutting the release, which is the worst time.
+  # A fragment goes into the release notes as it is written, so a malformed
+  # one would otherwise be noticed only while cutting a release.
   changelog:
     name: Changelog fragments
     # Skipped on a push by the merge queue and on a draft (the comment above
