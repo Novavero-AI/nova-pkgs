@@ -1,6 +1,6 @@
-# pkg-config, as the Stdenv (Windows) CI jobs build and run it
-# (pkg-config.sh).  Each check forbids substitutes, as the checks kaem builds
-# do (see check.nix), so the stdenv builds it on every run.
+# pkg-config, as CI builds and runs it (pkg-config.sh).  Each check forbids
+# substitutes, as the checks kaem builds do (see check.nix), so the stdenv
+# builds it on every run.
 #
 # cases asks pkg-config about .pc files made for it, with no package and no
 # cmake, for its answers and how the environment has it find them.
