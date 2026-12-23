@@ -16,6 +16,7 @@
 # the MinGW-w64 the ladder built, in place of the GNU toolchain Rust's own
 # Windows builds link with.
 {
+  lib,
   stdenv,
   fetchurl,
   busybox-w32,
@@ -50,6 +51,7 @@ let
   importCargoLock = import ./import-cargo-lock.nix { inherit busybox-w32 fetchurl; };
   buildRustPackage = import ./build-rust-package.nix {
     inherit
+      lib
       stdenv
       rustc
       cargo

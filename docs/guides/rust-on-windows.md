@@ -101,8 +101,35 @@ shows how to undo a change to a profile.
 - A crate that compiles C or C++ sources it ships, through the `cc` crate,
   builds with nothing added from you. `buildRustPackage` gives the `cc` crate
   the set's `gcc.exe`, `g++.exe` and `ar.exe`, with `-std=gnu17` for C.
-- A build has the tools of the set's stdenv, `rustc` and `cargo`, so a build
-  script that runs another tool, such as CMake or pkg-config, finds none.
+- A build has the tools of the set's stdenv, `rustc` and `cargo`. A library
+  of the set goes in `buildInputs`, and a tool a build script runs, such as
+  `pkg-config`, in `nativeBuildInputs`. With `nativeBuildInputs`, a CMake that
+  a build script runs writes Unix Makefiles and archives with the set's `ar`.
+
+## Libraries, features and tests
+
+`buildRustPackage` takes these as nixpkgs' does. This recipe builds against
+the set's zlib, with the `tls` feature of the package in place of its default
+features, and runs `cargo test` before installing:
+
+```nix
+pkgs.rustPlatform.buildRustPackage {
+  pname = "my-program";
+  version = "0.1.0";
+  src = ./.;
+  cargoLock.lockFile = ./Cargo.lock;
+  nativeBuildInputs = [ pkgs.pkg-config ];
+  buildInputs = [ pkgs.zlib ];
+  buildNoDefaultFeatures = true;
+  buildFeatures = [ "tls" ];
+  doCheck = true;
+}
+```
+
+A crate finds a library of `buildInputs` through pkg-config or by its name,
+and C compiled by the `cc` crate finds its headers. The program imports each
+DLL from the store, so it runs with nothing added to your `Path`. Tests run
+only with `doCheck = true`, which nixpkgs has on by default.
 
 How the toolchain is put together is in the
 [bootstrap guide](../bootstrap.md#rust).
