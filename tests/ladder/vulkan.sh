@@ -43,8 +43,13 @@ run() {
 }
 
 number='[0-9]+\.[0-9]+\.[0-9]+'
+# The loader is to be the package's, in the store, and not the one a GPU
+# driver installs in System32.
+loader="Vulkan loader $number from .*[\\/]nix[\\/]store[\\/][0-9a-z]{32}-vulkan-loader-$number\.0[\\/]bin[\\/]vulkan-1\.dll"
 for build in "" -ninja; do
   run "headers$build" headers "Vulkan headers $number"
+  run "loader$build" loader "$loader"
 done
+run pkg-config loader "$loader"
 
 exit "$status"

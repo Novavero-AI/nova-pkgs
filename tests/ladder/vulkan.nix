@@ -4,7 +4,11 @@
 #
 # Each is a program that cmake builds, in Makefiles, and with ninja under the
 # name's -ninja.  headers takes the headers' own CMake package and prints the
-# version they are of.
+# version they are of.  loader finds Vulkan with CMake's own FindVulkan, takes
+# the loader alone, whose headers come to it as a propagated input, and prints
+# the version of the loader it runs with and the file Windows loaded it from.
+#
+# pkg-config links the loader's program with what vulkan.pc says.
 let
   pkgs = import ../.. { };
   inherit (pkgs) stdenv;
@@ -28,9 +32,28 @@ let
     headers = {
       buildInputs = [ pkgs.vulkan-headers ];
     };
+    loader = {
+      buildInputs = [ pkgs.vulkan-loader ];
+    };
   };
 in
-builtins.mapAttrs program programs
+{
+  pkg-config = stdenv.mkDerivation {
+    name = "vulkan-pkg-config";
+    src = ./vulkan;
+    allowSubstitutes = false;
+    nativeBuildInputs = [ pkgs.pkg-config ];
+    buildInputs = [ pkgs.vulkan-loader ];
+    buildPhase = ''
+      gcc -o loader.exe loader.c $(pkg-config --cflags --libs vulkan)
+    '';
+    installPhase = ''
+      mkdir -p "$prefix/bin"
+      cp loader.exe "$prefix/bin"
+    '';
+  };
+}
+// builtins.mapAttrs program programs
 // builtins.listToAttrs (
   map (name: {
     name = "${name}-ninja";

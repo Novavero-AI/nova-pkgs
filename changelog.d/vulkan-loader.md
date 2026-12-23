@@ -1,0 +1,1 @@
+- **`vulkan-loader` is the Khronos Vulkan loader 1.4.370.0 built from source with CMake, as `vulkan-1.dll`.** A program built with it loads this DLL by its store path and not the one a GPU driver puts in System32, and it finds the machine's drivers as that one does. `vulkan-headers` is a propagated input.
