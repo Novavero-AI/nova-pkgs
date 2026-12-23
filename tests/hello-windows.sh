@@ -39,11 +39,11 @@
 #
 # Run it in Git for Windows' bash, on a runner whose store holds nothing an
 # earlier build left: a warm store would let nova-nix skip the work this
-# checks, and Hello's own [build] line is required.  The script runs in the
-# repository root, whichever directory it is started in, and reads the
-# working directory only to resolve a relative NOVA_NIX.  On GitHub's runners
-# the root is on D: while the store is anchored on C:, which exercises
-# canonical /nix/store text rendered through the store directory.
+# checks, and the line that says Hello itself was built is required.  The
+# script runs in the repository root, whichever directory it is started in,
+# and reads the working directory only to resolve a relative NOVA_NIX.  On
+# GitHub's runners the root is on D: while the store is anchored on C:, which
+# exercises canonical /nix/store text rendered through the store directory.
 #
 # Each check is a group of the log and a failure is an `::error::` annotation
 # that names it.  A failure also prints the first entries of the stores on C:
@@ -72,6 +72,9 @@ esac
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$(dirname "$here")" || exit 1
+
+# shellcheck source=.github/cache/realised-lines.sh
+source .github/cache/realised-lines.sh
 
 scratch=$(mktemp -d "$(cygpath -u "$RUNNER_TEMP")/hello.XXXXXX")
 
@@ -164,8 +167,8 @@ take_wrappers() (
 )
 
 # Hello's derivation forbids substitutes, so nova-nix builds it here even
-# where the cache holds it, and its [build] line is required: a Hello served
-# from the cache would arrive with no build at all.
+# where the cache holds it, and the line that says so is required: a Hello
+# served from the cache would arrive with no build at all.
 build_hello() (
   set -euo pipefail
   log="$scratch/hello-build.log"
@@ -175,8 +178,9 @@ build_hello() (
     exit 1
   fi
   cat "$log"
-  # A line may end in the carriage return of Windows' text mode.
-  grep -q -E '^[[:space:]]*\[build\][[:space:]]+hello[[:space:]]*$' "$log" || {
+  # The line names Hello's derivation, or Hello under the tag, and may end in
+  # the carriage return of Windows' text mode.
+  grep -E "$BUILD_LINE" "$log" | grep -E "(/[^/-]*-hello\.drv'.*|[[:space:]]hello[[:space:]]*)$" > /dev/null || {
     echo "::error::hello was not built here"
     exit 1
   }

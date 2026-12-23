@@ -19,6 +19,8 @@ failures=0
 readonly KAEM='stage0-pe32-kaem'
 readonly MES='mes-0.28'
 readonly CACHE='https://cache.example.org'
+readonly KAEM_DRV="/nix/store/zyxwvsrqpnmlkjihgfdcba9876543210-$KAEM.drv"
+readonly MES_DRV="/nix/store/1123456789abcdfghijklmnpqrsvwxyz-$MES.drv"
 readonly MES_PATH="/nix/store/0123456789abcdfghijklmnpqrsvwxyz-$MES"
 readonly MES_NARINFO_FILE='0123456789abcdfghijklmnpqrsvwxyz.narinfo'
 readonly MES_NARINFO="$CACHE/$MES_NARINFO_FILE"
@@ -56,6 +58,15 @@ expect "a path that was already valid is no substitution" 0 "failed in a way nov
 
 record "  [build]  $KAEM" "building $KAEM" "a builder printed [subst] in a line" "  [build]  $MES"
 expect "the word in a builder's own line is not a substitution" 0 "failed in a way nova-nix reports (2 builds)"
+
+record "building '$KAEM_DRV'..." "building '$MES_DRV'..."
+expect "builds told of as each starts pass" 0 "failed in a way nova-nix reports (2 builds)"
+
+record "building '$KAEM_DRV'..."$'\r' "building '$MES_DRV'..."$'\r'
+expect "a build's line that ends in a carriage return is read" 0 "failed in a way nova-nix reports (2 builds)"
+
+record "building '$KAEM_DRV'..." "copying path '$MES_PATH' from '$CACHE'..."
+expect "a copy beside builds told of as each starts fails" 1 "copying path '$MES_PATH' from '$CACHE'..."
 
 record "  [build]  $KAEM" "  [subst]  $MES"
 expect "a substituted path fails" 1 "[subst]  $MES"
@@ -132,13 +143,16 @@ record "  [subst]  $MES"
 expect "a record of substitutions alone fails" 1 "[subst]  $MES"
 
 record
-expect "an empty record fails" 1 "has no [build] line"
+expect "an empty record fails" 1 "has no line of a build"
 
 record "  [cached] $KAEM" "a line of a builder's"
-expect "a record with no build in it fails" 1 "has no [build] line"
+expect "a record with no build in it fails" 1 "has no line of a build"
 
 record "builder says [build] in the middle of a line"
-expect "the word in a builder's own line is not a build" 1 "has no [build] line"
+expect "the word in a builder's own line is not a build" 1 "has no line of a build"
+
+record "building '$MES'..." "now building '$MES_DRV'..."
+expect "a builder's own words on building are not a build" 1 "has no line of a build"
 
 rm -f "$work/record"
 expect "a record that is not there fails" 1 "cannot be read"

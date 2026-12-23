@@ -15,7 +15,7 @@
 # trusted key signs, or one whose archive is gone, and builds, as upstream
 # does.  The job would stay green while every run built the ladder from the
 # seed.  So each rung's narinfo is asked for here, and a rung the cache
-# holds has to arrive with no [build] line.
+# holds has to arrive without being built.
 #
 # The rungs the cache holds are realised first, ahead of any build.  Reached
 # first as the input of a rung that is building, one that could not be
@@ -81,21 +81,26 @@ evaluate() {
   "$nova_nix" eval --expr "$1" | tr -d '"\r'
 }
 
+# shellcheck source=.github/cache/realised-lines.sh
+source .github/cache/realised-lines.sh
+
 log=$(mktemp)
 trap 'rm -f "$log"' EXIT
 
-# realise ATTR: build a rung, and set `realised` to how
-# nova-nix says it came to be valid.  The build's stdout is the out path.
-# Its stderr is the builders' output and a line for each derivation saying
-# how it was realised: shown as it comes, and kept to be read.
+# realise ATTR OUT: build a rung, given its out path, and set `realised` to
+# how it came to be valid.  The build's stdout is the out path.  Its stderr is
+# the builders' output and a line for each path built or taken from a cache:
+# shown as it comes, and kept to be read.  A rung that was valid already may
+# get no line, so whether the store holds it is asked first.
 realise() {
-  local attr=$1 start=$SECONDS
+  local attr=$1 out=$2 start=$SECONDS present
+  present=$(evaluate "builtins.pathExists \"$out\"")
   "$nova_nix" build . -A "$attr" 2>&1 > /dev/null | tee "$log" >&2
-  if grep -q -F '[build]' "$log"; then
+  if grep -q -E "$BUILD_LINE" "$log"; then
     realised=built
-  elif grep -q -F '[subst]' "$log"; then
+  elif grep -q -E "$SUBST_LINE" "$log"; then
     realised=substituted
-  elif grep -q -F '[cached]' "$log"; then
+  elif [ "$present" = true ]; then
     realised='already valid'
   else
     fail "$attr: nova-nix did not say how it was realised, so this script no longer reads its output"
@@ -106,11 +111,13 @@ realise() {
 count=$(evaluate "builtins.length ($RUNGS)")
 # An empty list would pass having checked nothing.
 [ "$count" -gt 0 ] || fail "rungs.nix lists no rung for the $stage stage"
-# The rungs the cache holds, each as ATTR=HASH, and those it lacks, each
-# preceded by a space: an attribute path has neither a space nor an =.
+# The rungs the cache holds and those it lacks, each as ATTR=OUT preceded by a
+# space: an attribute path has neither a space nor an =, and a store path has
+# no space.  The names of those it lacks are kept too, for the notice.
 held=
 held_count=0
 lacked=
+lacked_names=
 
 for ((index = 0; index < count; index++)); do
   attr=$(evaluate "builtins.elemAt ($RUNGS) $index")
@@ -129,13 +136,14 @@ for ((index = 0; index < count; index++)); do
   case $status in
     200)
       echo "== $attr: held by the cache"
-      held="$held $attr=$hash"
+      held="$held $attr=$out"
       held_count=$((held_count + 1))
       ;;
     404)
       [ "$lacking" != fail ] || fail "$attr: $narinfo is not there, and the cache holds the $stage stage whole"
       echo "== $attr: not held by the cache"
-      lacked="$lacked $attr"
+      lacked="$lacked $attr=$out"
+      lacked_names="$lacked_names $attr"
       ;;
     *) fail "$attr: $narinfo answered $status" ;;
   esac
@@ -144,7 +152,7 @@ echo "the cache holds $held_count of the $stage stage's $count rungs"
 
 if [ "$lacking" = defer ]; then
   if [ -n "$lacked" ]; then
-    echo "::notice::the cache lacks the $stage stage's${lacked} as this package set and this nova-nix make them: nova-pkgs' seed ladder publishes them from main once it builds them, which it does with the nova-nix its pin names, so a change of nova-nix gets there when the pin moves to it; this job leaves what needs them undone"
+    echo "::notice::the cache lacks the $stage stage's${lacked_names} as this package set and this nova-nix make them: nova-pkgs' seed ladder publishes them from main once it builds them, which it does with the nova-nix its pin names, so a change of nova-nix gets there when the pin moves to it; this job leaves what needs them undone"
     echo "held=false" >> "$GITHUB_OUTPUT"
     exit 0
   fi
@@ -153,10 +161,11 @@ fi
 
 for entry in $held; do
   attr=${entry%%=*}
-  realise "$attr"
-  [ "$realised" != built ] || fail "$attr was built, and the cache holds it: $CACHE_URL/${entry#*=}.narinfo"
+  out=${entry#*=}
+  realise "$attr" "$out"
+  [ "$realised" != built ] || fail "$attr was built, and $CACHE_URL holds it as $out"
 done
 
-for attr in $lacked; do
-  realise "$attr"
+for entry in $lacked; do
+  realise "${entry%%=*}" "${entry#*=}"
 done
