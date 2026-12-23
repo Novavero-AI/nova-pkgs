@@ -26,7 +26,7 @@ windowsSystemDlls=" kernel32.dll kernelbase.dll ntdll.dll msvcrt.dll user32.dll 
  bcrypt.dll ncrypt.dll userenv.dll iphlpapi.dll dnsapi.dll setupapi.dll \
  psapi.dll powrprof.dll dbghelp.dll imm32.dll netapi32.dll mpr.dll \
  uxtheme.dll dwmapi.dll ucrtbase.dll winhttp.dll wininet.dll normaliz.dll \
- shcore.dll msimg32.dll winspool.drv bcryptprimitives.dll "
+ shcore.dll msimg32.dll winspool.drv bcryptprimitives.dll cfgmgr32.dll "
 
 isSystemDll() {
   local dll="${1,,}"

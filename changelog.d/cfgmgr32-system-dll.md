@@ -1,0 +1,1 @@
+- **A program or DLL that imports `cfgmgr32.dll` passes the fixup.** It is Windows' Configuration Manager, which every Windows machine provides and which the Vulkan loader lists display adapters with.
