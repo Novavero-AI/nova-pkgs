@@ -381,7 +381,7 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # Parity (Linux): the evaluator's reading of the package set against
-  # upstream Nix's.  Upstream Nix 2.36.0 and the pinned nova-nix print the
+  # upstream Nix's.  Upstream Nix 2.36.1 and the pinned nova-nix print the
   # derivation graph of tests/graph/targets.nix, which has to be the same in
   # both, and the set's fetchurl has to have the identity of upstream's
   # <nix/fetchurl.nix> in both (tests/parity.sh).  Upstream is the newest
@@ -399,7 +399,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
-      NIX_VERSION: "2.36.0"
+      NIX_VERSION: "2.36.1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
