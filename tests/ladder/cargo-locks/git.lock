@@ -7,9 +7,34 @@ name = "app"
 version = "0.1.0"
 dependencies = [
  "bstr",
+ "itoa",
+ "memchr",
+ "regex",
+ "regex-syntax",
 ]
 
 [[package]]
 name = "bstr"
 version = "1.14.0"
-source = "git+https://github.com/BurntSushi/bstr?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567"
+source = "git+https://github.com/BurntSushi/bstr#0123456789abcdef0123456789abcdef01234567"
+
+[[package]]
+name = "itoa"
+version = "1.0.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
+name = "memchr"
+version = "2.8.3"
+source = "git+https://github.com/BurntSushi/memchr?rev=89abcdef#89abcdef0123456789abcdef0123456789abcdef"
+
+[[package]]
+name = "regex"
+version = "1.14.0"
+source = "git+https://github.com/rust-lang/regex?branch=feature%2Fbytes#456789abcdef0123456789abcdef0123456789ab"
+
+[[package]]
+name = "regex-syntax"
+version = "0.8.10"
+source = "git+https://github.com/rust-lang/regex?branch=feature%2Fbytes#456789abcdef0123456789abcdef0123456789ab"

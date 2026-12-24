@@ -120,8 +120,14 @@ shows how to undo a change to a profile.
 
 - Crates from crates.io are fetched at the checksums `Cargo.lock` records and
   compiled with the set's toolchain, as are workspace members and path
-  dependencies inside `src`. A dependency from a git repository or another
-  registry is refused, naming the crate.
+  dependencies inside `src`.
+- Crates from a git repository are taken from the commit `Cargo.lock` records,
+  which nova-nix fetches with the `git` on your `Path`. A crate that includes a
+  file from outside its own directory does not build. If the repository holds a
+  symbolic link, fetching it needs
+  [Developer Mode](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode)
+  or an administrator.
+- A crate from another registry is refused, by name.
 - Build scripts and procedural macros run. A build script must write only to
   `OUT_DIR`. Its crate's own directory is in the store, where other builds read
   it: a change to a file there fails with `Access is denied`, and a new file

@@ -158,6 +158,8 @@ jobs:
           git ls-files -z '*.sh' \
             ':(exclude)pkgs/stdenv' \
             ':(exclude)pkgs/build-support/rust/ancestor-cargo-config.sh' \
+            ':(exclude)pkgs/build-support/rust/find-crate.sh' \
+            ':(exclude)pkgs/build-support/rust/vendor-git.sh' \
             ':(exclude)pkgs/build-support/rust/vendor.sh' \
             ':(exclude)tests/ladder/*/*' \
             | xargs -0 shellcheck -S style
@@ -578,6 +580,8 @@ jobs:
   # features and the tests, one of which a second build makes fail.  Its
   # program holds the path of the crates' directory, and prints it with the
   # hash the build overwrites.
+  # tests/ladder/rust-git takes crates from git repositories, which nova-nix
+  # fetches with the runner's git while it evaluates the build.
   #
   # The native toolchain comes from the public cache, as E2E (stdenv hello)'s does,
   # and the Rust toolchain, the checks and everything built with them are
@@ -761,7 +765,30 @@ jobs:
             exit 1
           fi
 
-      # The same package with the feature that makes one test fail, which
+      - name: A Rust program with crates from git repositories prints what the answer says
+        if: steps.toolchain.outputs.held == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected=tests/ladder/rust-git-answer.txt
+          got="$RUNNER_TEMP/git-output.txt"
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/rust-git.nix | tail -n 1); then
+            echo "::error::git-checks did not build"
+            exit 1
+          fi
+          if ! "$(cygpath -u "$out")/bin/git-checks.exe" > "$got"; then
+            echo "::error::git-checks.exe failed"
+            exit 1
+          fi
+          if cmp "$expected" "$got"; then
+            echo "ok    git-checks.exe printed the lines of $expected"
+          else
+            echo "::error::git-checks.exe's lines differ from $expected:"
+            diff "$expected" "$got"
+            exit 1
+          fi
+
+      # The package of rust-inputs with the feature that makes one test fail, which
       # reaches the test run only if the features do.
       - name: A Rust package with a failing test does not build
         if: steps.toolchain.outputs.held == 'true'
