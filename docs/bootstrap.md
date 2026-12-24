@@ -98,9 +98,8 @@ and native toolchains to bash and the stdenv that runs with it, with an arrow
 from what builds each rung to the rung](bootstrap-ladder.svg)
 
 The ladder follows nixpkgs' minimal bootstrap rung for rung where it has
-one, and a rung's comment names the nixpkgs recipe it follows and says where
-it differs. Its stages are the eleven lists of [`ci/rungs.nix`][rungs], one
-CI job each:
+one. Its stages are the eleven lists of [`ci/rungs.nix`][rungs], one CI job
+each:
 
 1. **Mes.** [stage0-pe32][stage0]: the seed assembles hex0 ([The seed and
    hex0](#the-seed-and-hex0)), then come hex1, hex2, catm, M0, cc_x86,

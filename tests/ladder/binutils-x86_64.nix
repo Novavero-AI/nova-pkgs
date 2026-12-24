@@ -11,35 +11,30 @@
 # ld, given the i386pe emulation, link a function that returns 42 as an
 # i386 program's entry point, as tests/ladder/binutils.nix does for i686,
 # and that program run.  dlltool assembles parts of the library with the
-# as of its own directory and prefix (deduce_name in binutils/dlltool.c).
-# The x86_64 program exits through ExitProcess because under the x86_64
-# emulation of Windows ARM64 the value its entry point returns is not its
-# exit status, as it is on x64 and for an i386 program on either.  The
-# function takes 40 bytes of stack before the call, as the x64 calling
-# convention has it: 32 of shadow space for the callee, and 8 that
-# realign the stack to 16 bytes, which the call that entered the
-# function left 8 bytes off.  It writes the version line ld prints, what
-# nm, ar and objdump read back, each program's exit status, and the
-# machine and optional header magic of each program's PE header, which
-# od reads from the file and not binutils: 0x8664 and 0x20b, PE32+, for
-# x86_64, and 0x14c and 0x10b, PE32, for i386 (the PE format's
+# as of its own directory and prefix.  The x86_64 program exits through
+# ExitProcess because under the x86_64 emulation of Windows ARM64 the value
+# its entry point returns is not its exit status, as it is on x64 and for an
+# i386 program on either.  The function takes 40 bytes of stack before the
+# call, as the x64 calling convention has it: 32 of shadow space for the
+# callee, and 8 that realign the stack to 16 bytes, which the call that
+# entered the function left 8 bytes off.  It writes the version line ld
+# prints, what nm, ar and objdump read back, each program's exit status, and
+# the machine and optional header magic of each program's PE header, which od
+# reads from the file and not binutils: 0x8664 and 0x20b, PE32+, for x86_64,
+# and 0x14c and 0x10b, PE32, for i386 (the PE format's
 # IMAGE_FILE_MACHINE_AMD64, IMAGE_FILE_MACHINE_I386 and the two magic
-# numbers).  od reads an integer in the machine's byte order, which on
-# Windows is the PE format's little-endian.  The answer,
-# tests/ladder/binutils-x86_64-link-answer.txt, is derived: nm prints a
-# 64-bit address in 16 digits, or 16 blanks for an undefined symbol
-# (print_symbol_info_bsd in binutils/nm.c), and an x86_64 PE symbol with
-# no underscore (targ_underscore in the x86_64-*-mingw* case of
-# bfd/config.bfd); the import library defines __imp_ExitProcess as the
-# slot of the import address table the loader fills with ExitProcess's
-# address (make_one_lib_file in binutils/dlltool.c); nm sorts by the
-# collation of Windows' own locale (see tests/ladder/gcc46.nix), so it
-# lists answer.o's symbols unsorted, in the order COFF writes them, the
-# undefined after the defined (coff_renumber_symbols in bfd/coffgen.c);
-# objdump names the formats pei-x86-64 and pei-i386 (TARGET_NAME in
-# bfd/pei-x86_64.c and bfd/pei-i386.c); and the x86_64 program's exit
-# status is the value it passes ExitProcess, the i386 program's the
-# value its one thread's entry point returns.
+# numbers).  od reads an integer in the machine's byte order, which on Windows
+# is the PE format's little-endian.  The answer,
+# tests/ladder/binutils-x86_64-link-answer.txt, is derived: nm prints a 64-bit
+# address in 16 digits, or 16 blanks for an undefined symbol, and an x86_64 PE
+# symbol with no underscore; the import library defines __imp_ExitProcess as
+# the slot of the import address table the loader fills with ExitProcess's
+# address; nm sorts by the collation of Windows' own locale (see
+# tests/ladder/gcc46.nix), so it lists answer.o's symbols unsorted, in the
+# order COFF writes them, the undefined after the defined; objdump names the
+# formats pei-x86-64 and pei-i386; and the x86_64 program's exit status is the
+# value it passes ExitProcess, the i386 program's the value its one thread's
+# entry point returns.
 #
 # stamps lists every program and DLL binutils-x86_64 installs with the
 # TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
