@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Write nova-pkgs-unstable.json on the branch channels: the revision
 # nova-pkgs-unstable is at, the sha256 builtins.fetchTarball takes for that
-# revision's archive, and the packages ci/channel.nix lists.  The branch holds
-# nothing else.
+# revision's archive, the versions of the compilers ci/compilers.nix gives, and
+# the packages ci/channel.nix lists.  The branch holds nothing else.
 #
 # The file is written only while nova-pkgs-unstable is at this run's commit,
 # whose checkout the packages are read from: a run that finds the branch ahead
@@ -73,6 +73,7 @@ evaluate --json --expr "{
   channel = \"$CHANNEL\";
   revision = \"$GITHUB_SHA\";
   sha256 = \"$sha256\";
+  compilers = import ./ci/compilers.nix { };
   packages = import ./ci/channel.nix { };
 }" > "$work/evaluated.json"
 jq -S . "$work/evaluated.json" > "$work/$FILE"
