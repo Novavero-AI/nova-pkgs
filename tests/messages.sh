@@ -2,9 +2,8 @@
 # Fail unless the package set's fetchers, importCargoLock and stdenv, and
 # ci/channel.nix, refuse what they refuse with the message they give:
 # evaluating each of these makes nova-nix exit non-zero and say the message.
-# The Nix tests check that the refusals happen (tests/eval/fetchurl.nix,
-# fetchzip.nix, cargo-lock.nix, channel.nix); only what nova-nix prints shows
-# the words, since a test inside the evaluation cannot read an error's message.
+# The cases are here and not in a Nix test, since a test inside the evaluation
+# cannot read an error's message: only what nova-nix prints shows the words.
 #
 # Usage: messages.sh NOVA_NIX
 #        messages.sh --list

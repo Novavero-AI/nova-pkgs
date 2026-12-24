@@ -1,9 +1,8 @@
 # rustPlatform.importCargoLock over the locks of tests/ladder/cargo-locks: it
 # fetches each crates.io crate the lock names, from the host cargo downloads
 # from and at the checksum the lock records, and none for the workspace's own
-# packages; it hands the vendor script each crate's archive, directory and
-# checksum in the lock's order; and a crate from a git repository, or one
-# with no checksum, is refused.  The messages of the refusals are checked by
+# packages; and it hands the vendor script each crate's archive, directory
+# and checksum in the lock's order.  What it refuses is checked by
 # tests/messages.sh.
 let
   runTests = import ../lib/run-tests.nix;
@@ -35,8 +34,6 @@ let
       url = "https://static.crates.io/crates/${crate.name}/${crate.version}/download";
       sha256 = crate.checksum;
     };
-
-  refused = name: !(builtins.tryEval (importCargoLock { lockFile = lock name; }).crates).success;
 in
 runTests {
   "each crates.io crate is fetched from the host cargo downloads from, at the SHA-256 its lock entry records, and the workspace's own package is not fetched" = {
@@ -76,15 +73,5 @@ runTests {
       fetches = [ ];
       crates = "";
     };
-  };
-
-  "a crate from a git repository is refused, naming it and its source" = {
-    expr = refused "git";
-    expected = true;
-  };
-
-  "a registry crate with no checksum is refused, naming it" = {
-    expr = refused "unchecked";
-    expected = true;
   };
 }

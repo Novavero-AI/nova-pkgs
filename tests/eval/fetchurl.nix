@@ -1,6 +1,6 @@
 # The package set's fetchurl: the mirror:// scheme, which the derivation
 # records expanded, so that a change to mirrors.nix or to the expansion moves
-# every drvPath built on it.  The messages of the refusals are checked by
+# every drvPath built on it.  What it refuses is checked by
 # tests/messages.sh.
 let
   runTests = import ../lib/run-tests.nix;
@@ -18,8 +18,6 @@ let
     "https://mirror.tochlab.net/pub/gnu/"
     "https://ftp.gnu.org/pub/gnu/"
   ];
-
-  refused = args: !(builtins.tryEval (builtins.deepSeq (fetchurl args).urls true)).success;
 in
 runTests {
   "mirror://gnu expands to the https hosts of mirrors.nix, in nixpkgs' order" = {
@@ -39,21 +37,5 @@ runTests {
       inherit sha256;
     }).urls;
     expected = [ "https://example.invalid/sed-4.10.tar.xz" ] ++ map (host: host + "sed/sed-4.10.tar.xz") gnuHosts;
-  };
-
-  "an unknown mirror site is an eval error naming the recipe's URL" = {
-    expr = refused {
-      url = "mirror://nope/x";
-      inherit sha256;
-    };
-    expected = true;
-  };
-
-  "a mirror URL with no path is an eval error" = {
-    expr = refused {
-      url = "mirror://gnu";
-      inherit sha256;
-    };
-    expected = true;
   };
 }
