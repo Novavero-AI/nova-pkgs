@@ -1,0 +1,1 @@
+- **`glm` is GLM 1.0.3, the vectors and matrices of OpenGL's shading language for C++, built from source with CMake.** Its check phase runs the project's tests.

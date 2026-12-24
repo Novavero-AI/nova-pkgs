@@ -51,6 +51,7 @@ run() {
 number='[0-9]+\.[0-9]+\.[0-9]+'
 for build in "" -ninja; do
   run "glfw$build" "GLFW $number Win32 WGL .* DLL"
+  run "glm$build" "GLM $number, \\(1, 3, 3\\)"
 done
 
 exit "$status"
