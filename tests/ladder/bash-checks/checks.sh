@@ -100,6 +100,11 @@ status=0
 no-such-command 2> /dev/null || status=$?
 echo "no-such-command exited $status"
 
+# Windows ignores the case of a variable's name and calls its search path Path,
+# as cmd.exe passes it on: a shell reads that as PATH, unless it has PATH too.
+( export Path="$PATH"; unset PATH; "$shell" -c 'probe args 0 "found with Path"; echo "Path is ${Path-unset}"' )
+( export Path=elsewhere; "$shell" -c 'probe args 0 "found with PATH"; echo "Path is ${Path-unset}"' )
+
 # A program that cannot be started gives 127 if its file is not there and 126
 # for any other reason.  Under set -e the status decides whether the shell goes
 # on, as any command's does: in a condition it does, and an ERR trap runs where
