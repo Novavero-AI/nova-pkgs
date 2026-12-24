@@ -102,6 +102,7 @@ let
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
+    [ "glfw3" pkgs.glfw.version pkgs.glfw ]
   ];
 
   names = builtins.fromJSON (builtins.readFile ../../pkgs/library-names.json);
