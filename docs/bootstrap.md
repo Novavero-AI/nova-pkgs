@@ -309,8 +309,10 @@ with the SHA-256 stage0-pe32's own CI prints for the same commit, where
 ## How a rung is written
 
 A rung is a `derivation` call, or a function that makes one. It is in a
-`package.nix` under [`pkgs/by-name`][by-name]. The seed stdenv's applets and the
-stdenvs' wrappers are instead in [`seed/default.nix`][seed-stdenv],
+`package.nix` under [`pkgs/ladder`][pkgs-ladder], except the four a project may
+use as well: bash, dllpath, `gnumake-native` and `makeBinaryWrapper` are under
+[`pkgs/by-name`][by-name]. The seed stdenv's applets and the stdenvs' wrappers
+are instead in [`seed/default.nix`][seed-stdenv],
 [`bootstrap/default.nix`][bootstrap-nix] and [`default.nix`][stdenv-nix] of the
 stdenvs.
 
@@ -795,13 +797,13 @@ What remains of the goal includes:
 [by-name]: ../pkgs/by-name
 [cli]: https://novavero.ai/docs/nova-nix/cli
 [compare-hashes]: ../.github/cache/compare-rung-hashes.sh
-[dllpath-patch]: ../pkgs/by-name/bi/binutils-native-x86_64/dllpath.patch
+[dllpath-patch]: ../pkgs/ladder/binutils-native-x86_64/dllpath.patch
 [dllpath-repo]: https://github.com/Novavero-AI/dllpath
 [dllpath-section]: https://github.com/Novavero-AI/dllpath/blob/v0.1.0/docs/reference/dllpath-section.md
 [fetchurl]: ../pkgs/build-support/fetchurl/default.nix
 [fetchzip]: ../pkgs/build-support/fetchzip/default.nix
-[gcc10]: ../pkgs/by-name/gc/gcc10/package.nix
-[gmp-patch]: ../pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch
+[gcc10]: ../pkgs/ladder/gcc10/package.nix
+[gmp-patch]: ../pkgs/ladder/gcc-core/gmp-bases-digits.patch
 [graph-seed-stdenv]: ../tests/graph/seed-stdenv.nix
 [graph-sources]: ../tests/graph/sources.nix
 [graph-stage0]: ../tests/graph/stage0-pe32.nix
@@ -811,7 +813,7 @@ What remains of the goal includes:
 [ladder]: ../.github/workflows/ladder.yml
 [ladder-mode]: ../.github/cache/ladder-mode.sh
 [ladder-sources]: ../ci/ladder-sources.nix
-[mes]: ../pkgs/by-name/me/mes/package.nix
+[mes]: ../pkgs/ladder/mes/package.nix
 [nn-path-spellings]: https://github.com/Novavero-AI/nova-nix/blob/main/docs/architecture/windows.md#path-spellings
 [nn-store-paths]: https://github.com/Novavero-AI/nova-nix/blob/main/docs/architecture/store-and-builds.md#store-paths
 [nn-substitution]: https://github.com/Novavero-AI/nova-nix/blob/main/docs/architecture/store-and-builds.md#substitution-and-trust
@@ -819,6 +821,7 @@ What remains of the goal includes:
 [no-build-path]: ../.github/bootstrap/no-build-path.sh
 [nova-nix]: https://github.com/Novavero-AI/nova-nix
 [`pkgs`]: ../pkgs
+[pkgs-ladder]: ../pkgs/ladder
 [prebuilt-code]: ../.github/bootstrap/prebuilt-code.sh
 [realise]: ../.github/cache/realise-sources.sh
 [rung-hashes]: ../.github/cache/rung-hashes.sh
@@ -831,20 +834,20 @@ What remains of the goal includes:
 [seed-yml]: ../.github/workflows/seed.yml
 [setup-hooks]: ../pkgs/stdenv/windows/setup-hooks
 [sources]: ../ci/sources.nix
-[stage0]: ../pkgs/by-name/st/stage0-pe32/package.nix
+[stage0]: ../pkgs/ladder/stage0-pe32/package.nix
 [stage0-check]: ../tests/stage0-windows.sh
 [stage0-pe32]: https://github.com/Novavero-AI/stage0-pe32
-[stage0-sources]: ../pkgs/by-name/st/stage0-pe32/sources.nix
+[stage0-sources]: ../pkgs/ladder/stage0-pe32/sources.nix
 [stdenv]: ../pkgs/stdenv/windows
 [stdenv-nix]: ../pkgs/stdenv/windows/default.nix
 [make-binary-wrapper]: ../pkgs/by-name/ma/makeBinaryWrapper/package.nix
 [pkg-config]: ../pkgs/by-name/pk/pkg-config
 [substitute]: ../.github/cache/substitute-rungs.sh
 [test-data]: ../tests/ladder
-[tinycc]: ../pkgs/by-name/ti/tinycc/package.nix
-[tinycc-common]: ../pkgs/by-name/ti/tinycc/common.nix
-[tinycc-mes]: ../pkgs/by-name/ti/tinycc-mes/package.nix
-[tinycc-native]: ../pkgs/by-name/ti/tinycc-native/package.nix
+[tinycc]: ../pkgs/ladder/tinycc/package.nix
+[tinycc-common]: ../pkgs/ladder/tinycc/common.nix
+[tinycc-mes]: ../pkgs/ladder/tinycc-mes/package.nix
+[tinycc-native]: ../pkgs/ladder/tinycc-native/package.nix
 [trust]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Trust.hs
 [unpack]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder/Unpack.hs
 [unused]: ../ci/unused-prebuilt.json

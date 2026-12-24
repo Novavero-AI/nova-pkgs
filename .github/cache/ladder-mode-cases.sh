@@ -54,6 +54,7 @@ expect skip pull_request "$PULL" docs/bootstrap-ladder.svg
 # A pull request that changes anything else takes the rungs from the cache,
 # the recipes and the fixtures included.
 expect substitute pull_request "$PULL" pkgs/by-name/he/hello/package.nix
+expect substitute pull_request "$PULL" pkgs/ladder/gcc46/package.nix
 expect substitute pull_request "$PULL" pkgs/stdenv/windows/default.nix
 expect substitute pull_request "$PULL" lib/default.nix
 expect substitute pull_request "$PULL" default.nix

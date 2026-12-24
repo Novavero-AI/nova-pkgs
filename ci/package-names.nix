@@ -7,10 +7,9 @@ let
 
   rungs = builtins.concatLists (builtins.attrValues (import ./rungs.nix));
 
-  byName = builtins.attrNames (import ../pkgs/top-level/by-name-overlay.nix pkgs { });
+  byName = builtins.attrNames ((import ../pkgs/top-level/directory-overlays.nix).byName pkgs { });
 
-  # A by-name attribute such as tinycc holds several rungs and is no
-  # derivation itself.
+  # Only a derivation has an output to publish.
   isPublished = name: !(builtins.elem name rungs) && (pkgs.${name}.type or null) == "derivation";
 in
 builtins.filter isPublished byName
