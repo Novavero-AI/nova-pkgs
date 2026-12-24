@@ -17,6 +17,12 @@ elseif(PROGRAM STREQUAL "nlohmann_json")
   find_package(nlohmann_json REQUIRED)
   add_executable(check nlohmann_json.cc)
   target_link_libraries(check PRIVATE nlohmann_json::nlohmann_json)
+elseif(PROGRAM STREQUAL "openssl")
+  # Without CONFIG this is a module of CMake's own, which takes no notice of the
+  # package that OpenSSL installs.
+  find_package(OpenSSL 3 CONFIG REQUIRED)
+  add_executable(check openssl.c)
+  target_link_libraries(check PRIVATE OpenSSL::SSL)
 elseif(PROGRAM STREQUAL "raylib")
   find_package(raylib REQUIRED)
   add_executable(check raylib.c)

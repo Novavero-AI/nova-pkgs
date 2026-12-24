@@ -8,9 +8,9 @@
 #   NOVA_NIX  the nova-nix executable
 #   cases     run only the cases, the check of zlib's own .pc file and zlib's
 #             program linked by gcc, which need no cmake: what the ladder's
-#             Stdenv job runs, which has no time to build cmake, curl and
-#             SDL2.  CI's Packages job and the public cache's workflow run
-#             every check (.github/actions/packages).
+#             Stdenv job runs, which has no time to build cmake, curl, SDL2
+#             and OpenSSL.  CI's Packages job and the public cache's workflow
+#             run every check (.github/actions/packages).
 #
 # No set -e: a check that fails is the output, not a reason to stop before
 # the rest have run.
@@ -79,12 +79,18 @@ else
 fi
 
 number='[0-9]+\.[0-9]+(\.[0-9]+)?'
+# OpenSSL's DLLs are to be the package's, in the store, and not others of their
+# names, which many programs for Windows bring.
+bin="[^ ]*[\\/]nix[\\/]store[\\/][0-9a-z]{32}-openssl-${number}[\\/]bin"
+openssl="$number, built for $number, TLSv1\.3 with [A-Z0-9_]+, from"
+openssl+=" ${bin}[\\/]libssl-3-x64\.dll ${bin}[\\/]libcrypto-3-x64\.dll"
 for build in "" -ninja; do
   run "zlib$build" "zlib$build" zlib "zlib ($number), built for $number"
   run "libpng$build" "libpng$build" libpng "libpng $number, built for zlib $number"
   run "brotli$build" "brotli$build" brotli "brotli $number"
   run "curl$build" "curl$build" curl "libcurl $number, Schannel, zlib $number, brotli/$number"
   run "sdl2$build" "sdl2$build" sdl2 "SDL $number, built for $number"
+  run "openssl$build" "openssl$build" openssl "$openssl"
 done
 run "libcurl.a, with --static's flags" static curl-static \
   "libcurl $number, Schannel, zlib $number, brotli/$number"

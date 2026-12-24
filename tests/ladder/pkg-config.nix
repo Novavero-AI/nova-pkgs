@@ -18,10 +18,10 @@
 # zlib-gcc is zlib's program linked by gcc alone, so a job without cmake runs
 # it too.
 #
-# zlib, libpng, brotli, curl and sdl2 are each a program that cmake builds with
-# FindPkgConfig's pkg_check_modules, in Makefiles, and with ninja under the
-# name's -ninja.  libpng's takes libpng alone, whose zlib comes to it as a
-# propagated input.
+# zlib, libpng, brotli, curl, sdl2 and openssl are each a program that cmake
+# builds with FindPkgConfig's pkg_check_modules, in Makefiles, and with ninja
+# under the name's -ninja.  libpng's takes libpng alone, whose zlib comes to it
+# as a propagated input.
 #
 # static links libcurl.a in place of libcurl.dll with the flags
 # --static gives.
@@ -86,6 +86,10 @@ let
       modules = [ "sdl2" ];
       buildInputs = [ pkgs.SDL2 ];
     };
+    openssl = {
+      modules = [ "openssl" ];
+      buildInputs = [ pkgs.openssl ];
+    };
   };
 
   zlibModule = [ "zlib" "1.3.2" pkgs.zlib ];
@@ -99,6 +103,9 @@ let
     [ "libcurl" pkgs.curl.version pkgs.curl ]
     [ "sdl2" pkgs.SDL2.version pkgs.SDL2 ]
     [ "sdl3" pkgs.SDL3.version pkgs.SDL3 ]
+    [ "openssl" pkgs.openssl.version pkgs.openssl ]
+    [ "libssl" pkgs.openssl.version pkgs.openssl ]
+    [ "libcrypto" pkgs.openssl.version pkgs.openssl ]
     [ "liblz4" pkgs.lz4.version pkgs.lz4 ]
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]

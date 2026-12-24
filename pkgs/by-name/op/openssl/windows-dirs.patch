@@ -1,0 +1,261 @@
+--- a/crypto/ct/ct_log.c
++++ b/crypto/ct/ct_log.c
+@@ -161,9 +161,18 @@
+ int CTLOG_STORE_load_default_file(CTLOG_STORE *store)
+ {
+     const char *fpath = ossl_safe_getenv(CTLOG_FILE_EVP);
++#if defined(_WIN32)
++    const char *dir = ossl_get_openssldir();
++    char path[MAX_PATH];
+ 
++    if (fpath == NULL && dir != NULL) {
++        BIO_snprintf(path, sizeof(path), "%s\\ct_log_list.cnf", dir);
++        fpath = path;
++    }
++#else
+     if (fpath == NULL)
+         fpath = CTLOG_FILE;
++#endif
+ 
+     return CTLOG_STORE_load_file(store, fpath);
+ }
+--- a/crypto/cversion.c
++++ b/crypto/cversion.c
+@@ -48,7 +48,7 @@
+ 
+ extern char ossl_cpu_info_str[];
+ 
+-#if defined(_WIN32) && defined(OSSL_WINCTX)
++#if defined(_WIN32)
+ /* size: MAX_PATH + sizeof("OPENSSLDIR: \"\"") */
+ static char openssldir[MAX_PATH + 15];
+ 
+@@ -78,7 +78,7 @@
+ 
+ const char *OpenSSL_version(int t)
+ {
+-#if defined(_WIN32) && defined(OSSL_WINCTX)
++#if defined(_WIN32)
+     /* Cannot really fail but we would return empty strings anyway */
+     (void)RUN_ONCE(&version_strings_once, version_strings_setup);
+ #endif
+@@ -96,7 +96,7 @@
+         return compiler_flags;
+     case OPENSSL_PLATFORM:
+         return PLATFORM;
+-#if defined(_WIN32) && defined(OSSL_WINCTX)
++#if defined(_WIN32)
+     case OPENSSL_DIR:
+         return openssldir;
+     case OPENSSL_ENGINES_DIR:
+--- a/crypto/defaults.c
++++ b/crypto/defaults.c
+@@ -13,16 +13,17 @@
+ #include "internal/cryptlib.h"
+ #include "internal/e_os.h"
+ 
+-#if defined(_WIN32) && defined(OSSL_WINCTX)
++#if defined(_WIN32)
+ 
+ #define TOSTR(x) #x
+ #define MAKESTR(x) TOSTR(x)
+-#define NOQUOTE(x) x
+-#if defined(OSSL_WINCTX)
+-#define REGISTRY_KEY "SOFTWARE\\WOW6432Node\\OpenSSL" \
+-                     "-" MAKESTR(OPENSSL_VERSION_MAJOR) "." MAKESTR(OPENSSL_VERSION_MINOR) "-" MAKESTR(OSSL_WINCTX)
+-#endif
+ 
++/*
++ * The longest directory these functions give.  It leaves room for the names that
++ * x509_def.c adds, which it leaves out where there is none.
++ */
++#define LONGEST_DIR (MAX_PATH - 16)
++
+ /**
+  * @brief The directory where OpenSSL is installed.
+  */
+@@ -55,63 +56,52 @@
+ static char *modulesdirptr = NULL;
+ 
+ /**
+- * @brief Get the list of Windows registry directories.
++ * @brief Get a directory of OpenSSL's from the place of the file with this code.
+  *
+- * This function retrieves a list of Windows registry directories.
++ * That file is OpenSSL's DLL, or the program it is linked into.  Where it is in a
++ * directory named bin, the directory is the installed one beside bin.  Anywhere
++ * else it is the file's own if in_place is set, and there is none otherwise:
++ * Windows loads DLLs from there in any case, but an openssl.cnf beside a downloaded
++ * program, which can name any DLL, may be anybody's.  A directory named when OpenSSL
++ * was built is no better, since any user of another machine could make it.
+  *
+- * @return A pointer to a char array containing the registry directories.
++ * @return dst, or NULL where there is none, or its path is too long or not in the
++ * code page, which LoadLibraryA reads it in.
+  */
+-static char *get_windows_regdirs(char *dst, DWORD dstsizebytes, LPCWSTR valuename)
++static char *get_windows_dir(char *dst, LPCWSTR installed, int in_place)
+ {
+-    char *retval = NULL;
+-#ifdef REGISTRY_KEY
+-    DWORD keysizebytes;
+-    DWORD ktype;
+-    HKEY hkey;
+-    LSTATUS ret;
+-    DWORD index = 0;
+-    LPCWSTR tempstr = NULL;
++    int utf8 = GetACP() == CP_UTF8; /* takes neither the flag nor &lost */
++    WCHAR path[MAX_PATH], *end;
++    BOOL lost = FALSE;
++    HMODULE self;
++    DWORD len;
+ 
+-    ret = RegOpenKeyEx(HKEY_LOCAL_MACHINE,
+-        TEXT(REGISTRY_KEY), KEY_WOW64_32KEY,
+-        KEY_QUERY_VALUE, &hkey);
+-    if (ret != ERROR_SUCCESS)
+-        goto out;
++    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
++                | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
++            (LPCWSTR)openssldir, &self))
++        return NULL;
++    len = GetModuleFileNameW(self, path, MAX_PATH);
++    if (len == 0 || len >= MAX_PATH || (end = wcsrchr(path, L'\\')) == NULL)
++        return NULL;
++    /* A drive's root keeps its backslash, without which it is another directory. */
++    if (end > path && end[-1] == L':')
++        end++;
++    *end = L'\0';
+ 
+-    /* Always use wide call so we can avoid extra encoding conversions on the output */
+-    ret = RegQueryValueExW(hkey, valuename, NULL, &ktype, NULL,
+-        &keysizebytes);
+-    if (ret != ERROR_SUCCESS)
+-        goto out;
+-    if (ktype != REG_EXPAND_SZ && ktype != REG_SZ)
+-        goto out;
+-    if (keysizebytes > MAX_PATH * sizeof(WCHAR))
+-        goto out;
+-
+-    /*
+-     * RegQueryValueExW does not guarantee the buffer is null terminated,
+-     * so we make space for one in the allocation
+-     */
+-    tempstr = OPENSSL_zalloc(keysizebytes + sizeof(WCHAR));
+-
+-    if (tempstr == NULL)
+-        goto out;
+-
+-    if (RegQueryValueExW(hkey, valuename,
+-            NULL, &ktype, (LPBYTE)tempstr, &keysizebytes)
+-        != ERROR_SUCCESS)
+-        goto out;
+-
+-    if (!WideCharToMultiByte(CP_UTF8, 0, tempstr, -1, dst, dstsizebytes,
+-            NULL, NULL))
+-        goto out;
+-
+-    retval = dst;
+-out:
+-    OPENSSL_free(tempstr);
+-    RegCloseKey(hkey);
+-#endif /* REGISTRY_KEY */
+-    return retval;
++    /* What is beside a bin in a drive's root is any user's to make too. */
++    end = wcsrchr(path, L'\\');
++    if (end > path && end[-1] != L':' && _wcsicmp(end, L"\\bin") == 0) {
++        if (end - path + wcslen(installed) >= LONGEST_DIR)
++            return NULL;
++        wcscpy(end, installed);
++    } else if (!in_place) {
++        return NULL;
++    }
++    if (!WideCharToMultiByte(CP_ACP, utf8 ? 0 : WC_NO_BEST_FIT_CHARS, path, -1,
++            dst, LONGEST_DIR, NULL, utf8 ? NULL : &lost)
++        || lost)
++        return NULL;
++    return dst;
+ }
+ 
+ static CRYPTO_ONCE defaults_setup_init = CRYPTO_ONCE_STATIC_INIT;
+@@ -119,29 +109,16 @@
+ /**
+  * @brief Function to setup default values to run once.
+  * Only used in Windows environments.  Does run time initialization
+- * of openssldir/modulesdir/enginesdir from the registry
++ * of openssldir/modulesdir/enginesdir
+  */
+ DEFINE_RUN_ONCE_STATIC(do_defaults_setup)
+ {
+-    get_windows_regdirs(openssldir, sizeof(openssldir), L"OPENSSLDIR");
+-    get_windows_regdirs(enginesdir, sizeof(enginesdir), L"ENGINESDIR");
+-    get_windows_regdirs(modulesdir, sizeof(modulesdir), L"MODULESDIR");
+-
+-    /*
+-     * Set our pointers only if the directories are fetched properly
+-     */
+-    if (strlen(openssldir) > 0)
+-        openssldirptr = openssldir;
+-
+-    if (strlen(enginesdir) > 0)
+-        enginesdirptr = enginesdir;
+-
+-    if (strlen(modulesdir) > 0)
+-        modulesdirptr = modulesdir;
+-
++    openssldirptr = get_windows_dir(openssldir, L"\\etc\\ssl", 0);
++    enginesdirptr = get_windows_dir(enginesdir, L"\\lib\\engines-3", 1);
++    modulesdirptr = get_windows_dir(modulesdir, L"\\lib\\ossl-modules", 1);
+     return 1;
+ }
+-#endif /* defined(_WIN32) && defined(OSSL_WINCTX) */
++#endif /* defined(_WIN32) */
+ 
+ /**
+  * @brief Get the directory where OpenSSL is installed.
+@@ -150,7 +127,7 @@
+  */
+ const char *ossl_get_openssldir(void)
+ {
+-#if defined(_WIN32) && defined(OSSL_WINCTX)
++#if defined(_WIN32)
+     if (!RUN_ONCE(&defaults_setup_init, do_defaults_setup))
+         return NULL;
+     return (const char *)openssldirptr;
+@@ -166,7 +143,7 @@
+  */
+ const char *ossl_get_enginesdir(void)
+ {
+-#if defined(_WIN32) && defined(OSSL_WINCTX)
++#if defined(_WIN32)
+     if (!RUN_ONCE(&defaults_setup_init, do_defaults_setup))
+         return NULL;
+     return (const char *)enginesdirptr;
+@@ -182,7 +159,7 @@
+  */
+ const char *ossl_get_modulesdir(void)
+ {
+-#if defined(_WIN32) && defined(OSSL_WINCTX)
++#if defined(_WIN32)
+     if (!RUN_ONCE(&defaults_setup_init, do_defaults_setup))
+         return NULL;
+     return (const char *)modulesdirptr;
+--- a/crypto/provider_core.c
++++ b/crypto/provider_core.c
+@@ -1007,7 +1007,15 @@
+             module_path = prov->path;
+             if (module_path == NULL)
+                 module_path = allocated_path = DSO_convert_filename(prov->module, prov->name);
+-            if (module_path != NULL)
++            /*
++             * Windows looks for a name without a directory in the current one and
++             * in PATH, where anybody may have put a file of that name.
++             */
++            if (module_path != NULL && load_dir == NULL
++                && !ossl_is_absolute_path(module_path))
++                ERR_raise_data(ERR_LIB_DSO, DSO_R_LOAD_FAILED,
++                    "filename(%s), and no directory of modules", module_path);
++            else if (module_path != NULL)
+                 merged_path = DSO_merge(prov->module, module_path, load_dir);
+ 
+             if (merged_path == NULL
