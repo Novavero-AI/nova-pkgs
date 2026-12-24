@@ -32,6 +32,7 @@ extern int w32_close (int);
 extern int w32_dup (int);
 extern int w32_dup2 (int, int);
 extern int w32_pipe (int[2]);
+extern off_t w32_lseek (int, off_t, int);
 extern int w32_access (const char *, int);
 extern char *w32_getcwd (char *, size_t);
 extern int w32_cloexec (int);

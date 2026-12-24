@@ -1,8 +1,8 @@
 /* unistd.h -- MinGW-w64's, with the process and descriptor functions bash
    uses.  Those msvcrt has under the POSIX name but with other behaviour
    (dup2's return value, close-on-exec, descriptors not handles kept apart,
-   backslashes in getcwd's answer) are renamed to the replacements in
-   io.c. */
+   lseek on a pipe, backslashes in getcwd's answer) are renamed to the
+   replacements in io.c. */
 
 #include_next <unistd.h>
 
@@ -28,6 +28,8 @@ extern char *ttyname (int);
 #define dup(fd)		w32_dup (fd)
 #define dup2(from, to)	w32_dup2 (from, to)
 #define pipe(fds)	w32_pipe (fds)
+#undef lseek
+#define lseek(fd, o, w)	w32_lseek (fd, o, w)
 #define access(p, m)	w32_access (p, m)
 #define getcwd(b, s)	w32_getcwd (b, s)
 

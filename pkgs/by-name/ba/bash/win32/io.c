@@ -44,6 +44,7 @@
 #undef dup
 #undef dup2
 #undef pipe
+#undef lseek
 #undef access
 #undef getcwd
 #undef open
@@ -372,6 +373,20 @@ w32_pipe (int fds[2])
   if (valid_fd (fds[1]))
     fd_flags[fds[1]] = 0;
   return 0;
+}
+
+/* A pipe has no position, which bash finds out with lseek before it reads:
+   from a pipe it takes a byte at a time, and leaves what follows a command
+   or a line for the next reader.  msvcrt's lseek succeeds on one. */
+off_t
+w32_lseek (int fd, off_t offset, int whence)
+{
+  if (valid_fd (fd) && GetFileType ((HANDLE) _get_osfhandle (fd)) == FILE_TYPE_PIPE)
+    {
+      errno = ESPIPE;
+      return -1;
+    }
+  return _lseeki64 (fd, offset, whence);
 }
 
 int
