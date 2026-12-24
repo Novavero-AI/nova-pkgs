@@ -16,17 +16,41 @@
 # each dependency the build runs on its host.  One found in none is an
 # undeclared dependency, and fails the build.
 
-# The DLLs every Windows machine provides, which are never bundled, matched
-# without regard to case.  The api-ms-win-* and ext-ms-win-* API sets are
-# virtual, and the system resolves them.
-windowsSystemDlls=" kernel32.dll kernelbase.dll ntdll.dll msvcrt.dll user32.dll \
- gdi32.dll gdi32full.dll advapi32.dll sechost.dll rpcrt4.dll combase.dll \
- shell32.dll shlwapi.dll ole32.dll oleaut32.dll ws2_32.dll wsock32.dll \
- comctl32.dll comdlg32.dll winmm.dll version.dll crypt32.dll secur32.dll \
- bcrypt.dll ncrypt.dll userenv.dll iphlpapi.dll dnsapi.dll setupapi.dll \
- psapi.dll powrprof.dll dbghelp.dll imm32.dll netapi32.dll mpr.dll \
- uxtheme.dll dwmapi.dll ucrtbase.dll winhttp.dll wininet.dll normaliz.dll \
- shcore.dll msimg32.dll winspool.drv bcryptprimitives.dll cfgmgr32.dll "
+# The DLLs of Windows that programs import, which are never bundled, matched
+# without regard to case.  The list is held to what every edition of desktop
+# Windows 10 and 11 has, but for Media Foundation's (evr.dll and mf*.dll),
+# which an N edition has once its Media Feature Pack is added, and which no
+# input can provide.  What a machine has only once other software is installed
+# stays out, since a program that imports it does not start elsewhere:
+# DirectX's redistributable (d3dx9_43.dll, xinput1_3.dll), Visual C++'s
+# runtimes, and vulkan-1.dll, which comes with a graphics driver.  The
+# api-ms-win-* and ext-ms-win-* API sets are virtual, and the system resolves
+# them.
+windowsSystemDlls=" \
+ activeds.dll advapi32.dll authz.dll avicap32.dll avifil32.dll avrt.dll \
+ bcrypt.dll bcryptprimitives.dll bluetoothapis.dll bthprops.cpl cabinet.dll \
+ cfgmgr32.dll combase.dll comctl32.dll comdlg32.dll coremessaging.dll \
+ credui.dll crypt32.dll cryptbase.dll cryptsp.dll cryptui.dll d2d1.dll \
+ d3d10.dll d3d11.dll d3d12.dll d3d9.dll d3dcompiler_47.dll dbgeng.dll \
+ dbghelp.dll dcomp.dll ddraw.dll dhcpcsvc.dll dinput.dll dinput8.dll \
+ dnsapi.dll dsound.dll dwmapi.dll dwrite.dll dxgi.dll dxva2.dll esent.dll \
+ evr.dll fwpuclnt.dll gdi32.dll gdi32full.dll gdiplus.dll glu32.dll hid.dll \
+ httpapi.dll imagehlp.dll imm32.dll iphlpapi.dll kernel32.dll \
+ kernelbase.dll ksuser.dll lz32.dll mf.dll mfplat.dll mfplay.dll \
+ mfreadwrite.dll mmdevapi.dll mpr.dll msacm32.dll mscms.dll msdmo.dll \
+ msftedit.dll msi.dll msimg32.dll msvcrt.dll msvfw32.dll mswsock.dll \
+ ncrypt.dll netapi32.dll newdev.dll ninput.dll normaliz.dll ntdll.dll \
+ odbc32.dll odbccp32.dll ole32.dll oleacc.dll oleaut32.dll oledlg.dll \
+ opengl32.dll pdh.dll powrprof.dll propsys.dll psapi.dll quartz.dll \
+ rasapi32.dll riched20.dll rpcrt4.dll rstrtmgr.dll schannel.dll sechost.dll \
+ secur32.dll sensapi.dll setupapi.dll shcore.dll shell32.dll shfolder.dll \
+ shlwapi.dll sspicli.dll t2embed.dll tapi32.dll tdh.dll traffic.dll \
+ ucrtbase.dll uiautomationcore.dll urlmon.dll user32.dll userenv.dll \
+ usp10.dll uxtheme.dll version.dll virtdisk.dll webservices.dll wer.dll \
+ wevtapi.dll windowscodecs.dll winhttp.dll wininet.dll winmm.dll \
+ winscard.dll winspool.drv wintrust.dll winusb.dll wlanapi.dll wldap32.dll \
+ ws2_32.dll wsock32.dll wtsapi32.dll xaudio2_8.dll xaudio2_9.dll \
+ xinput1_4.dll xinput9_1_0.dll xmllite.dll "
 
 isSystemDll() {
   local dll="${1,,}"

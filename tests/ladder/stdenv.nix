@@ -8,11 +8,11 @@
 # flags.sh there says, which CI compares with stdenv-flags-answer.txt.  names
 # gives the stdenv's tools file names and arguments that are not ASCII.  prng
 # installs a program that imports bcryptprimitives.dll, which Windows provides
-# and no input does.  phases is a C program with a configure script and a
-# makefile, which runs through nixpkgs' setup.sh's unpack, patch, configure,
-# build, check, install and fixup phases, each recording that it ran in
-# nix-support/phases, which CI compares with stdenv-phases-answer.txt, with
-# the lines the program prints.
+# and no input does, and graphics one that imports the DLLs a game uses.
+# phases is a C program with a configure script and a makefile, which runs
+# through nixpkgs' setup.sh's unpack, patch, configure, build, check, install
+# and fixup phases, each recording that it ran in nix-support/phases, which CI
+# compares with stdenv-phases-answer.txt, with the lines the program prints.
 let
   pkgs = import ../.. { };
 
@@ -82,6 +82,19 @@ in
     installPhase = ''
       mkdir -p "$prefix/bin"
       cp prng.exe "$prefix/bin"
+    '';
+  };
+
+  # The same for the DLLs of Windows a game draws, plays and reads its
+  # controls with.
+  graphics = building.mkDerivation {
+    name = "stdenv-graphics";
+    src = ./stdenv-graphics;
+    dontConfigure = true;
+    buildPhase = "gcc -o graphics.exe graphics.c -lopengl32 -lglu32 -ld3d9 -ld3d11 -ldxgi -ldinput8 -ldsound -lxinput1_4";
+    installPhase = ''
+      mkdir -p "$prefix/bin"
+      cp graphics.exe "$prefix/bin"
     '';
   };
 

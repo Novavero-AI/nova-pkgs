@@ -2473,6 +2473,24 @@ jobs:
           [ "$got" = "ProcessPrng filled 16 bytes" ] || { echo "::error::prng.exe printed $got"; exit 1; }
           echo "ok    prng.exe imports bcryptprimitives.dll and runs"
 
+      # The same for the DLLs of Windows a game draws, plays and reads its
+      # controls with, by the names MinGW-w64's import libraries give them.
+      - name: A program importing OpenGL, Direct3D, sound and input DLLs builds with the stdenv and runs
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A graphics | tail -n 1); then
+            echo "::error::graphics did not build"
+            exit 1
+          fi
+          graphics=$(cygpath -u "$out")/bin/graphics.exe
+          for dll in opengl32 glu32 d3d9 d3d11 dxgi dinput8 dsound xinput1_4; do
+            grep -aqiF "$dll.dll" "$graphics" || { echo "::error::graphics.exe does not import $dll.dll"; exit 1; }
+          done
+          got=$("$graphics" | tr -d '\r')
+          [ "$got" = "OpenGL, Direct3D, DirectInput, DirectSound and XInput were called" ] || { echo "::error::graphics.exe printed $got"; exit 1; }
+          echo "ok    graphics.exe imports Windows' graphics, sound and input DLLs and runs"
+
       # The DLLs a program built with the stdenv imports by their store
       # paths, one check a line (tests/ladder/import-paths.sh).
       - name: Programs built with the stdenv load their DLLs from the store
