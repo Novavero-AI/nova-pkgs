@@ -175,9 +175,6 @@ let
   # The target of gcc-latest and binutils, the build machine's compilers
   # and tools.
   build = "i686-w64-mingw32";
-
-  # The directory an archive unpacks to: its name less the .tar suffix.
-  unpacked = archive: builtins.head (builtins.match "(.+)[.]tar[.][a-z]+" archive.name);
 in
 seedStdenv.mkDerivation {
   name = "${pname}-${version}";
@@ -188,6 +185,8 @@ seedStdenv.mkDerivation {
     gmpSrc
     mpfrSrc
     mpcSrc
+    preConfigure
+    buildPhase
     ;
 
   buildInputs = [
@@ -198,19 +197,6 @@ seedStdenv.mkDerivation {
   ];
 
   patches = [ ./no-local-include-dir.patch ];
-
-  preConfigure = ''
-    tar xf "$gmpSrc"
-    mv ${unpacked gcc-latest.gmpSrc} gmp
-    tar xf "$mpfrSrc"
-    mv ${unpacked gcc-latest.mpfrSrc} mpfr
-    tar xf "$mpcSrc"
-    mv ${unpacked gcc-latest.mpcSrc} mpc
-    unset C_INCLUDE_PATH
-    mkdir ../build
-    cd ../build
-    configureScript=../gcc-${version}/configure
-  '';
 
   # windres starts its preprocessor itself, without cmd.exe, and WINDRES
   # is in the environment, since it holds a space (gcc-latest says why).
@@ -272,10 +258,6 @@ seedStdenv.mkDerivation {
   # (pkgs/stdenv/windows/seed/setup.sh), so each is quoted: sh reads a
   # backslash outside quotes as an escape.
   enableParallelBuilding = true;
-  buildPhase = ''
-    sed -e '/TOPLEVEL_CONFIGURE_ARGUMENTS=/d' -i Makefile
-    make ''${enableParallelBuilding:+-j$NIX_BUILD_CORES}
-  '';
   installPhase = ''
     make ''${enableParallelInstalling:+-j$NIX_BUILD_CORES} install-strip
     libgccDir=$out/lib/gcc/${target}/${version}
