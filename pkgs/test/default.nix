@@ -16,5 +16,4 @@ rec {
   };
   libgreet = callPackage ./libgreet/package.nix { };
   libgreet-cmake = callPackage ./libgreet-cmake/package.nix { };
-  zdemo = callPackage ./zdemo/package.nix { };
 }

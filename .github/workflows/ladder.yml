@@ -2101,7 +2101,7 @@ jobs:
   # Bash stage's gnumake-native as make and the native x86_64 toolchain,
   # whose compilers and linker its builds run through the wrappers
   # stdenv.cc writes, and GNU Hello built with it, which runs here and names
-  # neither the store directory nor its build directory, and five more
+  # neither the store directory nor its build directory, and four more
   # packages built with it, which work.  Hello and the packages after it
   # build in a time zone west of UTC, where GNU make has to read the store's
   # times without taking them for out of its range.
@@ -2375,16 +2375,16 @@ jobs:
             exit 1
           fi
 
-      # Two more of the set's packages and three of its test programs, each
+      # Two more of the set's packages and two of its test programs, each
       # with the stdenv: GNU sed, from a .tar.xz; zlib, through its own win32
       # makefile, as a DLL with its import library; libgreet, a static library
-      # from a directory; and zdemo and greeter, programs linking zlib and
-      # libgreet as buildInputs.  Each is timed.
-      - name: Build five more packages with the stdenv
+      # from a directory; and greeter, a program linking libgreet as one of its
+      # buildInputs.  Each is timed.
+      - name: Build four more packages with the stdenv
         shell: bash
         run: |
           set -euo pipefail
-          for package in sed zlib libgreet zdemo greeter; do
+          for package in sed zlib libgreet greeter; do
             start=$SECONDS
             "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A "$package"
             echo "== $package built in $((SECONDS - start)) s"
@@ -2392,15 +2392,13 @@ jobs:
 
       # What each package is for: sed substitutes and names its version;
       # zlib installs its DLL, import library, static library and header,
-      # and libgreet its library and header; zdemo has no zlib1.dll beside
-      # it, since the stdenv's fixup phase has it import zlib's, and runs,
-      # round-tripping a string through the zlib it names; greeter prints
-      # libgreet's greeting.  A program's lines end in a carriage return, as
-      # msvcrt's text-mode stdout writes them, which is removed before a
-      # line is compared.  Each check reads its program's output through a
-      # pipe into the step's own shell (lastpipe), so a failure reaches
-      # the step's exit status.
-      - name: The five packages built with the stdenv work
+      # and libgreet its library and header; greeter prints libgreet's
+      # greeting.  A program's lines end in a carriage return, as msvcrt's
+      # text-mode stdout writes them, which is removed before a line is
+      # compared.  Each check reads its program's output through a pipe into
+      # the step's own shell (lastpipe), so a failure reaches the step's exit
+      # status.
+      - name: The four packages built with the stdenv work
         shell: bash
         run: |
           set -euo pipefail
@@ -2450,14 +2448,6 @@ jobs:
           for file in lib/libgreet.a include/greet.h; do
             has "$libgreet" "$file" libgreet
           done
-          zdemo=$(outputOf zdemo) || exit 1
-          if [ -e "$zdemo/bin/zlib1.dll" ]; then
-            echo "::error::zdemo has a copy of zlib1.dll"
-            status=1
-          fi
-          zdemoOut=$("$zdemo/bin/zdemo.exe") || { echo "::error::zdemo.exe exited $?"; status=1; }
-          printf '%s\n' "$zdemoOut" | prints zdemo.exe "linked zlib version: 1.3.2"
-          printf '%s\n' "$zdemoOut" | prints zdemo.exe "round-trip: OK"
           greeter=$(outputOf greeter) || exit 1
           "$greeter/bin/greeter.exe" | prints greeter.exe "Hello from libgreet, a dependency built from source by nova-nix!"
           exit "$status"
@@ -2490,10 +2480,10 @@ jobs:
         run: bash tests/ladder/import-paths.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
       # pkg-config, built with the stdenv along with its own test suite, and
-      # its answers over .pc files made for it and over zlib's own
-      # (tests/ladder/pkg-config.sh).
-      # The programs cmake builds with it are not built here, since the
-      # job builds no cmake.
+      # its answers over .pc files made for it and over zlib's own, with which
+      # gcc links a program that compresses a string with zlib's DLL and gets
+      # it back (tests/ladder/pkg-config.sh).  The programs cmake builds with
+      # it are not built here, since the job builds no cmake.
       - name: pkg-config finds .pc files and answers of them
         shell: bash
         run: bash tests/ladder/pkg-config.sh "$RUNNER_TEMP/bin/nova-nix.exe" cases
