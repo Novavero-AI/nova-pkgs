@@ -11,6 +11,7 @@
     "VulkanLoader": "vulkan-loader",
     "ZLIB": "zlib",
     "cJSON": "cjson",
+    "glfw3": "glfw",
     "libdeflate": "libdeflate",
     "lz4": "lz4",
     "pugixml": "pugixml"
@@ -25,6 +26,7 @@
     "cjson": "cjson",
     "curl": "curl",
     "deflate": "libdeflate",
+    "glfw3dll": "glfw",
     "lz4": "lz4",
     "pkgconf": "pkg-config",
     "png": "libpng",
@@ -36,6 +38,7 @@
     "z": "zlib"
   },
   "pkg-config": {
+    "glfw3": "glfw",
     "libbrotlicommon": "brotli",
     "libbrotlidec": "brotli",
     "libbrotlienc": "brotli",
