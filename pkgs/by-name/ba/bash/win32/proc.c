@@ -475,6 +475,9 @@ w32_spawnve (const char *path, char *const *argv, char *const *envp,
 		       launch.ninherited > 0 ? EXTENDED_STARTUPINFO_PRESENT : 0,
 		       environment.bytes, 0, &si.StartupInfo, &pi);
   saved = ok ? 0 : w32_errno_from_error (GetLastError ());
+  /* Windows says of a path too long for it that there is no such path. */
+  if (saved == ENOENT && strlen (app) >= MAX_PATH)
+    saved = ENAMETOOLONG;
 
   w32_launch_close (&launch);
   free (app);
