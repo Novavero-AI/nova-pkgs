@@ -13,7 +13,9 @@
 
    `probe ended PID' succeeds if PID is that of a process that has ended.
    Windows finds one only while a handle to it is open, and gives its pid to
-   no new process while one is. */
+   no new process while one is.
+
+   `probe type LINE' types LINE and Enter into its console. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -98,6 +100,32 @@ ended (const char *pid)
   CloseHandle (process);
   return waited != WAIT_OBJECT_0;
 }
+
+static int
+type (const char *line)
+{
+  INPUT_RECORD key = { 0 };
+  HANDLE console;
+  DWORD written;
+  BOOL typed;
+
+  console = CreateFileA ("CONIN$", GENERIC_READ | GENERIC_WRITE,
+			 FILE_SHARE_READ | FILE_SHARE_WRITE, 0, OPEN_EXISTING, 0, 0);
+  key.EventType = KEY_EVENT;
+  key.Event.KeyEvent.bKeyDown = TRUE;
+  key.Event.KeyEvent.wRepeatCount = 1;
+  do
+    {
+      key.Event.KeyEvent.wVirtualKeyCode = *line ? 0 : VK_RETURN;
+      key.Event.KeyEvent.uChar.AsciiChar = *line ? *line : '\r';
+      typed = WriteConsoleInputA (console, &key, 1, &written);
+    }
+  while (typed && *line++);
+  if (!typed)
+    fprintf (stderr, "probe: cannot type into a console: error %lu\n", GetLastError ());
+  CloseHandle (console);
+  return !typed;
+}
 #endif
 
 int
@@ -120,11 +148,13 @@ main (int argc, char **argv)
     return image (argv[2]);
   if (argc == 3 && strcmp (argv[1], "ended") == 0)
     return ended (argv[2]);
+  if (argc == 3 && strcmp (argv[1], "type") == 0)
+    return type (argv[2]);
 #endif
   if (argc < 3 || strcmp (argv[1], "args") != 0)
     {
       fprintf (stderr, "usage: probe args STATUS ARG... | probe cat"
-	       " | probe image FILE | probe ended PID\n");
+	       " | probe image FILE | probe ended PID | probe type LINE\n");
       return 2;
     }
   for (i = 3; i < argc; i++)

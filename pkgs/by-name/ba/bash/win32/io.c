@@ -8,7 +8,9 @@
    on POSIX, each appending as it did here.
 
    Every file opens in binary mode: bash reads and writes bytes, and a
-   script's output is the same on Windows as elsewhere.  Every file also
+   script's output is the same on Windows as elsewhere.  A console is in
+   text mode, since a line typed there ends in CR LF, and NUL with it, which
+   _isatty takes for one and which has nothing to convert.  Every file also
    opens with the sharing POSIX gives, which includes deleting and renaming
    it while a descriptor holds it open.  msvcrt's open leaves that out, and
    bash unlinks the file of a here-document or a ${ command; } while it
@@ -283,8 +285,11 @@ w32_open (const char *path, int flags, ...)
     return w32_dup (fd);
 
   device = device_name (path);
-  return open_shared (device ? device : path, flags,
-		      created_attributes (flags, mode));
+  fd = open_shared (device ? device : path, flags,
+		    created_attributes (flags, mode));
+  if (fd >= 0 && _isatty (fd))
+    _setmode (fd, O_TEXT);
+  return fd;
 }
 
 /* mkstemp: replace the TEMP_NAME_SUFFIX that ends NAME with letters and
@@ -676,7 +681,7 @@ void
 w32_init (void)
 {
   setvbuf (stderr, 0, _IOFBF, STDERR_BUFFER_BYTES);
-  _setmode (0, O_BINARY);
+  _setmode (0, _isatty (0) ? O_TEXT : O_BINARY);
   _setmode (1, O_BINARY);
   _setmode (2, O_BINARY);
   _fmode = O_BINARY;
