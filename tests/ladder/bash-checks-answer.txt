@@ -38,6 +38,28 @@ a redirection with a substitution, under set -e: status and PIPESTATUS [3], the 
 a redirection with a substitution that names no file: status and PIPESTATUS [1], the file says []
 a redirection with a process substitution: $! is still the background job
 confdefs.h: a line just added was missing 0 times of 100
+an unset name under set -u: went on after 127, exited 0
+an unset parameter under set -u: went on after 127, exited 0
+an unset name under set -eu, in a condition: no, exited 0
+an unset name under set -eu: , exited 1
+an unset name in a here-document: went on after 127, exited 0
+a name that must be set: went on after 127, exited 0
+a division by zero: went on after 1, exited 0
+a bad substitution: went on after 1, exited 0
+a pattern failglob refuses: went on after 1, exited 0
+an unset name in a function, with an EXIT trap: in f after 127, EXIT 0, exited 0
+a program's redirections left number=0 assigned=unset descriptor=unset
+after 20 programs with a {descriptor}, the first free one is 10
+files named by variables: [1] [2] [3] [4] [5] [6]
+here-document: named, named, $name, parameter, 5, second
+probe args -1073741819: Segmentation fault, gave 139 and 139
+probe args -1073741819 > "${none:-crash.txt}": Segmentation fault, gave 139 and 139
+: | probe args -1073741819: Segmentation fault, gave 139 and 0 139
+probe args -1073741819 | probe args 0: gave 0 and 139 0
+( probe args -1073741819 ): Segmentation fault, gave 139 and 139
+( exec probe args -1073741819 ): Segmentation fault, gave 139 and 139
+"$0" -c 'probe args -1073741819': Segmentation fault, gave 139 and 139
+a program ended by Ctrl+C in a pipeline: went on after 130, exited 0
 cd: error: cd: no-such-folder: No such file or directory
 printf: error: printf: none: invalid number
 kill: error: kill: `none': not a pid or valid job spec

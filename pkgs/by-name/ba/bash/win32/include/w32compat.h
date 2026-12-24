@@ -45,6 +45,7 @@ extern pid_t w32_spawnve (const char *, char *const *, char *const *,
 			  const unsigned char *, int);
 extern void w32_keep_pid (pid_t);
 extern void w32_release_pid (pid_t);
+extern int w32_exit_code (int);
 extern char *w32_executable_path (void);
 extern pid_t getppid (void);
 extern pid_t getpgrp (void);
