@@ -1,6 +1,6 @@
 # The package set's fetchzip: the derivation it makes for builtin:fetchzip,
-# the output path nixpkgs' fetchzip gives the same tree, and what it refuses.
-# The messages of the refusals are checked by tests/messages.sh.
+# and the output path nixpkgs' fetchzip gives the same tree.  What it refuses
+# is checked by tests/messages.sh.
 let
   runTests = import ../lib/run-tests.nix;
   fetchzip = import ../../pkgs/build-support/fetchzip;
@@ -47,8 +47,6 @@ let
         ;
       stripRoot = drv.stripRoot;
     };
-
-  refused = args: !(builtins.tryEval (fetchzip args).name).success;
 in
 runTests {
   "a URL and a hash make the derivation builtin:fetchzip runs, a recursive sha256 of the tree, named source, its root stripped" = {
@@ -128,71 +126,5 @@ runTests {
         inherit sha256;
       }).urls;
     expected = map (host: host + "hello/hello.zip") gnuHosts;
-  };
-
-  "fetchzip refuses a URL and a list of URLs together" = {
-    expr = refused {
-      inherit url sha256;
-      urls = [ "https://b.invalid/x.zip" ];
-    };
-    expected = true;
-  };
-
-  "fetchzip refuses no URL" = {
-    expr = refused { inherit sha256; };
-    expected = true;
-  };
-
-  "fetchzip refuses an unknown mirror site, naming the URL" = {
-    expr = refused {
-      url = "mirror://nope/x";
-      inherit sha256;
-    };
-    expected = true;
-  };
-
-  "fetchzip refuses a mirror URL with no path" = {
-    expr = refused {
-      url = "mirror://gnu";
-      inherit sha256;
-    };
-    expected = true;
-  };
-
-  "fetchzip refuses an ftp URL, which the HTTP client behind it cannot read" = {
-    expr = refused {
-      url = "ftp://example.invalid/pkg.zip";
-      inherit sha256;
-    };
-    expected = true;
-  };
-
-  "fetchzip refuses a URL with whitespace in it" = {
-    expr = refused {
-      url = "https://example.invalid/a b.zip";
-      inherit sha256;
-    };
-    expected = true;
-  };
-
-  "fetchzip refuses a stripRoot that is no boolean, as nixpkgs' conditional on it does" = {
-    expr = refused {
-      inherit url sha256;
-      stripRoot = "true";
-    };
-    expected = true;
-  };
-
-  "fetchzip refuses both a sha256 and a hash" = {
-    expr = refused {
-      inherit url sha256;
-      hash = sri;
-    };
-    expected = true;
-  };
-
-  "fetchzip refuses neither a sha256 nor a hash" = {
-    expr = refused { inherit url; };
-    expected = true;
   };
 }
