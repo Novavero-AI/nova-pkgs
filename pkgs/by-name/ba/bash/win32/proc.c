@@ -44,9 +44,19 @@ extern int w32_append (int);
 #define CRT_FDEV 0x40
 #define CRT_FTEXT 0x80
 
-/* WaitForMultipleObjects waits on at most this many processes at once,
-   so that is how many unreaped children the shell may have. */
-#define MAX_CHILDREN MAXIMUM_WAIT_OBJECTS
+/* WaitForMultipleObjects waits on at most MAXIMUM_WAIT_OBJECTS handles at
+   once.  For more children than that a thread waits on each group of them,
+   and on an event that ends its wait, and the shell waits on the threads, so
+   this is how many unreaped children it may have. */
+#define GROUP_CHILDREN (MAXIMUM_WAIT_OBJECTS - 1)
+#define MAX_CHILDREN (MAXIMUM_WAIT_OBJECTS * GROUP_CHILDREN)
+
+/* How long the shell waits before it looks at its children again where it
+   cannot have those threads. */
+#define GROUPS_RETRY_MS 10
+
+/* How many entries the table of kept pids grows by. */
+#define KEPT_GROWTH 64
 
 /* Windows exit codes that mean a signal, as busybox-w32 maps them.  A
    process killed as by a signal exits with the signal in its top byte. */
@@ -85,8 +95,7 @@ w32_child_add (DWORD pid, HANDLE process)
 
 /* The children whose pids no new process is given, as Windows gives a pid out
    again only once no handle to the process that had it is open.  The table
-   grows by MAX_CHILDREN entries, and belongs to the process as CHILDREN
-   does. */
+   belongs to the process, as CHILDREN does. */
 static struct child *kept W32_NO_COPY;
 static int nkept W32_NO_COPY;
 
@@ -99,9 +108,9 @@ w32_keep_pid (pid_t pid)
   struct child *grown;
   int i;
 
-  if (nkept % MAX_CHILDREN == 0)
+  if (nkept % KEPT_GROWTH == 0)
     {
-      grown = realloc (kept, (nkept + MAX_CHILDREN) * sizeof (*kept));
+      grown = realloc (kept, (nkept + KEPT_GROWTH) * sizeof (*kept));
       if (grown == 0)
 	return;
       kept = grown;
@@ -579,10 +588,99 @@ reap (int index, int *status)
   return pid;
 }
 
+/* The children one thread waits on, after the event that ends its wait. */
+struct wait_group
+{
+  HANDLE handles[MAXIMUM_WAIT_OBJECTS];
+  DWORD count;
+};
+
+static DWORD WINAPI
+wait_for_group (LPVOID arg)
+{
+  struct wait_group *group;
+
+  group = arg;
+  return WaitForMultipleObjects (group->count, group->handles, FALSE, INFINITE);
+}
+
+/* Wait until one of the children has exited, however many there are, or,
+   where Windows has no thread or event to give, for a moment: bash takes any
+   failure of waitpid but EINTR and ECHILD for a defect of its own.  The
+   threads this starts have ended when it returns, so fork finds the shell
+   with the one thread it copies. */
+static void
+wait_for_groups (void)
+{
+  struct wait_group groups[MAXIMUM_WAIT_OBJECTS];
+  HANDLE threads[MAXIMUM_WAIT_OBJECTS], stop;
+  DWORD ngroups, nthreads, i;
+  int child;
+
+  stop = CreateEventW (0, TRUE, FALSE, 0);
+  if (stop == 0)
+    {
+      Sleep (GROUPS_RETRY_MS);
+      return;
+    }
+  ngroups = 0;
+  for (child = 0; child < nchildren; child++)
+    {
+      if (child % GROUP_CHILDREN == 0)
+	{
+	  groups[ngroups].handles[0] = stop;
+	  groups[ngroups++].count = 1;
+	}
+      groups[ngroups - 1].handles[groups[ngroups - 1].count++] = children[child].process;
+    }
+  for (nthreads = 0; nthreads < ngroups; nthreads++)
+    {
+      threads[nthreads] = CreateThread (0, 0, wait_for_group, &groups[nthreads], 0, 0);
+      if (threads[nthreads] == 0)
+	break;
+    }
+  if (nthreads == ngroups)
+    WaitForMultipleObjects (nthreads, threads, FALSE, INFINITE);
+  else
+    Sleep (GROUPS_RETRY_MS);
+  SetEvent (stop);
+  if (nthreads > 0)
+    WaitForMultipleObjects (nthreads, threads, TRUE, INFINITE);
+  for (i = 0; i < nthreads; i++)
+    CloseHandle (threads[i]);
+  CloseHandle (stop);
+}
+
+/* Find a child that has exited, waiting for one for TIMEOUT where they fit
+   one call.  Returns its index, nchildren if there is none, or -1 with errno
+   set. */
+static int
+exited_child (DWORD timeout)
+{
+  HANDLE handles[MAXIMUM_WAIT_OBJECTS];
+  DWORD count, r;
+  int first;
+
+  for (first = 0; first < nchildren; first += count)
+    {
+      for (count = 0; count < MAXIMUM_WAIT_OBJECTS && first + (int) count < nchildren; count++)
+	handles[count] = children[first + count].process;
+      r = WaitForMultipleObjects (count, handles, FALSE,
+				  nchildren > MAXIMUM_WAIT_OBJECTS ? 0 : timeout);
+      if (r < WAIT_OBJECT_0 + count)
+	return first + (r - WAIT_OBJECT_0);
+      if (r != WAIT_TIMEOUT)
+	{
+	  errno = EINVAL;
+	  return -1;
+	}
+    }
+  return nchildren;
+}
+
 pid_t
 waitpid (pid_t pid, int *status, int options)
 {
-  HANDLE handles[MAX_CHILDREN];
   DWORD timeout, r;
   int i;
 
@@ -614,17 +712,15 @@ waitpid (pid_t pid, int *status, int options)
       errno = ECHILD;
       return -1;
     }
-  for (i = 0; i < nchildren; i++)
-    handles[i] = children[i].process;
-  r = WaitForMultipleObjects (nchildren, handles, FALSE, timeout);
-  if (r == WAIT_TIMEOUT)
-    return 0;
-  if (r >= WAIT_OBJECT_0 + (DWORD) nchildren)
+  i = exited_child (timeout);
+  while (i == nchildren && timeout == INFINITE)
     {
-      errno = EINVAL;
-      return -1;
+      wait_for_groups ();
+      i = exited_child (0);
     }
-  return reap (r - WAIT_OBJECT_0, status);
+  if (i < 0)
+    return -1;
+  return (i == nchildren) ? 0 : reap (i, status);
 }
 
 pid_t

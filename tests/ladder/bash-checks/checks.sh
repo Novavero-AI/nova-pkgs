@@ -502,6 +502,35 @@ status=0
 wait "$!" || status=$?
 echo "wait in the shell gave $status for it"
 
+# WaitForMultipleObjects waits on 64 processes at most, and the shell has as
+# many jobs as it is given: a program runs beside 100, which end when the pipe
+# they read does, and the elements of a pipeline of 80 each wait for the one
+# before. The pipe ends after a minute even if the shell fails before that.
+exec {gate}< <(limit=$((SECONDS + 60)); until [[ -e release ]] || ((SECONDS > limit)); do :; done)
+jobs=()
+for ((count = 0; count < 100; count++)); do
+  { read -r -u "$gate" || exit 2; } &
+  jobs[count]=$!
+done
+status=0
+probe args 3 || status=$?
+echo "a program beside 100 running jobs exited $status"
+: > release
+sum=0
+for job in "${jobs[@]}"; do
+  status=0
+  wait "$job" || status=$?
+  sum=$((sum + status))
+done
+exec {gate}<&-
+echo "100 jobs that exited 2 gave $sum"
+pipeline='echo 1'
+for ((count = 1; count < 80; count++)); do
+  pipeline+=' | { read -r number; echo "$((number + 1))"; }'
+done
+eval "$pipeline" > number.txt
+echo "a pipeline of 80 counted to $(< number.txt)"
+
 # $$ is the shell's in a copy, and BASHPID is the copy's own.
 copy_ids=$(printf '%s %s' "$$" "$BASHPID")
 if [[ ${copy_ids% *} == "$$" && ${copy_ids#* } != "$$" && $BASHPID == "$$" ]]; then

@@ -109,6 +109,9 @@ ended jobs: after a loop, a second wait for $! gave 6
 a background shell keeps the pid of a substitution: no
 wait in a copy for the shell's job gave 127, and said why
 wait in the shell gave 3 for it
+a program beside 100 running jobs exited 3
+100 jobs that exited 2 gave 200
+a pipeline of 80 counted to 80
 $$ is the shell's in a copy and BASHPID is the copy's own
 trap -p in a copy: trap -- 'echo parent trap' ERR
 subshell body
