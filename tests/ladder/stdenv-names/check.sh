@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # The checks of the stdenv's tools with names that are not ASCII: a Cyrillic
-# word, which code page 1252 cannot hold, and a French letter, which it can.
+# word, which code page 1252 cannot hold, and a French letter, which it can;
+# and with a long path.
 # tree.tar.gz.base64 is an archive GNU tar wrote of a directory, tree, with a
 # file named for each.  names.exe prints what Windows holds.
 failed=0
@@ -31,8 +32,9 @@ check "tar writes an archive's names" "$files" "$(./names.exe files tree | sort)
 cp -r tree copy
 check "cp -r keeps the names" "$files" "$(./names.exe files copy | sort)"
 
-chmod -R u+w copy
-check "chmod -R finds the files" 0 $?
+status=0
+chmod -R u+w copy || status=$?
+check "chmod -R finds the files" 0 "$status"
 
 mkdir globbed
 for file in tree/*.txt; do
@@ -57,5 +59,36 @@ check "make hands bash a recipe's line" "$words" "$(make -s -f names.mk shell)"
 
 rm copy/*.txt
 check "rm finds the files" "" "$(./names.exe files copy)"
+
+# Windows opens a file whose path, from the drive on, has 260 characters or
+# more only for a program that asks for it, on a machine that allows it.  From
+# the build's directory on the paths are shorter, since busybox lists no
+# directory whose path, as it is given it, is longer than 257.
+if [[ "$(./names.exe long paths)" == 1 ]]; then
+  part=$(printf '%0100d' 0)
+  deep=$part/$part
+  whole=$PWD/long/$deep/file
+  check "the path is a long one" 1 "$((${#whole} >= 260))"
+  mkdir -p "long/$deep"
+  echo found > "long/$deep/file"
+  check "bash writes and reads a file at a long path" found "$(< "long/$deep/file")"
+  cp -r long longer
+  check "cp -r copies a long path" found "$(cat "longer/$deep/file")"
+  tar cf long.tar long
+  mkdir unpacked
+  tar xf long.tar -C unpacked
+  check "tar writes a long path" found "$(cat "unpacked/long/$deep/file")"
+  status=0
+  chmod -R u+w longer || status=$?
+  check "chmod -R finds a long path" 0 "$status"
+  printf 'found: long/%s/file\n\t@cat $<\n' "$deep" > long.mk
+  status=0
+  make -s -f long.mk found > /dev/null 2>&1 || status=$?
+  check "make fails at a long path and does not crash" 2 "$status"
+  rm -rf long longer unpacked
+  check "rm -rf removes a long path" "" "$(ls -d long longer unpacked 2> /dev/null)"
+else
+  echo "skip  the long path, since LongPathsEnabled is not on"
+fi
 
 exit "$failed"

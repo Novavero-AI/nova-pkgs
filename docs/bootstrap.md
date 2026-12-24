@@ -176,6 +176,18 @@ only of tools built from the seed:
   `x86_64-windows`, and the packages of the set, GNU Hello among them, build
   with it.
 
+  Bash and the applets open long paths, a directory's of 248 characters or more
+  and a file's of 260 or more, where Windows' `LongPathsEnabled` setting is on.
+  With it off, a source with such a path fails to unpack. Three limits hold with
+  it on:
+
+  - An applet that lists a directory fails where the path it is given is longer
+    than 257 characters. `cp -r`, which unpacks a source directory, does not
+    name the path.
+  - make finds no file at a long path.
+  - No program starts in a directory whose path has 259 characters or more. `cd`
+    enters it, and each program after that fails with `Invalid argument`.
+
   A package that finds its dependencies with pkg-config takes `pkg-config`
   ([`pkgs/by-name/pk/pkg-config`][pkg-config]) in `nativeBuildInputs`, whose setup
   hook puts the `.pc` files of each dependency on `PKG_CONFIG_PATH`, separated

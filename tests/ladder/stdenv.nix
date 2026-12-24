@@ -61,8 +61,8 @@ in
   };
 
   # The stdenv's tools with file names and arguments that are not ASCII, which
-  # check.sh there compares with what Windows holds; a check that fails fails
-  # the build.
+  # check.sh there compares with what Windows holds, and with a long path; a
+  # check that fails fails the build.
   names = building.mkDerivation {
     name = "stdenv-names";
     src = ./stdenv-names;
