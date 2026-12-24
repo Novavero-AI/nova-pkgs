@@ -1,6 +1,7 @@
 # ci/rungs.nix against the CI jobs whose rungs it lists: each stage's list is
 # the attributes its job's steps build from the package set, in the order the
-# steps first name them, and each names a derivation.  CI realises a stage's
+# steps first name them, each names a derivation, and the job's STAGE, which
+# the steps it shares with the other jobs read, is the stage.  CI realises a stage's
 # list before those steps from the public cache in substitute mode, and in the
 # next stage's job from the stage's handoff, and fails on a listed rung that
 # was built though the cache holds it, so a rung a step builds and the list
@@ -65,6 +66,14 @@ let
       read = workflow.jobPackageSetBuilds jobId ladder;
     in
     read.builds or read.error;
+
+  # The lines of a job that set STAGE, for the job or for a step.
+  stageLines =
+    jobId:
+    let
+      job = workflow.jobLines jobId ladder;
+    in
+    builtins.filter (text.hasInfix "STAGE:") (if job == null then [ ] else workflow.commandsIn job);
 in
 runTests (
   {
@@ -78,6 +87,11 @@ runTests (
         text.firstOccurrences (builtins.concatLists (builtins.attrValues rungs))
       );
       expected = [ ];
+    };
+
+    "each stage's job sets STAGE to the stage, and no step of it sets another" = {
+      expr = builtins.mapAttrs (_stage: stageLines) stageJobs;
+      expected = builtins.mapAttrs (stage: _jobId: [ "      STAGE: ${stage}" ]) stageJobs;
     };
 
     "each stage's list reaches its last rung" = {
