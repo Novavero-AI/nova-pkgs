@@ -7,8 +7,8 @@
 # is a derivation that configures the project as its recipe does and keeps what
 # CMake says: the calls with which the project's files ask for libraries, and
 # the programs and DLLs of the build, and which of them its rules install.
-# library-names.json gives the packages of the names asked for, and a look with
-# those follows, until one asks for no more.
+# library-names.json and find-module-names.nix give the packages of the names
+# asked for, and a look with those follows, until one asks for no more.
 #
 # The answer is a set, whose texts are for a person but for the expression:
 #
@@ -27,7 +27,11 @@
   project,
   name,
   pkgs ? import ../. { },
-  names ? builtins.fromJSON (builtins.readFile ../pkgs/library-names.json),
+  names ?
+    let
+      installed = builtins.fromJSON (builtins.readFile ../pkgs/library-names.json);
+    in
+    installed // { cmake = import ../pkgs/find-module-names.nix // installed.cmake; },
   # What a look with these inputs and flags keeps: the text of each file that
   # cmake-look.sh writes, by its name.
   look ? null,
