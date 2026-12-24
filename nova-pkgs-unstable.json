@@ -22,6 +22,11 @@
       "mainProgram": "cargo-auditable",
       "version": "0.7.8"
     },
+    "catch2": {
+      "description": "Modern, C++-native, test framework for unit-tests",
+      "homepage": "https://github.com/catchorg/Catch2",
+      "version": "3.16.1"
+    },
     "cjson": {
       "description": "Ultralightweight JSON parser in ANSI C",
       "homepage": "https://github.com/DaveGamble/cJSON",
@@ -38,6 +43,16 @@
       "homepage": "https://curl.se/",
       "mainProgram": "curl",
       "version": "8.24.0"
+    },
+    "glfw": {
+      "description": "Multi-platform library for creating OpenGL contexts and managing input, including keyboard, mouse, joystick and time",
+      "homepage": "https://www.glfw.org/",
+      "version": "3.5.1"
+    },
+    "glm": {
+      "description": "OpenGL Mathematics library for C++",
+      "homepage": "https://github.com/g-truc/glm",
+      "version": "1.0.3"
     },
     "hello": {
       "description": "Program that prints a friendly greeting",
@@ -74,6 +89,11 @@
       "mainProgram": "ninja",
       "version": "1.13.2"
     },
+    "nlohmann_json": {
+      "description": "JSON for Modern C++",
+      "homepage": "https://json.nlohmann.me",
+      "version": "3.12.0"
+    },
     "pkg-config": {
       "description": "Package compiler and linker metadata toolkit",
       "homepage": "https://github.com/pkgconf/pkgconf",
@@ -84,6 +104,11 @@
       "description": "Light-weight, simple and fast XML parser for C++ with XPath support",
       "homepage": "https://pugixml.org/",
       "version": "1.16"
+    },
+    "raylib": {
+      "description": "Simple and easy-to-use library to enjoy videogames programming",
+      "homepage": "https://www.raylib.com/",
+      "version": "6.2"
     },
     "sed": {
       "description": "GNU stream editor",
@@ -107,7 +132,7 @@
       "version": "1.3.2"
     }
   },
-  "revision": "2d6517192bdfbc49eeda7af81ee29ed3982868c6",
-  "sha256": "sha256-oNcIijlOTH2UYreAHQ6qZgLHqA2gJfUoSv8M+64ZgVs=",
+  "revision": "07d4b86f22a7d8a3a7adb72fd3458aad1c534f81",
+  "sha256": "sha256-HBRrxgAbWc7yPWUPaiBkPbgbHTBnjavXoGwRhTor5Yo=",
   "version": 1
 }
