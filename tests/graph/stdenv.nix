@@ -51,7 +51,8 @@ let
   helloRoot = "stdenv.hello";
   seedHelloRoot = "seed-stdenv.hello";
 
-  # Five more of the set's packages, built with the stdenv.
+  # Two more of the set's packages and three of its test programs, built
+  # with the stdenv.
   packageRoots = map (name: "stdenv.${name}") [
     "sed"
     "zlib"

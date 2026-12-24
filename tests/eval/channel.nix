@@ -1,8 +1,7 @@
 # ci/channel.nix, the packages of nova-pkgs-unstable.json: what a project adds
 # from the set and the public cache serves, each with its version and its
-# description, and neither a rung of the seed ladder nor an example.  A
-# package without either is refused; tests/messages.sh checks that the
-# refusal names it.
+# description, and no rung of the seed ladder.  A package without either is
+# refused; tests/messages.sh checks that the refusal names it.
 let
   runTests = import ../lib/run-tests.nix;
   listed = import ../../ci/channel.nix { };
@@ -32,16 +31,8 @@ runTests {
     expected = [ ];
   };
 
-  "no rung of the seed ladder and no example is listed" = {
-    expr = builtins.filter (
-      name:
-      builtins.elem name rungs
-      || builtins.elem name [
-        "greeter"
-        "libgreet"
-        "zdemo"
-      ]
-    ) names;
+  "no rung of the seed ladder is listed" = {
+    expr = builtins.filter (name: builtins.elem name rungs) names;
     expected = [ ];
   };
 

@@ -2,7 +2,7 @@
 # the build.ninja files cmake's setup hook writes when ninja's setup hook
 # builds the package.  The program is the same as greeter-cmake's.
 #
-#   nova-nix build . -A greeter-cmake-ninja
+#   nova-nix build . -A tests.greeter-cmake-ninja
 #   .\result\bin\greeter-cmake.exe
 { greeter-cmake, libgreet-cmake }:
 greeter-cmake.override {

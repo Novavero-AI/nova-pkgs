@@ -243,9 +243,9 @@ jobs:
         shell: bash
         run: bash tests/ladder/vulkan.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
-      # The programs of the CMake examples, and lz4's, which no check of a
-      # package and nothing in pkg-config.sh or vulkan.sh runs.
-      - name: The CMake examples and lz4 run
+      # The two CMake test programs, and lz4's, which no check of a package
+      # and nothing in pkg-config.sh or vulkan.sh runs.
+      - name: The CMake test programs and lz4 run
         if: steps.stdenv.outputs.held == 'true'
         shell: bash
         env:
@@ -257,7 +257,7 @@ jobs:
             out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$1" --no-out-link | tail -n 1)
             cygpath -u "$out"
           }
-          for package in greeter-cmake greeter-cmake-ninja; do
+          for package in tests.greeter-cmake tests.greeter-cmake-ninja; do
             out=$(outputOf "$package")
             got=$("$out/bin/greeter-cmake.exe" | tr -d '\r')
             echo "$package: $got"
