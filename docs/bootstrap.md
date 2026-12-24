@@ -185,9 +185,8 @@ only of tools built from the seed:
   directory in front of its drive.
 - `bootstrapStdenv` ([`pkgs/stdenv/windows/bootstrap`][bootstrap-nix]) is the
   seed stdenv's shell and tools with the ladder's native x86_64 GCC and
-  binutils behind compiler and linker wrappers, and a straight-line `setup.sh`
-  run by busybox's `sh`. It builds `gnumake-native`, dllpath and bash, as
-  `x86_64-windows` derivations.
+  binutils behind compiler and linker wrappers. It builds `gnumake-native`,
+  dllpath and bash, as `x86_64-windows` derivations.
 - `seedStdenv` ([`pkgs/stdenv/windows/seed`][seed-stdenv]) is busybox-w32's
   `sh` and applets, GNU make and TinyCC. It builds binutils, MinGW-w64's
   headers and runtimes, and the GCC rungs but gcc46, as `i686-windows`
@@ -325,9 +324,8 @@ programs earlier rungs made:
 | --- | --- | --- |
 | stage0's steps, hex0 to kaem, and mescc-tools-extra's programs | the program the step's command runs | the step's files, as arguments |
 | stage0's bin directories, then Mes, TinyCC, GNU make, busybox-w32 and MinGW-w64's `dirent` | kaem | a script that runs earlier rungs' programs by their store paths |
-| binutils, MinGW-w64's headers and runtimes, and the GCC rungs but gcc46 | busybox-w32's `busybox.exe sh` | the seed stdenv's `setup.sh`: unpack, patch, configure, build and install |
+| binutils, MinGW-w64's headers and runtimes, the GCC rungs but gcc46, `gnumake-native`, dllpath and bash | busybox-w32's `busybox.exe sh` | the seed stdenv's `setup.sh`: unpack, patch, configure, build and install |
 | the seed stdenv's applets, gcc46 and the bootstrap stdenv's wrappers | busybox-w32's `busybox.exe sh` | a script of their own |
-| `gnumake-native`, dllpath and bash | busybox-w32's `busybox.exe sh` | the bootstrap stdenv's `setup.sh`: the seed stdenv's phases, then a fixup phase |
 | `makeBinaryWrapper`, the stdenv's tools, wrappers and `setup` | bash | a script of their own |
 | the stdenv's packages | bash | nixpkgs' `setup.sh`, sourced from the stdenv's `setup`: nixpkgs' phases |
 
@@ -372,7 +370,7 @@ package the same builder and tools:
   names the GCC before it in its inputs and configures with it.
 
 The bootstrap stdenv's `mkDerivation` is that one with the native x86_64
-toolchain, and adds a fixup phase.
+toolchain.
 
 ## Sources
 
