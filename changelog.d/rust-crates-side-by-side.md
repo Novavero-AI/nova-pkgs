@@ -1,0 +1,1 @@
+- **The crates of a Rust project are unpacked side by side.** `rustPlatform.importCargoLock` unpacked them one after another, and on Windows a project's first build spent longer on that than on compiling. It now unpacks as many at once as the build has cores.
