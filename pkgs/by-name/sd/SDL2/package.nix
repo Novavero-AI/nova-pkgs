@@ -43,6 +43,16 @@ stdenv.mkDerivation {
     "-DCMAKE_INSTALL_LIBDIR=lib"
   ];
 
+  # The license texts of the code SDL2 holds from elsewhere, beside its own.
+  # The C files begin with theirs.
+  postInstall = ''
+    licenses=$out/share/licenses/SDL2
+    mkdir -p "$licenses"
+    cp ../src/video/yuv2rgb/LICENSE "$licenses/LICENSE.yuv2rgb"
+    sed '/^#/,$d' ../src/libm/e_atan2.c > "$licenses/LICENSE.libm"
+    sed '/^#/,$d' ../src/test/SDL_test_md5.c > "$licenses/LICENSE.md5"
+  '';
+
   meta = {
     homepage = "https://www.libsdl.org/";
     description = "Cross-platform development library";

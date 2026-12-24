@@ -34,4 +34,10 @@ stdenv.mkDerivation {
     "--enable-static"
     "--disable-dependency-tracking"
   ];
+
+  # mutex.c and spinlock.c begin with a notice that COPYING does not hold.
+  postInstall = ''
+    mkdir -p "$out/share/licenses/${pname}"
+    sed '/^#/,$d' src/mutex.c > "$out/share/licenses/${pname}/LICENSE.mutex.c"
+  '';
 }

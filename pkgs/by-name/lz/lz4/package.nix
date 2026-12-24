@@ -35,11 +35,12 @@ stdenv.mkDerivation {
   cmakeBuildDir = "build-dist";
 
   # The top directory's LICENSE names the licenses of lib and of the program,
-  # whose texts are beside their sources.
+  # whose texts are beside their sources.  lz4file.c begins with its own.
   postInstall = ''
     mkdir -p "$out/share/licenses/lz4"
     cp ../lib/LICENSE "$out/share/licenses/lz4/LICENSE.lib"
     cp ../programs/COPYING "$out/share/licenses/lz4/COPYING.programs"
+    sed '/^#/,$d' ../lib/lz4file.c > "$out/share/licenses/lz4/LICENSE.lz4file.c"
   '';
 
   meta = {
