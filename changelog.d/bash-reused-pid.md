@@ -1,0 +1,1 @@
+- **bash waits for a program that has the pid of an ended background job.** Windows gives such a pid to a new process, and bash went on without waiting for a program whose pid `$!` names, taking its exit status as 0.

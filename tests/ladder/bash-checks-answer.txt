@@ -46,6 +46,7 @@ process substitution: the loop kept count=2
 coproc doubled 21 to 42
 background job: wait gave 7
 background job: $! was the pid the job saw as BASHPID
+a program given the pid of an ended background job is waited for
 $$ is the shell's in a copy and BASHPID is the copy's own
 trap -p in a copy: trap -- 'echo parent trap' ERR
 subshell body

@@ -237,6 +237,51 @@ if [[ $seen == "$background" ]]; then
   echo "background job: \$! was the pid the job saw as BASHPID"
 fi
 
+# Windows gives the pid of a process that has ended to a new one, so a program
+# can have the pid $! names, that of a background job that has ended.  The
+# shell waits for the program all the same, and $! names the job no longer.
+# How soon a pid is given again depends on what else the system starts, so
+# four copies of the shell, each with a job of the shell's as $!, run programs
+# until one has had the pid, or its exit status was not given, or the time is
+# up.  The log says which it was.
+reuse_seconds=60
+run_programs_after_a_job () {
+  local job=$! program=0 status started=$SECONDS
+  while [[ ! -e reuse.done ]] && ((SECONDS - started < reuse_seconds)); do
+    program=$((program + 1))
+    status=0
+    probe args 3 || status=$?
+    if ((status != 3)); then
+      echo "program $program after a background job exited 3, and the shell gave $status" >&2
+      : > reuse.done
+      return 1
+    fi
+    if [[ $! != "$job" ]]; then
+      echo "program $program after a background job had its pid" >&2
+      : > reuse.done
+    fi
+  done
+}
+copies=()
+for copy in 1 2 3 4; do
+  { exit 7; } &
+  wait "$!" || :
+  run_programs_after_a_job &
+  copies[copy]=$!
+done
+lost=0
+for copy in "${copies[@]}"; do
+  wait "$copy" || lost=$((lost + 1))
+done
+if [[ ! -e reuse.done ]]; then
+  echo "no program had a background job's pid in $reuse_seconds seconds, so that was not checked" >&2
+fi
+if ((lost == 0)); then
+  echo "a program given the pid of an ended background job is waited for"
+else
+  echo "the shell did not wait for a program after a background job"
+fi
+
 # $$ is the shell's in a copy, and BASHPID is the copy's own.
 copy_ids=$(printf '%s %s' "$$" "$BASHPID")
 if [[ ${copy_ids% *} == "$$" && ${copy_ids#* } != "$$" && $BASHPID == "$$" ]]; then
