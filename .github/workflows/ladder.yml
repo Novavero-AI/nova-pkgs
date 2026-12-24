@@ -2425,7 +2425,7 @@ jobs:
           prints() {
             local label=$1 want=$2 got
             got=$(tr -d '\r')
-            if printf '%s\n' "$got" | grep -qxF -- "$want"; then
+            if grep -qxF -- "$want" <<< "$got"; then
               echo "ok    $label prints $want"
             else
               echo "::error::$label does not print $want; it printed:"

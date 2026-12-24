@@ -49,7 +49,7 @@ refuse() {
     printf 'FAIL  %s: evaluated, and printed:\n' "$1"
     printf '%s\n' "$out" | sed 's/^/      /'
     failures=$((failures + 1))
-  elif printf '%s\n' "$out" | grep -qF -- "$3"; then
+  elif grep -qF -- "$3" <<< "$out"; then
     printf 'ok    %s\n' "$1"
   else
     printf 'FAIL  %s: exited %s, and printed no line holding %s:\n' "$1" "$got" "$3"

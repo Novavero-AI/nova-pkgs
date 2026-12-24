@@ -51,7 +51,7 @@ expect() {
   checked=$((checked + 1))
   out=$(bash "$script" "$work/records" "$X64" "$ARM64" 2>&1)
   got=$?
-  if [ "$got" = "$want" ] && printf '%s\n' "$out" | grep -qF -- "$text"; then
+  if [ "$got" = "$want" ] && grep -qF -- "$text" <<< "$out"; then
     printf 'ok    %s\n' "$label"
   else
     printf 'FAIL  %s: exited %s, wanted %s and a line holding %s, printed:\n' "$label" "$got" "$want" "$text"

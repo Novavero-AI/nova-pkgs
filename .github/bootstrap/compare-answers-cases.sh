@@ -62,7 +62,7 @@ expect() {
   out=$(bash "$script" "$@" 2>&1)
   got=$?
   while IFS= read -r line; do
-    printf '%s\n' "$out" | grep -qFx -- "$line" || missing="$missing [$line]"
+    grep -qFx -- "$line" <<< "$out" || missing="$missing [$line]"
   done <<<"$lines"
   if [ "$got" = "$want" ] && [ -z "$missing" ]; then
     printf 'ok    %s\n' "$label"

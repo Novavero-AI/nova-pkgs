@@ -36,7 +36,7 @@ expect() {
   printf '%s\n' "$5" > "$work/output"
   out=$(STUB_STATUS=$4 STUB_OUTPUT=$work/output bash "$script" "$work/nova-nix" 2>&1)
   got=$?
-  if [ "$got" = "$1" ] && printf '%s\n' "$out" | grep -qF -- "$2"; then
+  if [ "$got" = "$1" ] && grep -qF -- "$2" <<< "$out"; then
     printf 'ok    %s\n' "$3"
   else
     printf 'FAIL  %s: exited %s, wanted %s and a line holding %s, printed:\n' "$3" "$got" "$1" "$2"
