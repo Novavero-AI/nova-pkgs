@@ -52,6 +52,12 @@
       "mainProgram": "lz4",
       "version": "1.10.0"
     },
+    "nasm": {
+      "description": "80x86 and x86-64 assembler designed for portability and modularity",
+      "homepage": "https://www.nasm.us/",
+      "mainProgram": "nasm",
+      "version": "3.02"
+    },
     "ninja": {
       "description": "Small build system with a focus on speed",
       "homepage": "https://ninja-build.org/",
@@ -91,7 +97,7 @@
       "version": "1.3.2"
     }
   },
-  "revision": "b5ee639214d77340a71b54da4829fc18d5fe6ea4",
-  "sha256": "sha256-LFMHPl4uf7ZZz2VrKwZaIp8Z8CtctrXKiZmH8taPLWM=",
+  "revision": "93ee2ff6ce4916dff265a7ed22153eac5f4e7d51",
+  "sha256": "sha256-/8Rv+XMkuTxfTpr7gopUYu7yx1rxUO2eXQ4jIVqP0l4=",
   "version": 1
 }
