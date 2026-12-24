@@ -150,6 +150,8 @@ read -t 60: [a line] in time, status 0
 read -t 999999999: [a line] in time, status 0
 read -t 0: 1 before there is a line, 0 when there is one
 read -t 0: 1 for a closed descriptor
+a console: 'a typed line' from /dev/tty
+a console: 'another line' from standard input
 here-document: 131072 bytes read back whole
 here-string to probe cat: 131072 bytes copied whole
 here-strings in command substitutions: 30 of 30 read back whole

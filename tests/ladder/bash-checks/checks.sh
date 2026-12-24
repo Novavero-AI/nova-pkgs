@@ -681,6 +681,15 @@ status=0
 read -r -t 0 <&- || status=$?
 echo "read -t 0: $status for a closed descriptor"
 
+# A line typed on a console ends in CR LF, which a read of it gives as a
+# newline, from /dev/tty and as standard input.  probe types into the build's
+# console, which a sandboxed build has to itself.
+probe type "a typed line"
+read -r line < /dev/tty
+echo "a console: ${line@Q} from /dev/tty"
+probe type "another line"
+"$shell" -c 'read -r line; echo "a console: ${line@Q} from standard input"' < /dev/tty
+
 # A here-document, a here-string or a ${ command; } substitution too large for
 # a pipe is held in a temporary file, which bash deletes while it has the file
 # open.  The string is 131072 bytes, twice the 65536 the port gives a pipe,

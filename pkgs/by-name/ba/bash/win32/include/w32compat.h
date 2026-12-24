@@ -66,8 +66,8 @@ extern void w32_check_broken_pipe (int);
 extern void *sbrk (ptrdiff_t);
 extern int getpagesize (void);
 
-/* What the shell's main calls first: binary descriptors throughout, and a
-   stderr that has a buffer. */
+/* What the shell's main calls first: binary descriptors, but for a stdin
+   that is a console, and a stderr that has a buffer. */
 extern void w32_init (void);
 
 #ifdef __cplusplus
