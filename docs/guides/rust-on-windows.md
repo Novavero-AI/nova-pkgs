@@ -11,18 +11,21 @@ downloads from crates.io as `Cargo.lock` pins it.
 
 ## What you need
 
-- nova-nix 0.16.0.0 or later on Windows, installed as
+- nova-nix 0.19.0.0 or later on Windows, installed as
   [Get started on Windows](https://github.com/Novavero-AI/nova-nix/blob/main/docs/get-started/windows.md)
   describes.
 - A Cargo project with its `Cargo.lock` beside `Cargo.toml`.
 
 ## Write default.nix
 
-Save this as `default.nix` next to `Cargo.toml`. It pins nova-pkgs at a
-commit, so the build stays the same when the set moves; replace `<commit>` and
-the placeholder `sha256` as
-[Pin a package set in a project](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/use-in-a-project.md)
-shows, and `my-program` and `0.1.0` with your package's name and version:
+Run this in the project's folder:
+
+```powershell
+nova-nix init
+```
+
+It reads the package's name and version from `Cargo.toml`, pins nova-pkgs at
+the commit `nova-pkgs-unstable` is at, and writes `default.nix`:
 
 ```nix
 let
@@ -38,17 +41,24 @@ pkgs.rustPlatform.buildRustPackage {
   src = builtins.path {
     name = "my-program-source";
     path = ./.;
-    filter = path: type: !(builtins.elem (baseNameOf path) [ "target" "result" ".git" ]);
+    filter = path: type: !(baseNameOf path == ".git" || builtins.elem (baseNameOf path) [ "target" "result" ] && builtins.pathExists (dirOf path + "/Cargo.lock"));
   };
   cargoLock.lockFile = ./Cargo.lock;
 }
 ```
 
+Where the build would fail, for example on a crate from a git repository,
+`init` says why and writes nothing. It leaves a `default.nix` that is there
+as it is; `nova-nix init --force` replaces it.
+
+The file is yours to edit. The build stays the same when the set moves, until
+you [move the pin](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/use-in-a-project.md#move-the-pin).
 `pname` and `version` name the package. The program's file name comes from
-`Cargo.toml`, not from them. `src` is the project folder without `target`,
-`result` and `.git`, so a build with cargo of your own or the `result` link
-does not change the source. The `Cargo.lock` in `src` must have the content of
-the file `cargoLock.lockFile` names, or the build stops.
+`Cargo.toml`, not from them. `src` is the project folder without `.git` and
+without the `target` and `result` beside a `Cargo.lock`, so a build with cargo
+of your own or the `result` link does not change the source. The `Cargo.lock`
+in `src` must have the content of the file `cargoLock.lockFile` names, or the
+build stops.
 
 ## Build and run
 
