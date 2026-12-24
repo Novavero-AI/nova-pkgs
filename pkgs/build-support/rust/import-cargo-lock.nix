@@ -13,13 +13,14 @@
 # ./vendor.sh unpacks the crates into one directory and writes the cargo
 # configuration that names it.  The output is
 #
-#   cargo-vendor-dir/   the crates
+#   <name>-<version>/   each crate
 #   .cargo/config.toml  the source replacement
 #   Cargo.lock          the lock they are those of
 #
-# which build-rust-package.nix copies into a build and compares its source's
-# Cargo.lock with.  The derivation carries the crates' archives as srcs,
-# which ci/sources.nix collects.
+# build-rust-package.nix copies the configuration into a build, where it names
+# the crates by their store path, and compares the lock with the one in the
+# build's source.  The derivation carries the crates' archives as srcs, which
+# ci/sources.nix collects.
 { busybox-w32, fetchurl }:
 { lockFile }:
 let
@@ -50,7 +51,7 @@ let
   crates = map crateOf (builtins.filter (package: package ? source) (lock.package or [ ]));
 in
 derivation {
-  name = "cargo-vendor";
+  name = "vendor";
   system = "x86_64-windows";
   builder = "${busybox-w32}/bin/busybox.exe";
   args = [

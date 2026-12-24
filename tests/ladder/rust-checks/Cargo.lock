@@ -18,6 +18,7 @@ dependencies = [
  "cc",
  "checks-macros",
  "itoa",
+ "shlex",
 ]
 
 [[package]]

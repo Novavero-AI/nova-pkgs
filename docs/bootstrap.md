@@ -763,6 +763,11 @@ crate it names, at the checksum the lock records, into one directory source.
 `buildRustPackage` runs `cargo build --release --frozen` against it, and
 refuses a crate from anywhere but crates.io.
 
+cargo builds the crates where they are in the store. A program may hold the
+path of a crate's directory, as one with `env!("CARGO_MANIFEST_DIR")` in a
+crate does. `buildRustPackage` overwrites the hash in that path, so the program
+does not keep the crates' sources in the store.
+
 A crate whose build script compiles C or C++ through the `cc` crate gets the
 native GCC's `gcc.exe` and `g++.exe` and the native binutils' `ar.exe` by their
 paths. For C it gets `-std=gnu17`, as the stdenv's `gcc` gives it.

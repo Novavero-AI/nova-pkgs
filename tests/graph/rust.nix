@@ -20,7 +20,7 @@ let
   cargoName = "cargo-bin-1.100.1";
   libgccEhName = "libgcc-eh-16.2.0";
   pthreadsName = "mingw-w64-pthreads-14.0.0";
-  vendorName = "cargo-vendor";
+  vendorName = "vendor";
   checksName = "rust-checks-0.0.0";
   rustcArchive = "rustc-1.100.1-x86_64-pc-windows-gnu.tar.gz";
   standardArchive = "rust-std-1.100.1-x86_64-pc-windows-gnu.tar.gz";
@@ -272,7 +272,7 @@ runTests {
     ];
   };
 
-  "the checks build with rustc and cargo, take their crates from cargo-vendor and link with gcc-native-x86_64's gcc.exe" = {
+  "the checks build with rustc and cargo, take their crates from vendor and link with gcc-native-x86_64's gcc.exe" = {
     expr = map (name: g.variable name checks) [
       "buildInputs"
       "cargoDeps"
@@ -282,6 +282,33 @@ runTests {
       "${outputNamed rustcName} ${outputNamed cargoName} ${outputNamed pthreadsName}"
       (outputNamed vendorName)
       "${gcc}/bin/gcc.exe"
+    ];
+  };
+
+  # A copy of the crates in the build directory has longer paths than the
+  # store's, past what Windows opens for a crate whose own are long.
+  "the checks copy no crate, only the cargo configuration that names them where they are" = {
+    expr = builtins.filter (line: g.hasPrefix "cp " line && g.hasInfix "cargoDeps" line) (
+      g.linesOf "buildPhase" checks
+    );
+    expected = [ "cp -r \"$cargoDeps/.cargo\" \"$NIX_BUILD_TOP\"" ];
+  };
+
+  "the C and the C++ compiler are given the flags that rewrite the build directory and the crates' store path, which has no backslash for a shell to drop" = {
+    expr = builtins.filter (
+      line:
+      builtins.any (prefix: g.hasPrefix prefix line) [
+        "cargoDeps="
+        "prefixMaps="
+        "export CFLAGS"
+        "export CXXFLAGS"
+      ]
+    ) (g.linesOf "buildPhase" checks);
+    expected = [
+      "cargoDeps=\${cargoDeps//\\\\//}"
+      "prefixMaps=\"-ffile-prefix-map=$NIX_BUILD_TOP=/build -ffile-prefix-map=$cargoDeps=/build/vendor\""
+      "export CFLAGS_x86_64_pc_windows_gnu+=\" $CPPFLAGS $prefixMaps\""
+      "export CXXFLAGS_x86_64_pc_windows_gnu=\"$CPPFLAGS $prefixMaps\""
     ];
   };
 
@@ -328,7 +355,7 @@ runTests {
     ];
   };
 
-  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the debugging information stripped" = {
+  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the vendor directory's hash overwritten and the debugging information stripped" = {
     expr = [
       (builtins.filter (line: g.hasPrefix "cargo build" line || g.hasPrefix "export CARGO_TARGET" line) (
         g.linesOf "buildPhase" checks
@@ -337,12 +364,19 @@ runTests {
     ];
     expected = [
       [
-        "export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS=\"$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build\""
+        "export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS=\"$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build --remap-path-prefix=$cargoDeps=/build/vendor\""
         "cargo build --frozen --release --jobs \"$NIX_BUILD_CORES\""
       ]
       [
         "mkdir -p \"$prefix/bin\""
         "cp target/release/*.exe \"$prefix/bin\""
+        "vendorHash=\${cargoDeps##*[/\\\\]}"
+        "vendorHash=\${vendorHash%%-*}"
+        "for program in \"$prefix\"/bin/*.exe; do"
+        "if grep -qF \"$vendorHash\" \"$program\"; then"
+        "sed -b -i \"s/$vendorHash/\${vendorHash//?/e}/g\" \"$program\""
+        "fi"
+        "done"
         "\"$STRIP\" -p --strip-debug \"$prefix\"/bin/*.exe"
       ]
     ];

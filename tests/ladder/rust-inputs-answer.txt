@@ -4,3 +4,4 @@ pkg-config: 1.3.2
 polite: off
 loud: on
 the tests' feature: off
+vendor directory: eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee-vendor
