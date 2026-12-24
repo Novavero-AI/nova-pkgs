@@ -199,6 +199,40 @@
     ]
   },
   {
+    "archive": "nasm-3.02.tar.xz",
+    "why": "Expected outputs of NASM's Travis test runner, objects that a run of it compares what it assembles with. The build configures, builds and installs, and runs none of the tests.",
+    "paths": [
+      "nasm-3.02/travis/test/br3005117.o.t",
+      "nasm-3.02/travis/test/br3392259.o.t",
+      "nasm-3.02/travis/test/br3392278.o.t",
+      "nasm-3.02/travis/test/br3392411.out.t",
+      "nasm-3.02/travis/test/br3392637.o.t",
+      "nasm-3.02/travis/test/br3392711.o.t",
+      "nasm-3.02/travis/test/br978756.o.t",
+      "nasm-3.02/travis/test/coffalign.obj.t",
+      "nasm-3.02/travis/test/cofftest.obj.t",
+      "nasm-3.02/travis/test/ctxlocal.o.t",
+      "nasm-3.02/travis/test/dbxsize.o.t",
+      "nasm-3.02/travis/test/elfso-o0.o.t",
+      "nasm-3.02/travis/test/elfso-ox.o.t",
+      "nasm-3.02/travis/test/floattest.o.t",
+      "nasm-3.02/travis/test/gnu_ifunc.o.t",
+      "nasm-3.02/travis/test/gotoff64.o.t",
+      "nasm-3.02/travis/test/imm.o.t",
+      "nasm-3.02/travis/test/lnxhello.o.t",
+      "nasm-3.02/travis/test/mpx-64.o.t",
+      "nasm-3.02/travis/test/mpx.o.t",
+      "nasm-3.02/travis/test/multisection-elf32.o.t",
+      "nasm-3.02/travis/test/multisection-elf64.o.t",
+      "nasm-3.02/travis/test/sha-64.o.t",
+      "nasm-3.02/travis/test/sha.o.t",
+      "nasm-3.02/travis/test/ssesize.o.t",
+      "nasm-3.02/travis/test/tmap.o.t",
+      "nasm-3.02/travis/test/vmx.o.t",
+      "nasm-3.02/travis/test/winalign.obj.t"
+    ]
+  },
+  {
     "archive": "stage0-pe32-bf8befe.tar.gz",
     "why": "The original hex0, whose DOS header the generators in stage0-pe32's x86/Development copy when regenerate.sh remakes the chain's hex sources. The chain builds from those sources as they are checked in, and reads nothing under x86/Development.",
     "paths": [
