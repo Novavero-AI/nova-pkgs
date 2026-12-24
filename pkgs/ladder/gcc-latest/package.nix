@@ -1,141 +1,17 @@
-# GCC 16.2.0 with C and C++, the GCC nixpkgs' minimal-bootstrap builds
-# with gcc10 as gcc-latest (nixpkgs
-# 5eb598da22ce76bc18ec85ecc1de66ca838b3514, gcc/common.nix, ng.nix,
-# libgcc.nix and libstdcxx.nix), for Windows: the C and C++ drivers, cc1,
-# cc1plus, cpp, collect2, libgcc and libstdc++, running on i686 Windows
-# and writing assembly for i686-w64-mingw32, configured, compiled and
-# installed in the seed stdenv by gcc10 and binutils, and the target
-# libraries by the compiler the same make links, against MinGW-w64
-# v14.0.0's headers and the runtime gcc10 compiled.  GCC 16 needs a C++14
-# compiler to build (the ISO C++14 compiler item of gcc/doc/install.texi's
-# Prerequisites), and gcc10's g++ is one.
+# GCC 16.2.0 with C and C++ for i686-w64-mingw32, built by gcc10 and binutils
+# in the seed stdenv, against the newest MinGW-w64 headers and the runtime
+# gcc10 compiled.  GCC 16 needs a C++14 compiler, which gcc10 is.  It builds
+# the x86_64 cross toolchain, and compiles what the native x86_64 rungs run on
+# the build machine.
 #
-# nixpkgs builds this GCC in pieces, each a derivation of its own: GMP,
-# MPFR and MPC (gcc/gmp.nix, mpfr.nix and mpc.nix), libiberty and
-# libbacktrace, the compiler with its target libraries left unconfigured
-# (ng.nix, with configure-skip-target-libs-hooks.patch), libgcc
-# configured by hand from GCC's own directory (libgcc.nix, with
-# regular-libdir-includedir.patch), libstdc++ (libstdcxx.nix), and a
-# wrapper that hands the compiler musl's, libgcc's and libstdc++'s
-# directories (wrapper.nix).  Here the compiler is one build, as gcc10 is:
-# a cross compiler given its target's headers and runtime with
-# --with-headers and --with-libs, which GCC's top level copies into this
-# output (configure.ac's handling of --with-headers and --with-libs) and
-# points the compiler it links at when it builds the target libraries
-# (FLAGS_FOR_TARGET's *-w64-mingw* case and build_tooldir directories in
-# configure.ac), so the same make builds libgcc and libstdc++, they install
-# beside the runtime, and the installed driver finds all of them with no
-# flag and no wrapper.  Neither patch has anything to do here: the first
-# acts only when gccng_skip_target_lib_config is set, and the second moves
-# the computation of libgcc's install directory from its Makefile to its
-# configure, for a libgcc built apart from GCC's top level.
+# The build is gcc10's: a cross compiler, built beside its source, with the
+# paths of binutils' assembler and linker compiled in, MinGW-w64's headers and
+# runtime copied into its output, libgcc at -O2, and libgcc and libstdc++
+# static.  The thread model is win32 and exceptions are SJLJ, as there.
+# gcc10, gcc46-cxx and gcc-core give the reasons.
 #
-# GMP, MPFR and MPC are built in the tree, as gcc10 builds them: GCC's
-# configure builds each it finds in a directory of its source named for
-# it (the GMP, MPFR and MPC items of gcc/doc/install.texi's Prerequisites),
-# and preConfigure unpacks and renames each there.  The releases are
-# nixpkgs', GMP 6.3.0, MPFR 4.2.2 and MPC 1.3.1, the ones
-# contrib/download_prerequisites fetches for an in-tree build of 16.2.0 (its
-# gmp, mpfr and mpc variables).  nixpkgs links its own by --with-gmp,
-# --with-mpfr and --with-mpc, with -rpath to each for the dynamic linker;
-# GCC's Makefile configures the in-tree ones with --disable-shared (the gmp,
-# mpfr and mpc host_modules in Makefile.def), so cc1 and cc1plus carry them,
-# and import no DLL a Windows loader would have to find.
-#
-# The configuration is gcc10's, which says why of each: the stdenv's
-# i686-pc-mingw32 is the build and the host and the target is binutils',
-# so GCC takes itself for a cross compiler; it configures from a build
-# directory beside its source; --with-as and --with-ld compile in the
-# paths of binutils' assembler and linker; no --with-sysroot, which MPC's
-# libtool takes for absolute only if it begins with '/'; the build's
-# compilers are gcc10's drivers and its archiver and linker binutils',
-# each by the target's name; preConfigure unsets C_INCLUDE_PATH; LDFLAGS
-# gives every link gcc10 makes --no-insert-timestamp, which GCC 16's link
-# spec does not pass either (LINK_SPEC in gcc/config/i386/mingw-w64.h); and
-# the install gives make a STRIP that keeps the zero ld wrote.  nixpkgs
-# names musl's headers with --with-native-system-header-dir and
-# --with-sysroot=/ and passes --without-headers, none of which a
-# compiler given its headers with --with-headers takes.
-#
-# WINDRES is new here, binutils' windres by the target's name.  GCC 16
-# compiled for Windows embeds a manifest in its driver and compilers that
-# sets their active code page to UTF-8 (AC_ARG_ENABLE(win32-utf8-manifest)
-# in gcc/configure.ac, gcc/config/i386/x-mingw32-utf8), which windres
-# compiles from a resource script, and the top level, the build being its
-# own host, looks windres up under its bare name
-# (NCN_STRICT_CHECK_TOOLS(WINDRES, windres) in configure.ac), as it does the
-# compilers, and hands what it finds to gcc's make (HOST_EXPORTS in
-# Makefile.tpl).  PATH has no windres, and without WINDRES the build stops
-# there.  windres reads the output of the preprocessor it runs on the
-# script through popen, which starts the preprocessor through cmd.exe, a
-# program from outside the store, unless --use-temp-file has windres start
-# the preprocessor itself and read its output from a file.  The stdenv
-# splits configureFlags at spaces, so WINDRES, which holds one, is in the
-# environment, where configure takes a tool that is already set.
-#
-# CFLAGS and CXXFLAGS are ng.nix's -O1, and the C++ target library's
-# libstdcxx.nix's -O0, without the -B flags and -dynamic-linker it gives
-# its build apart.  The C target library's are -O2, configure's default
-# for it without the -g, where libgcc.nix gives -O0, for gcc10's reason:
-# libgcc compiles its 64-bit division functions with -fexceptions and
-# -fnon-call-exceptions (LIB2_DIVMOD_EXCEPTION_FLAGS in libgcc/Makefile.in),
-# after the flags given (LIBGCC2_CFLAGS in libgcc/Makefile.in, GCC_CFLAGS
-# and the libgcc.mvars rule in gcc/Makefile.in), and at -O0 those register
-# with the SJLJ unwinder, which a C program then takes in after the
-# libraries the unwinder needs.  libgcc's own Makefile adds -g
-# (LIBGCC2_DEBUG_CFLAGS in libgcc/Makefile.in), which no variable the top
-# level passes reaches, so the install phase strips the debugging
-# information from what libgcc installs, as libgcc.nix strips every file it
-# installs: it names the build directory, which is named for this output's
-# hash, in each program that links those objects.
-#
-# The build phase first deletes TOPLEVEL_CONFIGURE_ARGUMENTS from the
-# top-level Makefile, as ng.nix's sed does.  The Makefile hands the
-# variable to gcc's configure (TOPLEVEL_CONFIGURE_ARGUMENTS and HOST_EXPORTS
-# in Makefile.tpl), which writes it into configargs.h (gcc_config_arguments
-# in gcc/configure.ac) as the "Configured with" line gcc -v prints, so the
-# compiler would name the store paths of the headers and runtime it holds
-# copies of, and of binutils.
-#
-# ng.nix's other flags mean here what they mean there, but for
-# --enable-default-pie, left out: GCC turns PIC off for 32-bit Windows
-# code (SUBTARGET_OVERRIDE_OPTIONS in gcc/config/i386/cygming.h), so the
-# flag would change only the -pie the driver passes every link
-# (LINK_PIE_SPEC in gcc.cc), given which binutils' ld writes an empty export
-# table into a program, already relocatable without it since dynamic base is
-# ld's default; and --without-included-gettext and --disable-plugins, which
-# no configure of 16.2.0's tree reads.  --enable-linker-build-id has the
-# driver pass every link --build-id (gcc_cv_ld_buildid and
-# AC_ARG_ENABLE(linker-build-id) in gcc/configure.ac, LINK_BUILDID_SPEC in
-# gcc.cc), for which ld writes a CodeView entry holding a hash of the
-# program into its debug directory.  libgcc.nix's and libstdcxx.nix's
-# --disable-vtable-verify, --enable-libstdcxx-visibility,
-# --with-default-libstdcxx-abi=new and --disable-libstdcxx-pch reach
-# libstdc++'s configure from the top level here.  Their thread models,
-# single for libgcc and posix for libstdc++, are their builds' for musl;
-# this target's is win32 (thread_file in the mingw case of gcc/config.gcc),
-# for which libstdc++ has std::thread once _WIN32_WINNT names Vista or later
-# (__GTHREADS_CXX0X in libgcc/config/i386/gthr-win32.h), as
-# mingw-w64-headers-latest's does.  Their --enable-clocale=gnu names the
-# locale model libstdc++ builds on glibc's locale functions
-# (GLIBCXX_ENABLE_CLOCALE in libstdc++-v3/acinclude.m4), and this target's
-# is generic.  The target libraries nixpkgs does not build, libgomp,
-# libquadmath, libatomic, libitm, libsanitizer, libvtv and libssp, are
-# turned off, as gcc10 turns them off.  As in gcc10,
-# --disable-win32-registry is not nixpkgs', --disable-shared makes libgcc
-# and libstdc++ static, and exceptions are SJLJ, a 32-bit MinGW target's
-# default (DWARF2_UNWIND_INFO in gcc/config/i386/cygming.h, tmake_eh_file in
-# the i[34567]86-*-mingw* case of libgcc/config.host).
-#
-# The install phase removes what ng.nix removes after install-strip: the
-# install-tools directories, which hold fixincludes and what it needs to
-# run again, and libstdc++'s Python pretty-printers and the manual and
-# info pages, which nothing downstream reads.  It removes as well the
-# script libstdc++ installs beside its library for gdb, which loads the
-# printers from the directory they were removed from
-# (pythondir and install-data-local in libstdc++-v3/python/Makefile.am), and
-# then the directories the removals leave empty, with rmdir, which fails the
-# build if anything else is in them.
+# binutils can stay at 2.41.  GCC's configure tests the assembler for each
+# feature, and GCC does without one it lacks.
 {
   seedStdenv,
   fetchurl,
@@ -147,6 +23,8 @@
 let
   pname = "gcc";
   version = "16.2.0";
+  # The releases GCC 16.2.0 names for a build in its tree, which makes them
+  # static, so cc1 imports no DLL of theirs.
   gmpVersion = "6.3.0";
   mpfrVersion = "4.2.2";
   mpcVersion = "1.3.1";
@@ -199,6 +77,13 @@ seedStdenv.mkDerivation {
     configureScript=../gcc-${version}/configure
   '';
 
+  # GCC 16 embeds a manifest in its programs that sets their code page to
+  # UTF-8, which windres compiles.  configure looks windres up under its bare
+  # name, which PATH does not have, and the build stops without it.  windres
+  # starts the preprocessor through cmd.exe, a program from outside the store,
+  # unless --use-temp-file has it start the preprocessor itself.  The stdenv
+  # splits configureFlags at spaces, so this is in the environment, where
+  # configure takes a tool that is already set.
   WINDRES = "${target}-windres --use-temp-file";
 
   configureFlags = [
@@ -211,6 +96,7 @@ seedStdenv.mkDerivation {
     "--with-gnu-ld"
     "--enable-languages=c,c++"
     "--enable-fast-install"
+    # Has ld write a hash of each program into its debug directory.
     "--enable-linker-build-id"
     "--enable-libstdcxx-visibility"
     "--with-default-libstdcxx-abi=new"
@@ -231,6 +117,8 @@ seedStdenv.mkDerivation {
     "--disable-libvtv"
     "--disable-lto"
     "--disable-multilib"
+    # GCC 16 comes without a libintl of its own, and the ladder has no
+    # gettext.
     "--disable-nls"
     "--disable-plugin"
     "--disable-shared"
@@ -248,14 +136,21 @@ seedStdenv.mkDerivation {
     "LDFLAGS=-Wl,--no-insert-timestamp"
   ];
 
-  # make runs $NIX_BUILD_CORES jobs and installs with install-strip, as
-  # ng.nix's make does, stripping with -p (see gcc10), and strip then
-  # removes the debugging information from what libgcc installs.
   enableParallelBuilding = true;
+  # gcc -v prints the top level's configure arguments, which would have the
+  # compiler name the store paths of the headers and the runtime it holds
+  # copies of.
   buildPhase = ''
     sed -e '/TOPLEVEL_CONFIGURE_ARGUMENTS=/d' -i Makefile
     make ''${enableParallelBuilding:+-j$NIX_BUILD_CORES}
   '';
+  # strip removes libgcc's debugging information, for gcc10's reason, and the
+  # programs keep their symbols, for gcc46-cxx's.
+  #
+  # What goes after that is what nothing downstream reads: the install-tools
+  # directories, which run fixincludes again, libstdc++'s Python
+  # pretty-printers with the script that has gdb load them, and the manual and
+  # info pages.  rmdir fails the build if the directories hold anything else.
   installPhase = ''
     make ''${enableParallelInstalling:+-j$NIX_BUILD_CORES} 'STRIP=${target}-strip -p' install-strip
     libgccDir=$out/lib/gcc/${target}/${version}

@@ -1,76 +1,15 @@
-# GCC 16.2.0's C compiler and libgcc for x86_64-w64-mingw32, the GCC
-# nixpkgs builds without its target's C library to compile that library
-# (nixpkgs 5eb598da22ce76bc18ec85ecc1de66ca838b3514, gccWithoutTargetLibc
-# in pkgs/top-level/all-packages.nix, with pkgs/development/compilers/
-# gcc/common/configure-flags.nix), for Windows: the driver, cc1, cpp,
-# collect2, GCC's own headers and libgcc, running on i686 Windows and
-# writing assembly for x86_64-w64-mingw32, configured, compiled and
-# installed in the seed stdenv by gcc-latest and binutils, and libgcc by
-# the compiler the same make links.  It is MinGW-w64's build guide's GCC
-# core (mingw-w64-doc/howto-build/mingw-w64-howto-build.txt, "Building the
-# GCC core cross-compiler(s)"), which compiles the runtime,
-# mingw-w64-crt-x86_64, the next rung; GCC with its libraries comes after
-# the runtime.
+# GCC 16.2.0's C compiler and libgcc for x86_64-w64-mingw32, running on i686
+# Windows, built by gcc-latest and binutils in the seed stdenv.  It compiles
+# MinGW-w64's x86_64 runtime, mingw-w64-crt-x86_64, which gcc-x86_64, the
+# compiler with C++, is built against.
 #
-# The sources are gcc-latest's, GCC 16.2.0 with GMP, MPFR and MPC built in
-# its tree, unpacked as gcc-latest unpacks them, into the directories named
-# for each archive less its suffix.  The build is gcc-latest's, which says
-# why of each part, for the other target: the stdenv's
-# i686-pc-mingw32 is the build and the host and x86_64-w64-mingw32 the
-# target, so GCC takes itself for a cross compiler and its programs install
-# as bin/x86_64-w64-mingw32-<name>.exe.  --with-as and --with-ld name
-# binutils-x86_64's assembler and linker, and the build finds the target's
-# other tools, the archiver libgcc's make runs among them, by the target's
-# name on PATH, which binutils-x86_64 puts there.  The build's compilers
-# are gcc-latest's drivers and its archiver, linker and resource compiler
-# binutils', each by the name of their target, i686-w64-mingw32.
-# --with-headers names mingw-w64-headers-latest's include directory, whose
-# headers are the same files for either target (their configure reads the
-# host only to look for widl, AC_ARG_WITH([widl]) in
-# mingw-w64-headers/configure.ac).
+# The build is gcc-latest's for the other target, and gcc-latest gives the
+# reasons.  The compilers and tools it runs are gcc-latest's and binutils'.
+# The target's assembler and linker are binutils-x86_64's, and so are its
+# other tools, which the build finds on PATH by the target's name.
 #
-# make builds all-gcc and all-target-libgcc and installs them, as gcc-core
-# does for 4.6.4: the guide's GCC core, which compiles the runtime, and
-# libgcc, which, static, links nothing (GCC_NO_EXECUTABLES in
-# libgcc/configure.ac) and needs MinGW-w64's headers alone.  With libgcc the
-# driver links a program against the runtime, which is how
-# tests/ladder/mingw-w64-x86_64.nix checks it; nixpkgs' make builds its
-# target libraries whole.
-#
-# Of nixpkgs' flags for this compiler, --disable-threads,
-# --disable-decimal-float, --disable-nls, --disable-shared, --with-gnu-as,
-# --with-gnu-ld, --disable-win32-registry and --disable-bootstrap mean here
-# what they mean there: libgcc is single-threaded and static, which serves
-# a compiler of the runtime alone.  Its list gives --without-headers and
-# then --with-headers, the later of which configure takes, and here
-# --with-headers is given alone.  Its --disable-lib* and --enable-libssp
-# flags name target libraries other than libgcc, which the make targets
-# here never configure, as do --disable-hosted-libstdcxx,
-# --disable-libstdcxx-backtrace and --enable-fully-dynamic-string,
-# libstdc++'s.  --with-gcc and
-# --enable-hash-synchronization are read by no configure of 16.2.0's tree,
-# and --disable-debug by libffi's alone.  nixpkgs links its own GMP, MPFR,
-# MPC and ISL and the system's zlib; here GMP, MPFR and MPC are built in
-# the tree, as in gcc-latest, the zlib of GCC's tree is linked, and there
-# is no ISL, so --without-isl leaves out the loop optimizations it serves.
-# --disable-multilib is nixpkgs' too; --disable-lto and --disable-plugin
-# are gcc-latest's, where nixpkgs builds both on a host with shared
-# libraries.
-#
-# CFLAGS, CXXFLAGS and CFLAGS_FOR_TARGET are -O2, the optimization GCC's
-# configure gives the compiler and libgcc, without the -g whose debugging
-# information nixpkgs' strip hook removes after its install
-# (pkgs/development/compilers/gcc/common/strip-attributes.nix).  libgcc's
-# own Makefile adds -g all the same (LIBGCC2_DEBUG_CFLAGS and LIBGCC2_CFLAGS
-# in libgcc/Makefile.in), so the install phase strips that, with the
-# target's strip, as gcc-latest does with its own.  The build phase deletes
-# TOPLEVEL_CONFIGURE_ARGUMENTS from the top-level Makefile, as gcc-latest's
-# does, and install-strip-gcc strips each program with a STRIP that keeps
-# the zero time stamp ld writes.  The install removes the install-tools
-# directories, which hold fixincludes and what it needs to run again, the
-# manual and info pages, and the share directory that leaves empty, with
-# rmdir, which fails the build if anything else is in it, as gcc-latest's
-# does.
+# No runtime exists yet, so make builds all-gcc and all-target-libgcc alone,
+# as in gcc-core.
 {
   seedStdenv,
   binutils,
@@ -103,12 +42,13 @@ seedStdenv.mkDerivation {
     binutils-x86_64
   ];
 
-  # windres starts its preprocessor itself, without cmd.exe, and WINDRES
-  # is in the environment, since it holds a space (gcc-latest says why).
+  # gcc-latest gives the reasons for the flag, and for setting this here and
+  # not in configureFlags.
   WINDRES = "${host}-windres --use-temp-file";
 
   configureFlags = [
     "--target=${target}"
+    # The same headers serve either target.
     "--with-headers=${mingw-w64-headers-latest}/include"
     "--with-as=${binutils-x86_64}/bin/${target}-as.exe"
     "--with-ld=${binutils-x86_64}/bin/${target}-ld.exe"
@@ -123,6 +63,7 @@ seedStdenv.mkDerivation {
     "--disable-nls"
     "--disable-plugin"
     "--disable-shared"
+    # A single-threaded libgcc serves a compiler of the runtime alone.
     "--disable-threads"
     "--disable-win32-registry"
     "--without-isl"
@@ -130,18 +71,21 @@ seedStdenv.mkDerivation {
     "CXX=${host}-g++"
     "AR=${host}-ar"
     "LD=${host}-ld"
+    # configure's levels, without the -g it adds.
     "CFLAGS=-O2"
     "CXXFLAGS=-O2"
     "CFLAGS_FOR_TARGET=-O2"
     "LDFLAGS=-Wl,--no-insert-timestamp"
   ];
 
-  # make runs $NIX_BUILD_CORES jobs, as nixpkgs' make does.
   enableParallelBuilding = true;
   buildPhase = ''
     sed -e '/TOPLEVEL_CONFIGURE_ARGUMENTS=/d' -i Makefile
     make ''${enableParallelBuilding:+-j$NIX_BUILD_CORES} all-gcc all-target-libgcc
   '';
+  # Called by itself, install-strip-gcc takes STRIP from make's command line,
+  # which install-strip does not (gcc46-cxx says why, and what -p is for).
+  # The rest is as in gcc-latest.
   installPhase = ''
     make ''${enableParallelInstalling:+-j$NIX_BUILD_CORES} 'STRIP=${host}-strip -p' install-strip-gcc install-strip-target-libgcc
     libgccDir=$out/lib/gcc/${target}/${version}

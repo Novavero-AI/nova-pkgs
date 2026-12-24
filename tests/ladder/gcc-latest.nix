@@ -39,10 +39,9 @@
 # which compares bytes, sorts them.  The answer files are derived, not
 # recorded: the programs' lines are what the C and C++ standards, GCC's
 # documented predefined macros and MinGW-w64's headers define them to
-# print, the gcc -v lines are what gcc.cc prints for the configuration
-# gcc-latest's build phase leaves empty and the target's thread model,
-# and the DLLs, symbols, entries and sections follow from the
-# configuration.
+# print, the gcc -v lines are what the driver prints for the configuration
+# gcc-latest's build phase leaves empty and the target's thread model, and the
+# DLLs, symbols, entries and sections follow from the configuration.
 #
 # stamps lists every program and DLL gcc-latest installs with the
 # TimeDateStamp of its COFF file header, as tests/ladder/gcc10.nix's stamps
