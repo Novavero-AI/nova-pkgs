@@ -409,10 +409,8 @@ jobs:
   # that alters the toolchain or the stdenv leaves this to the run after the
   # seed ladder's, which publishes and checks what is built on them.
   #
-  # The branch only moves forward.  A run whose commit is not ahead of the
-  # branch, as one that finishes after a newer run would be, leaves it where
-  # it is; a commit that has diverged from it fails the job, since main's
-  # history never does that.
+  # The branch only moves forward (.github/channel/move-branch.sh): a run that
+  # a newer one has overtaken leaves it where it is.
   #
   # The job then writes nova-pkgs-unstable.json on the branch channels
   # (.github/channel/write-channel.sh), which says what nova-pkgs-unstable
@@ -428,35 +426,12 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Move nova-pkgs-unstable to this run's commit
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: nova-pkgs-unstable
-        run: |
-          set -euo pipefail
-          refs="repos/$GITHUB_REPOSITORY/git/refs"
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/$BRANCH" \
-            --jq ".[] | select(.ref == \"refs/heads/$BRANCH\") | .object.sha")
-          if [ -z "$current" ]; then
-            gh api -X POST "$refs" -f ref="refs/heads/$BRANCH" -f sha="$GITHUB_SHA" > /dev/null
-            echo "made $BRANCH at $GITHUB_SHA"
-            exit 0
-          fi
-          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$current...$GITHUB_SHA" --jq .status)
-          case $status in
-            ahead)
-              gh api -X PATCH "$refs/heads/$BRANCH" -f sha="$GITHUB_SHA" -F force=false > /dev/null
-              echo "moved $BRANCH from $current to $GITHUB_SHA"
-              ;;
-            identical) echo "$BRANCH is already at $GITHUB_SHA" ;;
-            behind) echo "::notice::$BRANCH is at $current, ahead of this run's $GITHUB_SHA, and stays there" ;;
-            *)
-              echo "::error::$GITHUB_SHA has diverged from $BRANCH at $current ($status)"
-              exit 1
-              ;;
-          esac
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        run: bash .github/channel/move-branch.sh
 
       # The nova-nix that ci/nova-nix.json pins, in $RUNNER_TEMP/bin.
       - name: Restore or build the pinned nova-nix
