@@ -1,1 +1,1 @@
-- **bash on Windows runs as many background jobs as a script starts, up to 4,032 at once.** Beside 64 of them a program failed at once with "Resource temporarily unavailable" and status 126, and another job waited until one had ended, since one Windows call waits on 64 processes at most.
+- **bash on Windows runs as many background jobs as a script starts, up to 3,969 at once.** Beside 64 of them a program failed at once with "Resource temporarily unavailable" and status 126, and another job waited until one had ended, since one Windows call waits on 64 processes at most.

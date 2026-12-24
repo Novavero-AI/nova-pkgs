@@ -15,7 +15,12 @@
    Windows finds one only while a handle to it is open, and gives its pid to
    no new process while one is.
 
-   `probe type LINE' types LINE and Enter into its console. */
+   `probe type LINE' types LINE and Enter into its console.
+
+   `probe interrupt FILE SHELL SCRIPT' runs SCRIPT with SHELL and, once FILE is
+   there, sends Ctrl+Break every INTERRUPT_MS until the shell ends.  The shell
+   is a group of processes of its own, so that no other process on the console
+   is sent any. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -126,6 +131,33 @@ type (const char *line)
   CloseHandle (console);
   return !typed;
 }
+
+#define INTERRUPT_MS 100
+
+static int
+interrupt (const char *file, const char *shell, const char *script)
+{
+  STARTUPINFOA startup = { sizeof (startup) };
+  PROCESS_INFORMATION process;
+  char command[2 * MAX_PATH];
+
+  startup.dwFlags = STARTF_USESTDHANDLES;
+  startup.hStdInput = GetStdHandle (STD_INPUT_HANDLE);
+  startup.hStdOutput = GetStdHandle (STD_OUTPUT_HANDLE);
+  startup.hStdError = GetStdHandle (STD_ERROR_HANDLE);
+  snprintf (command, sizeof (command), "\"%s\" \"%s\"", shell, script);
+  if (!CreateProcessA (0, command, 0, 0, TRUE, CREATE_NEW_PROCESS_GROUP, 0, 0, &startup, &process))
+    {
+      fprintf (stderr, "probe: cannot start %s: error %lu\n", command, GetLastError ());
+      return 1;
+    }
+  while (WaitForSingleObject (process.hProcess, INTERRUPT_MS) == WAIT_TIMEOUT)
+    if (GetFileAttributesA (file) != INVALID_FILE_ATTRIBUTES)
+      GenerateConsoleCtrlEvent (CTRL_BREAK_EVENT, process.dwProcessId);
+  CloseHandle (process.hThread);
+  CloseHandle (process.hProcess);
+  return 0;
+}
 #endif
 
 int
@@ -150,11 +182,14 @@ main (int argc, char **argv)
     return ended (argv[2]);
   if (argc == 3 && strcmp (argv[1], "type") == 0)
     return type (argv[2]);
+  if (argc == 5 && strcmp (argv[1], "interrupt") == 0)
+    return interrupt (argv[2], argv[3], argv[4]);
 #endif
   if (argc < 3 || strcmp (argv[1], "args") != 0)
     {
       fprintf (stderr, "usage: probe args STATUS ARG... | probe cat"
-	       " | probe image FILE | probe ended PID | probe type LINE\n");
+	       " | probe image FILE | probe ended PID | probe type LINE"
+	       " | probe interrupt FILE SHELL SCRIPT\n");
       return 2;
     }
   for (i = 3; i < argc; i++)

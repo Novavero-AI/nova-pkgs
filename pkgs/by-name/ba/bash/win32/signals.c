@@ -37,6 +37,21 @@ static handler_t handlers[NSIG];
 static sigset_t blocked;
 static sigset_t pending W32_NO_COPY;
 
+/* Set when a handler has run.  Windows runs the one for Ctrl+C on a thread of
+   its own while the shell's thread goes on waiting, so a wait that a signal
+   ends on POSIX waits for this event too. */
+static HANDLE caught W32_NO_COPY;
+
+HANDLE
+w32_next_signal (void)
+{
+  if (caught == 0)
+    caught = CreateEventW (0, TRUE, FALSE, 0);
+  else
+    ResetEvent (caught);
+  return caught;
+}
+
 static int
 valid_signal (int sig)
 {
@@ -88,6 +103,8 @@ deliver (int sig)
       _exit (sig << EXIT_SIGNAL_SHIFT);
     }
   h (sig);
+  if (caught)
+    SetEvent (caught);
 }
 
 static void

@@ -141,4 +141,8 @@ extern void w32_child_add (DWORD pid, HANDLE process);
    in a process whose msvcrt has registered none. */
 extern void w32_signals_reregister (void);
 
+/* The event that is set once a handler has run after this call, for a wait
+   that a signal ends, or 0 where Windows has none to give. */
+extern HANDLE w32_next_signal (void);
+
 #endif /* BASH_W32_PORT_H */
