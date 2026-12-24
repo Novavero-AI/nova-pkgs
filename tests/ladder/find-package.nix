@@ -25,6 +25,7 @@ let
     "catch2"
     "glfw"
     "glm"
+    "nlohmann_json"
     "raylib"
   ];
 in
