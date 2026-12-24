@@ -99,7 +99,7 @@
  #endif
  
  #if defined (JOB_CONTROL)
-@@ -5767,7 +5798,109 @@
+@@ -5767,7 +5798,117 @@
  #  define NOTFOUND_HOOK "command_not_found_handle"
  #endif
  
@@ -141,16 +141,20 @@
 +{
 +  REDIRECT *saved_undo_list;
 +  char **args;
-+  int result;
-+
-+  start_pipeline ();
++  int result, redirection_failed;
++  pid_t async_pid;
 +
 +  /* As make_child does: a program reading the script's input reads on
 +     from where the shell is. */
 +  if (default_buffered_input != -1)
 +    sync_buffered_stream (default_buffered_input);
 +
-+  if (redirects && do_redirections (redirects, RX_ACTIVE|RX_UNDOABLE) != 0)
++  /* A process substitution in a redirection would be a forked child's, so
++     $! does not name it. */
++  async_pid = last_asynchronous_pid;
++  redirection_failed = redirects && do_redirections (redirects, RX_ACTIVE|RX_UNDOABLE) != 0;
++  last_asynchronous_pid = async_pid;
++  if (redirection_failed)
 +    {
 +      undo_partial_redirects ();
 +      dispose_exec_redirects ();
@@ -196,6 +200,10 @@
 +
 +  if (spawned_pid != NO_PID)
 +    {
++      /* As make_child does.  A substitution in a redirection ends with
++	 stop_making_children, so this comes after the redirections: the
++	 shell waits for a program only while it is making children. */
++      start_pipeline ();
 +      register_child (spawned_pid, 0);
 +      spawned_pid = NO_PID;
 +      return (EXECUTION_SUCCESS);
@@ -209,7 +217,7 @@
  execute_disk_command (WORD_LIST *words, REDIRECT *redirects, char *command_line,
  		      int pipe_in, int pipe_out, int async,
  		      struct fd_bitmap *fds_to_close, int cmdflags)
-@@ -5822,6 +5955,20 @@
+@@ -5822,6 +5963,20 @@
    else if (command == 0 && notfound_str == 0)	/* make sure */
      init_notfound_str ();
  
@@ -230,7 +238,7 @@
    /* We have to make the child before we check for the non-existence
       of COMMAND, since we want the error messages to be redirected. */
    /* If we can get away without forking and there are no pipes to deal with,
-@@ -5928,7 +6075,14 @@
+@@ -5928,7 +6083,14 @@
  	 leave it there, in the same format that the user used to
  	 type it in. */
        args = strvec_from_word_list (words, 0, 0, (int *)NULL);
@@ -245,7 +253,7 @@
      }
    else
      {
-@@ -6023,6 +6177,30 @@
+@@ -6023,6 +6185,30 @@
        size_increment = 2;
      }
  
@@ -276,7 +284,7 @@
    larry = strvec_len (args) + size_increment;
    args = strvec_resize (args, larry + 1);
  
-@@ -6041,6 +6219,7 @@
+@@ -6041,6 +6227,7 @@
    args[larry] = (char *)NULL;
  
    return (shell_execve (execname, args, env));
@@ -284,7 +292,7 @@
  }
  #undef STRINGCHAR
  #undef WHITECHAR
-@@ -6130,7 +6309,11 @@
+@@ -6130,7 +6317,11 @@
    size_t larray;
  
    SETOSTYPE (0);		/* Some systems use for USG/POSIX semantics */
@@ -297,7 +305,7 @@
    i = errno;			/* error from execve() */
    CHECK_TERMSIG;
    SETOSTYPE (1);
-@@ -6235,6 +6418,26 @@
+@@ -6235,6 +6426,26 @@
  
    /* We have committed to attempting to execute the contents of this file
       as shell commands. */

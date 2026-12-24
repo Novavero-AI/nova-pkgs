@@ -16,6 +16,17 @@ greet exited 4
 relay copied [first]
 relay copied [second]
 no-such-command exited 127
+a redirection with a command substitution: status and PIPESTATUS [3 3], the file says [written]
+a redirection with a process substitution to read: status and PIPESTATUS [3 3], the file says [written]
+a redirection with a process substitution to write: status and PIPESTATUS [3 3], the file says [written]
+a redirection with a here-string's substitution: status and PIPESTATUS [3 3], the file says [written]
+a redirection with a here-document's substitution: status and PIPESTATUS [3 3], the file says [written]
+a redirection with a substitution, inside a substitution: status and PIPESTATUS [3], the file says [written]
+a redirection with a substitution, in the background: status and PIPESTATUS [3], the file says [written]
+a redirection with a substitution, under set -e: status and PIPESTATUS [3], the file says [written]
+a redirection with a substitution that names no file: status and PIPESTATUS [1], the file says []
+a redirection with a process substitution: $! is still the background job
+confdefs.h: a line just added was missing 0 times of 100
 subshell sees inherited=parent
 subshell exited 3 and left inherited=parent
 command substitution gave [made in a copy] and exited 5
