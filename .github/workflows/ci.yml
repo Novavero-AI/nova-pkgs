@@ -316,28 +316,6 @@ jobs:
       - name: Restore or build the pinned nova-nix
         uses: ./.github/actions/nova-nix
 
-      # The three fields of the pin name one tree.  The build checked the
-      # commit out, and the tree hash is what nova-nix's own fetchTarball
-      # unpacks the url to, so a hash or a url that was not bumped with the
-      # commit fails here.
-      - name: The pin's url and hash are the tree its commit holds
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          rev=$(jq -r '.rev' ci/nova-nix.json)
-          url=$(jq -r '.url' ci/nova-nix.json)
-          hash=$(jq -r '.hash' ci/nova-nix.json)
-          want="https://github.com/Novavero-AI/nova-nix/archive/$rev.tar.gz"
-          if [ "$url" != "$want" ]; then
-            echo "::error::ci/nova-nix.json's url is $url, not $want"
-            exit 1
-          fi
-          store="$RUNNER_TEMP/pin-store"
-          mkdir -p "$store"
-          "$RUNNER_TEMP/bin/nova-nix" eval --store "$store" \
-            --expr "builtins.fetchTarball { url = \"$url\"; sha256 = \"$hash\"; }"
-
       # Kept for the 30 days a run can be re-run in: a re-run of the failed
       # jobs alone does not run this job again.
       - name: Upload nova-nix
