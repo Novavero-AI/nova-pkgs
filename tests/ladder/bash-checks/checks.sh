@@ -25,6 +25,9 @@
 # back.
 # shellcheck disable=SC2030,SC2031
 
+# A script in single quotes is for the shell that runs it to expand.
+# shellcheck disable=SC2016
+
 # The regex checks match literal strings, and a match of a literal is what
 # they check.
 # shellcheck disable=SC2050,SC2319
@@ -200,6 +203,58 @@ _ACEOF
   [[ $line == "#define HAVE_HEADER_$count 1" ]] || absent=$((absent + 1))
 done
 echo "confdefs.h: a line just added was missing $absent times of 100"
+
+# The redirections of a program are made as in a child of the shell: an error
+# while they are expanded ends the command and not the shell, and a variable
+# they set stays as it was.
+show_script () {
+  local label=$1 got status=0
+  shift
+  got=$("$shell" -c "$@" 2> script.err) || status=$?
+  echo "$label: ${got//$'\n'/, }, exited $status"
+}
+show_script "an unset name under set -u" 'set -u; probe args 0 > "$none"; echo "went on after $?"'
+show_script "an unset parameter under set -u" 'set -u; probe args 0 > "$1"; echo "went on after $?"'
+show_script "an unset name under set -eu, in a condition" 'set -eu; if probe args 0 <<< "$none"; then echo yes; else echo no; fi'
+show_script "an unset name under set -eu" 'set -eu; probe args 0 > "$none"; echo "went on"'
+show_script "an unset name in a here-document" $'set -u; probe args 0 << END\n$none\nEND\necho "went on after $?"'
+show_script "a name that must be set" 'probe args 0 > "${none:?is not set}"; echo "went on after $?"'
+show_script "a division by zero" 'probe args 0 > "$((1 / 0))"; echo "went on after $?"'
+show_script "a bad substitution" 'probe args 0 > "${bad subst}"; echo "went on after $?"'
+show_script "a pattern failglob refuses" 'shopt -s failglob; probe args 0 < no-such-*; echo "went on after $?"'
+show_script "an unset name in a function, with an EXIT trap" 'set -u; trap '\''echo "EXIT $?"'\'' EXIT; f () { probe args 0 > "$none"; echo "in f after $?"; }; f'
+number=0
+# shellcheck disable=SC2257 # that the shell does not see the change is checked
+probe args 0 > "number.$((number++))"
+probe args 0 <<< "${assigned:=value}"
+probe args 0 {descriptor}> number.txt
+echo "a program's redirections left number=$number assigned=${assigned-unset} descriptor=${descriptor-unset}"
+for ((count = 0; count < 20; count++)); do probe args 0 {descriptor}> number.txt; done
+exec {first_free}> number.txt
+exec {first_free}>&-
+echo "after 20 programs with a {descriptor}, the first free one is $first_free"
+# shellcheck disable=SC2034 # the redirections read these
+name=named list=(first second)
+set -- parameter
+probe args 0 1 > "$name.1"; probe args 0 2 > "${name}.2"; probe args 0 3 > "$1.3"; probe args 0 4 > "${name%d}.4"
+probe args 0 5 > "${list[1]}.5"; probe args 0 6 > "$name.6" 2>&1
+echo "files named by variables: $(< named.1) $(< named.2) $(< parameter.3) $(< name.4) $(< second.5) $(< named.6)"
+probe cat << END
+here-document: $name, ${name}, \$name, $1, ${#name}, ${list[1]}
+END
+
+# A program that a signal ends is one to the shell that started a copy in the
+# program's place, which says so as it does of a program of its own.  The
+# status is Windows' for an access violation, which bash reads as SIGSEGV.
+crash='probe args -1073741819'
+for command in "$crash" "$crash > \"\${none:-crash.txt}\"" ": | $crash" "$crash | probe args 0" \
+  "( $crash )" "( exec $crash )" "\"\$0\" -c '$crash'"; do
+  got=$("$shell" -c "$command; echo \"gave \$? and \${PIPESTATUS[*]}\"" "$shell" 2>&1)
+  echo "$command: ${got//$'\n'/, }"
+done
+# Ctrl+C reaches the shell itself, so a program that ended by it, which this
+# status says, does not end the script.
+show_script "a program ended by Ctrl+C in a pipeline" ': | probe args -1073741510; echo "went on after $?"'
 
 # The errors of builtins, and the shell's own for a command that PATH does not
 # hold, go where stderr is redirected, each line in its place among the lines

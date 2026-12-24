@@ -12,11 +12,12 @@
 # win32/fork.c makes one: a new bash.exe that reads the parent's memory at
 # the same addresses and goes on from the fork with the parent's variables,
 # functions, traps and descriptors.  A program the shell runs by itself is
-# started directly, and one in a pipeline or in the background is started by
-# the copy that stands in for it.  win32/proc.c says how a program is
-# started and waited for, win32/io.c how descriptors and files behave, and
-# win32/signals.c which signals arrive, SIGPIPE among them where a builtin
-# writes to a pipe whose reader has gone.  Without job control bash waits for
+# started directly, and one in a pipeline, in the background or with a
+# redirection that may change or end the shell is started by the copy that
+# stands in for it.  win32/proc.c says how a program is started and waited
+# for, win32/io.c how descriptors and files behave, and win32/signals.c which
+# signals arrive, SIGPIPE among them where a builtin writes to a pipe whose
+# reader has gone.  Without job control bash waits for
 # the last element of a pipeline alone, so win32.patch has it wait for every
 # element of a pipeline in the foreground and keep each one's exit status, and
 # `pipefail' and PIPESTATUS work for those pipelines.

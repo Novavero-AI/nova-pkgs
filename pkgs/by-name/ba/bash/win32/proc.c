@@ -528,6 +528,28 @@ exit_status (DWORD code)
   return status << 8;
 }
 
+/* The exit code of a shell that stands in for a program that ended with
+   STATUS, which exit_status reads as STATUS again: for SIGSEGV Windows' own,
+   whose low byte is not 0, so that a program that keeps no more of the code
+   does not take it for success.  SIGINT alone gives a plain status, 130: a
+   shell takes a child that SIGINT ended for an interrupt of its own, and
+   Windows sends Ctrl+C to every shell that is to have it. */
+int
+w32_exit_code (int status)
+{
+  if (!WIFSIGNALED (status))
+    return WEXITSTATUS (status);
+  switch (WTERMSIG (status))
+    {
+    case SIGSEGV:
+      return (int) EXIT_ACCESS_VIOLATION;
+    case SIGINT:
+      return 128 + SIGINT;
+    default:
+      return WTERMSIG (status) << EXIT_SIGNAL_SHIFT;
+    }
+}
+
 static ULONGLONG
 filetime (FILETIME t)
 {
