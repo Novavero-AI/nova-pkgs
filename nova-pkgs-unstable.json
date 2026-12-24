@@ -1,0 +1,87 @@
+{
+  "channel": "nova-pkgs-unstable",
+  "packages": {
+    "SDL2": {
+      "description": "Cross-platform development library",
+      "homepage": "https://www.libsdl.org/",
+      "version": "2.32.10"
+    },
+    "brotli": {
+      "description": "General-purpose lossless compression library with CLI",
+      "homepage": "https://github.com/google/brotli",
+      "mainProgram": "brotli",
+      "version": "1.2.1"
+    },
+    "cjson": {
+      "description": "Ultralightweight JSON parser in ANSI C",
+      "homepage": "https://github.com/DaveGamble/cJSON",
+      "version": "1.7.19"
+    },
+    "cmake": {
+      "description": "Cross-platform, open-source build system generator",
+      "homepage": "https://cmake.org/",
+      "mainProgram": "cmake",
+      "version": "4.5.0"
+    },
+    "curl": {
+      "description": "Command line tool for transferring files with URL syntax",
+      "homepage": "https://curl.se/",
+      "mainProgram": "curl",
+      "version": "8.24.0"
+    },
+    "hello": {
+      "description": "Program that prints a friendly greeting",
+      "homepage": "https://www.gnu.org/software/hello/",
+      "mainProgram": "hello",
+      "version": "2.12.3"
+    },
+    "libdeflate": {
+      "description": "Fast DEFLATE/zlib/gzip compressor and decompressor",
+      "homepage": "https://github.com/ebiggers/libdeflate",
+      "mainProgram": "libdeflate-gzip",
+      "version": "1.26"
+    },
+    "libpng": {
+      "description": "Official reference implementation for the PNG file format",
+      "homepage": "http://www.libpng.org/pub/png/libpng.html",
+      "version": "1.6.59"
+    },
+    "lz4": {
+      "description": "Extremely fast compression algorithm",
+      "homepage": "https://lz4.github.io/lz4/",
+      "mainProgram": "lz4",
+      "version": "1.10.0"
+    },
+    "ninja": {
+      "description": "Small build system with a focus on speed",
+      "homepage": "https://ninja-build.org/",
+      "mainProgram": "ninja",
+      "version": "1.13.2"
+    },
+    "pkg-config": {
+      "description": "Package compiler and linker metadata toolkit",
+      "homepage": "https://github.com/pkgconf/pkgconf",
+      "mainProgram": "pkgconf",
+      "version": "3.0.11"
+    },
+    "pugixml": {
+      "description": "Light-weight, simple and fast XML parser for C++ with XPath support",
+      "homepage": "https://pugixml.org/",
+      "version": "1.16"
+    },
+    "sed": {
+      "description": "GNU stream editor",
+      "homepage": "https://www.gnu.org/software/sed/",
+      "mainProgram": "sed",
+      "version": "4.10"
+    },
+    "zlib": {
+      "description": "Lossless data compression library",
+      "homepage": "https://zlib.net/",
+      "version": "1.3.2"
+    }
+  },
+  "revision": "ec3fc28d50828e79c44a0ce3b02eb8337ee2f72b",
+  "sha256": "sha256-puTQD1nKRp7mKc3aYhf2pKgJvB6XFnPCZx4Ooa+RykU=",
+  "version": 1
+}
