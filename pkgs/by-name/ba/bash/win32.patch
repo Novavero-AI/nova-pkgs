@@ -354,7 +354,7 @@
      }
    else
      {
-@@ -6023,6 +6286,40 @@
+@@ -6023,6 +6286,49 @@
        size_increment = 2;
      }
  
@@ -380,7 +380,16 @@
 +    else if (errno == ENOENT || errno == EACCES)
 +      {
 +	/* As where the system starts scripts: the script is there, so the
-+	   status is not that of a missing command. */
++	   status is not that of a missing command, and the CR of a line that
++	   ends in CR LF shows as ^M. */
++	r = errno;
++	n = strlen (execname);
++	if (n > 0 && execname[n - 1] == '\r')
++	  {
++	    execname = xrealloc (execname, n + 2);
++	    strcpy (execname + n - 1, "^M");
++	  }
++	errno = r;
 +	sys_error ("%s: %s: %s", command, execname, _("bad interpreter"));
 +	r = EX_NOEXEC;
 +      }
@@ -395,7 +404,7 @@
    larry = strvec_len (args) + size_increment;
    args = strvec_resize (args, larry + 1);
  
-@@ -6041,6 +6338,7 @@
+@@ -6041,6 +6347,7 @@
    args[larry] = (char *)NULL;
  
    return (shell_execve (execname, args, env));
@@ -403,7 +412,7 @@
  }
  #undef STRINGCHAR
  #undef WHITECHAR
-@@ -6130,7 +6428,11 @@
+@@ -6130,7 +6437,11 @@
    size_t larray;
  
    SETOSTYPE (0);		/* Some systems use for USG/POSIX semantics */
@@ -416,7 +425,7 @@
    i = errno;			/* error from execve() */
    CHECK_TERMSIG;
    SETOSTYPE (1);
-@@ -6235,6 +6537,26 @@
+@@ -6235,6 +6546,26 @@
  
    /* We have committed to attempting to execute the contents of this file
       as shell commands. */
