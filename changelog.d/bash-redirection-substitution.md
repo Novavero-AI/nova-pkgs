@@ -1,0 +1,1 @@
+- **bash on Windows waits for a program whose redirections hold a substitution.** `program > "$(name)"`, `program < <(list)` and a here-document with `$( )` in it gave status 0 while the program ran on, so a failure went unseen and a file read next could be incomplete.

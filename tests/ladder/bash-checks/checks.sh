@@ -97,6 +97,60 @@ status=0
 no-such-command 2> /dev/null || status=$?
 echo "no-such-command exited $status"
 
+# The shell waits for a program whose redirections hold a substitution, as it
+# does for any other: it has the program's exit status, and what the program
+# wrote is there.  The program takes a while to write its file.
+slow='for ((i = 0; i < 20000; i++)); do :; done; echo written > slow.txt; exit 3'
+give () { echo "$1"; }
+show_slow () {
+  echo "a redirection with $1: status and PIPESTATUS [$2], the file says [$(< slow.txt)]"
+  : > slow.txt
+}
+: > slow.txt
+got=; "$shell" -c "$slow" > "$(give slow.out)" || got="$? ${PIPESTATUS[*]}"
+show_slow "a command substitution" "$got"
+got=; "$shell" -c "$slow" < <(give input) || got="$? ${PIPESTATUS[*]}"
+show_slow "a process substitution to read" "$got"
+got=; "$shell" -c "$slow" > >(probe cat > slow.out) || got="$? ${PIPESTATUS[*]}"
+show_slow "a process substitution to write" "$got"
+got=; "$shell" -c "$slow" <<< "$(give input)" || got="$? ${PIPESTATUS[*]}"
+show_slow "a here-string's substitution" "$got"
+got=; "$shell" -c "$slow" << END || got="$? ${PIPESTATUS[*]}"
+$(give input)
+END
+show_slow "a here-document's substitution" "$got"
+got=; captured=$("$shell" -c "$slow" 2> "$(give slow.out)") || got=$?
+show_slow "a substitution, inside a substitution$captured" "$got"
+{ "$shell" -c "$slow" > "$(give slow.out)"; } &
+got=; wait "$!" || got=$?
+show_slow "a substitution, in the background" "$got"
+( set -e; "$shell" -c "$slow" > "$(give slow.out)"; echo "set -e went on" ) &
+got=; wait "$!" || got=$?
+show_slow "a substitution, under set -e" "$got"
+got=; "$shell" -c "$slow" 2> /dev/null < "$(give no-such-file)" || got="$? ${PIPESTATUS[*]}"
+show_slow "a substitution that names no file" "${got%% *}"
+{ exit 4; } &
+job=$!
+probe args 0 > >(probe cat)
+if [[ $! == "$job" ]]; then
+  echo "a redirection with a process substitution: \$! is still the background job"
+fi
+
+# A configure script autoconf writes adds a line to confdefs.h with a
+# here-document that holds a substitution, and reads the file next.
+absent=0
+for ((count = 0; count < 100; count++)); do
+  : > confdefs.h
+  # shellcheck disable=SC2006
+  probe cat >> confdefs.h << _ACEOF
+#define `give "HAVE_HEADER_$count"` 1
+_ACEOF
+  line=
+  read -r line < confdefs.h || :
+  [[ $line == "#define HAVE_HEADER_$count 1" ]] || absent=$((absent + 1))
+done
+echo "confdefs.h: a line just added was missing $absent times of 100"
+
 # A subshell starts with the shell's variables, keeps its changes to itself,
 # and leaves its exit status in $?.
 inherited=parent
