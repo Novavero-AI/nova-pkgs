@@ -29,7 +29,7 @@
 let
   requested = if url != "" then [ url ] else urls;
 
-  # mirror://<site>/<path> is expanded as fetchurl.nix expands it.
+  # mirror://<site>/<path> is expanded as fetchurl expands it.
   list = builtins.concatMap (mirrorUrls.expand "fetchzip") requested;
 
   # builtin:fetchzip reads urls as ASCII-whitespace-separated, and the HTTP

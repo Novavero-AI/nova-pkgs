@@ -175,7 +175,7 @@ jobs:
   # that a check that cannot fail does not stand as one that passes.  The
   # jobs that use a check run its cases too where the check decides a run.
   # no-build-path-cases.sh needs cygpath, which Git for Windows' bash has,
-  # and the ladder's Stdenv stage runs it there.
+  # and the ladder's TinyCC stage runs it there.
   #
   # On macOS it is the cases of every check that says it is portable to bash
   # 3.2, which is what macOS ships, run under macOS's own bash, which refuses

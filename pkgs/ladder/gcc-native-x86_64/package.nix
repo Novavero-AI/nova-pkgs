@@ -6,7 +6,7 @@
 # the programs the build runs itself compiled by gcc-latest, against the
 # headers mingw-w64-headers-latest installs and the runtime
 # gcc-core-x86_64 compiled.  It runs as gcc and g++, the drivers the
-# package set's stdenv wraps (pkgs/stdenv/windows/wrap.sh), and its
+# package set's stdenv wraps (pkgs/stdenv/windows/wrap-cc.sh), and its
 # assembler and linker are binutils-native-x86_64's.
 #
 # The build is a Canadian cross, as binutils-native-x86_64's is: the
@@ -98,15 +98,11 @@
 # get_sysroot in ld/ldmain.c in binutils 2.46).
 #
 # The thread model is win32 and libgcc and libstdc++ are static, as in
-# gcc-x86_64, decided from what the package set's packages rely on and what
-# nixpkgs does.  The packages need neither the posix thread model nor a DLL
-# of GCC's: hello, sed, zlib, libgreet, greeter and zdemo are C, which the
-# driver links with the static libgcc even where a shared one exists
-# (SHARED_LIBGCC_SPEC in gcc/config/mingw/mingw32.h).  nixpkgs passes a
-# thread model only to a GCC whose host is not its target (--enable-threads
-# in configure-flags.nix's crossConfigureFlags, applied only when
-# !hostIsTarget), so its GCC whose host is its target takes the target's
-# default, win32 (thread_file in the mingw case of gcc/config.gcc), though
+# gcc-x86_64.  nixpkgs passes a thread model only to a GCC whose host is not
+# its target (--enable-threads in configure-flags.nix's crossConfigureFlags,
+# applied only when !hostIsTarget), so its GCC whose host is its target takes
+# the target's default, win32 (thread_file in the mingw case of
+# gcc/config.gcc), though
 # the thread library it gives a MinGW-w64 target is mcfgthreads (threads in
 # all-packages.nix); and it makes libgcc and libstdc++ shared on a target
 # with shared libraries (enableShared in default.nix).

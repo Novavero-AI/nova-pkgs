@@ -1,5 +1,5 @@
 # The mirror://<site>/<path> scheme nixpkgs' fetchers understand, for the
-# fetchers of this package set that take URLs (fetchurl.nix, fetchzip.nix).
+# fetchers of this package set that take URLs, fetchurl and fetchzip.
 #
 # nixpkgs expands mirror:// in its fetchurl builder script at build time,
 # from a mirror list the derivation carries as a file.  builtin:fetchurl
