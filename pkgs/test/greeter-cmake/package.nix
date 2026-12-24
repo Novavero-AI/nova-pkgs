@@ -5,7 +5,7 @@
 # imports a dependency's DLL.  With useNinja, ninja's setup hook builds it,
 # and greeter-cmake-ninja builds both packages so.
 #
-#   nova-nix build . -A greeter-cmake
+#   nova-nix build . -A tests.greeter-cmake
 #   .\result\bin\greeter-cmake.exe
 {
   stdenv,

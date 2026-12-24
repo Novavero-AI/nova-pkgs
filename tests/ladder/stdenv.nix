@@ -2,17 +2,18 @@
 # check forbids substitutes, as the checks kaem builds do (see check.nix),
 # so the stdenv builds it on every run.
 #
-# hello and the five packages after it are the package set's own, each called
-# with that stdenv, and with each other where one is another's
-# buildInputs.  flags has the stdenv's commands build the programs of
-# stdenv-flags and writes what flags.sh there says, which CI compares
-# with stdenv-flags-answer.txt.  names gives the stdenv's tools file names and
-# arguments that are not ASCII.  prng installs a program that imports
-# bcryptprimitives.dll, which Windows provides and no input does.  phases is a
-# C program with a configure script and a makefile, which runs through nixpkgs'
-# setup.sh's unpack, patch, configure, build, check, install and fixup phases,
-# each recording that it ran in nix-support/phases, which CI compares with
-# stdenv-phases-answer.txt, with the lines the program prints.
+# hello, sed and zlib are the package set's own, and libgreet, zdemo and
+# greeter its test programs, each called with that stdenv, and with each
+# other where one is another's buildInputs.  flags has the stdenv's commands
+# build the programs of stdenv-flags and writes what flags.sh there says,
+# which CI compares with stdenv-flags-answer.txt.  names gives the stdenv's
+# tools file names and arguments that are not ASCII.  prng installs a program
+# that imports bcryptprimitives.dll, which Windows provides and no input
+# does.  phases is a C program with a configure script and a makefile, which
+# runs through nixpkgs' setup.sh's unpack, patch, configure, build, check,
+# install and fixup phases, each recording that it ran in nix-support/phases,
+# which CI compares with stdenv-phases-answer.txt, with the lines the program
+# prints.
 let
   pkgs = import ../.. { };
 
@@ -20,12 +21,12 @@ let
     mkDerivation = attrs: pkgs.stdenv.mkDerivation (attrs // { allowSubstitutes = false; });
   };
 
-  # A package of pkgs/by-name called with the stdenv, and with
-  # what else it takes from the builds here.
-  withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs/by-name + path) ({ stdenv = building; } // args);
+  # A package of the set called with the stdenv, and with what else it
+  # takes from the builds here.
+  withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs + path) ({ stdenv = building; } // args);
 
-  zlib = withStdenv "/zl/zlib/package.nix" { };
-  libgreet = withStdenv "/li/libgreet/package.nix" { };
+  zlib = withStdenv "/by-name/zl/zlib/package.nix" { };
+  libgreet = withStdenv "/test/libgreet/package.nix" { };
 
   # A command for a phase's hook to run: it appends the phase's name to a
   # file beside the source tree, which a phase that ran to its end, and each
@@ -33,11 +34,11 @@ let
   record = phase: ''echo ${phase} >> "$NIX_BUILD_TOP/phases"'';
 in
 {
-  hello = withStdenv "/he/hello/package.nix" { };
-  sed = withStdenv "/se/sed/package.nix" { };
+  hello = withStdenv "/by-name/he/hello/package.nix" { };
+  sed = withStdenv "/by-name/se/sed/package.nix" { };
   inherit zlib libgreet;
-  zdemo = withStdenv "/zd/zdemo/package.nix" { inherit zlib; };
-  greeter = withStdenv "/gr/greeter/package.nix" { inherit libgreet; };
+  zdemo = withStdenv "/test/zdemo/package.nix" { inherit zlib; };
+  greeter = withStdenv "/test/greeter/package.nix" { inherit libgreet; };
 
   flags = building.mkDerivation {
     name = "stdenv-flags";

@@ -54,6 +54,10 @@ list to update, and `nova-nix build . -A <name>` builds one.
 [Write your first package](docs/get-started/first-package.md) walks through
 one, and [Bootstrap](docs/bootstrap.md) describes the toolchain underneath.
 
+A program that only tests the set is `pkgs/test/<name>/package.nix`, and
+`pkgs/test/default.nix` lists it, which makes it `tests.<name>`. A workflow step
+has to build and run it.
+
 Changing a file a derivation reads, such as a builder script, a patch or a
 test fixture, changes the store path of every package that reads it, and
 cache.novavero.ai serves the new paths only once `main` publishes them.

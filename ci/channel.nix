@@ -1,25 +1,14 @@
 # The packages of nova-pkgs-unstable.json, which lists what a project can add
 # from nova-pkgs-unstable: each package the public cache serves
-# (package-names.nix), but for those no project adds.  A package needs a
-# version and a meta.description to be listed, so one that lacks either fails
-# the evaluation.
+# (package-names.nix), but for winpthreads, which no project adds.  A package
+# needs a version and a meta.description to be listed, so one that lacks
+# either fails the evaluation.
 #
 #   pkgs   the package set the entries are read from
 {
   pkgs ? import ../default.nix { },
 }:
 let
-  # The examples, and winpthreads, which is a part of the Rust toolchain.
-  unlisted = [
-    "greeter"
-    "greeter-cmake"
-    "greeter-cmake-ninja"
-    "libgreet"
-    "libgreet-cmake"
-    "mingw-w64-pthreads"
-    "zdemo"
-  ];
-
   entry =
     name:
     let
@@ -41,6 +30,8 @@ let
       } meta;
     };
 
-  listed = builtins.filter (name: !(builtins.elem name unlisted)) (import ./package-names.nix);
+  # winpthreads is a part of the Rust toolchain, which rustPlatform gives
+  # every build of its own.
+  listed = builtins.filter (name: name != "mingw-w64-pthreads") (import ./package-names.nix);
 in
 builtins.listToAttrs (map entry listed)

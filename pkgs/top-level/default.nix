@@ -22,6 +22,8 @@
 #                                         nixpkgs' generic stdenv is: bash
 #                                         runs every build, sourcing
 #                                         nixpkgs' setup.sh
+#   pkgs/test/                            tests: the programs that test the
+#                                         set, one per directory
 #   pkgs/build-support/rust/              rustPlatform: upstream's Rust
 #                                         toolchain, linked by the ladder's
 #                                         GCC, and buildRustPackage
@@ -65,6 +67,8 @@ let
     gnumake-native = final.callPackage ../by-name/gn/gnumake-native/package.nix {
       stdenv = final.bootstrapStdenv;
     };
+
+    tests = final.callPackage ../test { };
 
     rustPlatform = final.callPackage ../build-support/rust { };
     fetchurl = import ../build-support/fetchurl;
