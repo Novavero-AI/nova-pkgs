@@ -1,54 +1,15 @@
-# GNU binutils that run on x86_64 Windows and write x86_64-w64-mingw32, as
-# nixpkgs builds the binutils of a platform whose host is its target
-# (nixpkgs 5eb598da22ce76bc18ec85ecc1de66ca838b3514,
-# pkgs/development/tools/misc/binutils/default.nix, whose targetPrefix is
-# empty when the host is the target): the assembler, linker, archiver and
-# object tools, configured, compiled and installed in the seed stdenv by
-# gcc-x86_64 and binutils-x86_64.
+# GNU binutils that run on x86_64 Windows and write x86_64-w64-mingw32: the
+# assembler and linker of gcc-native-x86_64, and the tools the bootstrap
+# stdenv and the package set's stdenv run.  gcc-x86_64 and binutils-x86_64
+# build them in the seed stdenv.
 #
-# The package set's stdenv runs these tools on x86_64 Windows under their
-# own names (pkgs/stdenv/windows/default.nix), and binutils-x86_64 runs
-# on i686 and is named for its target.  This is a Canadian cross, as
-# gcc-native-x86_64 is: the stdenv's i686-pc-mingw32 is the build, and
-# x86_64-w64-mingw32 the host and the target.  With the host and the target
-# the same, the top level gives the programs no prefix, so they install as
-# bin/<name>.exe, and ar, as, dlltool, ld, ld.bfd, nm, objcopy, objdump,
-# ranlib, readelf, strip and windres again in x86_64-w64-mingw32/bin, as
-# binutils-x86_64's do under their prefixed names.
+# This is a Canadian cross: the stdenv's i686-pc-mingw32 is the build, and
+# x86_64-w64-mingw32 is both the host and the target.  With those two the
+# same, the programs install under their own names, as bin/<name>.exe.
 #
-# The archive, the flags and what the build leaves out are
-# binutils-x86_64's, which says why of each, with --host added.  The
-# build's compiler is gcc-x86_64's driver and its archiver and linker
-# binutils-x86_64's, each by the name of their target, x86_64-w64-mingw32,
-# since the stdenv's CC, AR and LD are tcc's; configure finds the host's
-# other tools, ranlib and strip among them, under that name on PATH
-# (the host tools' NCN_STRICT_CHECK_TOOLS in configure.ac,
-# _NCN_TOOL_PREFIXES and NCN_STRICT_CHECK_TOOLS in config/acx.m4).  The
-# libraries are static, as in binutils-x86_64, and so is gcc-x86_64's
-# libgcc, so the programs import no DLL of binutils' or GCC's.
-#
-# With the build not the host, the top level and the configure scripts of
-# bfd, binutils and opcodes take a compiler named gcc for the build machine
-# unless CC_FOR_BUILD names one (the *_FOR_BUILD defaults for a build that
-# is not the host in configure.ac, BFD_CC_FOR_BUILD in bfd/acinclude.m4),
-# and the seed stdenv has no program by that name.  CC_FOR_BUILD names
-# gcc-latest's driver, by its target's name, i686-w64-mingw32, as nixpkgs
-# gives every binutils the build machine's compiler (depsBuildBuild in
-# default.nix).  configure runs it to learn the build machine's suffix for
-# programs; for this target the build compiles none of its own, since bin2c
-# and sysinfo serve SPU and HMS targets (BUILD_SRCONV and BUILD_MISC in
-# binutils/configure.ac) and opcodes' table generators run in maintainer
-# mode alone (the @MAINT@ prerequisite of the $(srcdir)/i386%tbl.h rule in
-# opcodes/Makefile.am).
-#
-# ./dllpath.patch gives ld --enable-dllpath-section, which pads each DLL
-# name a program imports, at load time or delay-loaded, to a slot of
-# --dllpath-size bytes and lists the slots in a .dllpath section, format
-# version 3; dllpath (pkgs/by-name/dl/dllpath) then writes each DLL's store
-# path into its slot, as an ELF RUNPATH names where a library is.  The
-# package set's stdenv links with the flag (pkgs/stdenv/windows/wrap-cc.sh);
-# without it ld writes the bytes it writes unpatched.  The ladder's other
-# binutils are not patched.
+# The source and the flags are binutils-x86_64's, whose recipe gives the
+# reasons.  gcc-x86_64's libgcc is static, so the programs import no DLL of
+# GCC's.
 {
   seedStdenv,
   binutils-x86_64,
@@ -68,6 +29,12 @@ seedStdenv.mkDerivation {
 
   inherit (binutils-x86_64) src preConfigure makeFlags;
 
+  # Gives ld --enable-dllpath-section, which pads each DLL name a program
+  # imports to a slot with room for a path.  dllpath (pkgs/by-name/dl/dllpath)
+  # then writes the DLL's store path into the slot, as an ELF RUNPATH names
+  # where a library is.  The package set's stdenv links with the flag
+  # (pkgs/stdenv/windows/wrap-cc.sh).  Without it ld writes the bytes it
+  # writes unpatched.
   patches = [ ./dllpath.patch ];
 
   buildInputs = [
@@ -88,6 +55,8 @@ seedStdenv.mkDerivation {
     "CC=${target}-gcc"
     "AR=${target}-ar"
     "LD=${target}-ld"
+    # The build is not the host, so configure takes the build machine's
+    # compiler to be named gcc unless this names one, and PATH has no gcc.
     "CC_FOR_BUILD=${build}-gcc"
     "CFLAGS=-O2"
     "LDFLAGS=-Wl,--no-insert-timestamp"
