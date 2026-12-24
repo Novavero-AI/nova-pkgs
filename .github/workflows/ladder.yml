@@ -2297,9 +2297,9 @@ jobs:
 
       # nova-nix trust's report of the package set's GNU Hello, whose closure
       # is the stdenv's, the whole ladder, and Hello's source, and of CMake,
-      # NASM and the Vulkan loader, whose archives hold prebuilt files too:
-      # the seed, and hex0, which reproduces it, are the only prebuilt code a
-      # build runs, and every other prebuilt file in a source archive is one
+      # NASM, raylib and the Vulkan loader, whose archives hold prebuilt files
+      # too: the seed, and hex0, which reproduces it, are the only prebuilt code
+      # a build runs, and every other prebuilt file in a source archive is one
       # ci/unused-prebuilt.json lists, which the builds that unpack the
       # archive remove.  .github/bootstrap/prebuilt-code.sh says what else
       # fails.  trust takes each fixed-output input it reads from the
@@ -2310,7 +2310,7 @@ jobs:
           set -euo pipefail
           bash .github/bootstrap/prebuilt-code-cases.sh
           seed=$("$RUNNER_TEMP/bin/nova-nix.exe" eval --expr '(import ./default.nix { }).stage0-pe32.seed.outPath' | tr -d '"\r')
-          "$RUNNER_TEMP/bin/nova-nix.exe" trust --expr '{ inherit (import ./default.nix { }) hello cmake nasm vulkan-loader; }' --json --no-pretty > "$RUNNER_TEMP/trust.json"
+          "$RUNNER_TEMP/bin/nova-nix.exe" trust --expr '{ inherit (import ./default.nix { }) hello cmake nasm raylib vulkan-loader; }' --json --no-pretty > "$RUNNER_TEMP/trust.json"
           bash .github/bootstrap/prebuilt-code.sh "$RUNNER_TEMP/trust.json" ci/unused-prebuilt.json "$seed"
 
       # tests/ladder/stdenv.nix's flags has bash run stdenv-flags/flags.sh

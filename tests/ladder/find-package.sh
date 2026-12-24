@@ -52,6 +52,7 @@ number='[0-9]+\.[0-9]+\.[0-9]+'
 for build in "" -ninja; do
   run "glfw$build" "GLFW $number Win32 WGL .* DLL"
   run "glm$build" "GLM $number, \\(1, 3, 3\\)"
+  run "raylib$build" "raylib [0-9.]+, 1x2, blue 255, length 5"
 done
 
 exit "$status"

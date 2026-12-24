@@ -15,7 +15,8 @@
     "glm": "glm",
     "libdeflate": "libdeflate",
     "lz4": "lz4",
-    "pugixml": "pugixml"
+    "pugixml": "pugixml",
+    "raylib": "raylib"
   },
   "link": {
     "SDL2": "SDL2",
@@ -35,6 +36,7 @@
     "png16": "libpng",
     "pthread": "mingw-w64-pthreads",
     "pugixml": "pugixml",
+    "raylib": "raylib",
     "vulkan-1": "vulkan-loader",
     "winpthread": "mingw-w64-pthreads",
     "z": "zlib"
@@ -52,6 +54,7 @@
     "libpng": "libpng",
     "libpng16": "libpng",
     "pugixml": "pugixml",
+    "raylib": "raylib",
     "sdl2": "SDL2",
     "vulkan": "vulkan-loader",
     "zlib": "zlib"

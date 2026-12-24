@@ -24,6 +24,7 @@ let
   names = [
     "glfw"
     "glm"
+    "raylib"
   ];
 in
 builtins.listToAttrs (

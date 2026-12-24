@@ -81,6 +81,7 @@ runTests {
       "gcc-16.2.0.tar.xz"
       "gcc-core-4.6.4.tar.gz"
       "nasm-3.02.tar.xz"
+      "raylib-6.2.tar.gz"
       "stage0-pe32-bf8befe.tar.gz"
     ];
   };
