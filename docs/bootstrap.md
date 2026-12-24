@@ -783,15 +783,6 @@ handoff, so no handoff carries them. That stage also builds a Rust program with
 the toolchain the run's own rungs made, so a change to a rung under the native
 x86_64 GCC is shown to still link Rust.
 
-## What is open
-
-What remains of the goal includes:
-
-- Packages from a pinned, unpatched nixpkgs building natively on the stdenv,
-  in CI on x64 and ARM64.
-- Every rung rebuilt on one host and compared with itself.
-- An outsider reproducing the ladder from written instructions.
-
 [audit-cases]: ../.github/bootstrap/process-audit-cases.sh
 [audit]: ../.github/bootstrap/process-audit.sh
 [bash]: ../pkgs/by-name/ba/bash/package.nix
