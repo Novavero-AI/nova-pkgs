@@ -55,10 +55,17 @@ one, and [Bootstrap](docs/bootstrap.md) describes the toolchain underneath.
 A library also has its names in `pkgs/library-names.json`, which gives the
 package of each name a CMake project can use: under `cmake` what `find_package`
 takes, under `pkg-config` its modules, and under `link` what the linker's `-l`
-takes. Only a `cmake` name can be `null`: CMake finds it with the toolchain
-alone, so a recipe needs no package for it. [`init/cmake.nix`](init/cmake.nix),
-which writes the recipe `nova-nix init` gives a CMake project, finds a library
-by these names alone.
+takes. The file is made from what the packages install. With a new library,
+make it again, on Windows:
+
+```console
+$ cp "$(nova-nix build tests/ladder/pkg-config.nix -A names --no-out-link)" pkgs/library-names.json
+```
+
+[`pkgs/find-module-names.nix`](pkgs/find-module-names.nix), written by hand, has
+the names that no package installs a file for, such as `ZLIB`.
+[`init/cmake.nix`](init/cmake.nix), which writes the recipe `nova-nix init`
+gives a CMake project, finds a library by the names in these two files alone.
 
 A rung of the seed ladder is `pkgs/ladder/<name>/package.nix`, which the set
 finds the same way, and [`ci/rungs.nix`](ci/rungs.nix) lists it with its stage.

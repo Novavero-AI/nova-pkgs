@@ -9,8 +9,8 @@
 # a build that takes the package as an input finds it, and links with its
 # answers.
 #
-# names holds pkgs/library-names.json to the .pc files, the libraries and the
-# CMake package files that the packages install.
+# names is the text of pkgs/library-names.json, from the .pc files, the
+# libraries and the CMake package files that the packages install.
 #
 # zlib-pc asks it about zlib alone, which needs no more than the stdenv and
 # pkg-config to build.
@@ -109,8 +109,6 @@ let
     [ "nlohmann_json" pkgs.nlohmann_json.version pkgs.nlohmann_json ]
   ];
 
-  names = builtins.fromJSON (builtins.readFile ../../pkgs/library-names.json);
-
   # Each of modules is a name, a version and the package that installs the file.
   answersOf =
     name: modules:
@@ -135,16 +133,9 @@ in
     installed = builtins.concatStringsSep "\n" (
       map (name: "${name} ${pkgs.${name}}") (import ../../ci/package-names.nix)
     );
-    listed = builtins.concatStringsSep "\n" (
-      builtins.concatMap (
-        kind:
-        map (name: "${kind} ${name} ${toString names.${kind}.${name}}") (
-          builtins.attrNames names.${kind}
-        )
-      ) (builtins.attrNames names)
-    );
-    buildPhase = "source ./names.sh | tee answers";
-    installPhase = "cp answers \"$out\"";
+    modules = builtins.attrNames (import ../../pkgs/find-module-names.nix);
+    buildPhase = "source ./names.sh > names.json";
+    installPhase = "cp names.json \"$out\"";
   };
 
   zlib-pc = answersOf "zlib-pc" [ zlibModule ];

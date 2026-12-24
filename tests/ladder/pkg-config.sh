@@ -56,7 +56,7 @@ run() {
 }
 
 checks=(cases zlib-pc)
-[[ ${2-} == cases ]] || checks+=(packages names)
+[[ ${2-} == cases ]] || checks+=(packages)
 for check in "${checks[@]}"; do
   if out=$(output_of "$check"); then
     echo "ok    $check: $(tail -n 1 "$out")"
@@ -67,6 +67,16 @@ done
 run "zlib, linked by gcc" zlib-gcc zlib 'zlib 1\.3\.2, built for 1\.3\.2'
 
 [[ ${2-} == cases ]] && exit "$status"
+
+if ! out=$(output_of names); then
+  status=1
+elif diff pkgs/library-names.json "$out"; then
+  echo "ok    names"
+else
+  echo "::error::pkgs/library-names.json is not what the packages install, which is:"
+  cat "$out"
+  status=1
+fi
 
 number='[0-9]+\.[0-9]+(\.[0-9]+)?'
 for build in "" -ninja; do
