@@ -1,7 +1,6 @@
-# A program that links libgreet -- the buildInputs proof.  nova-nix must build
-# libgreet first, then build greeter with libgreet's include/ on CPPFLAGS and
-# lib/ on LDFLAGS so the compiler finds greet.h and the linker resolves -lgreet.
-# This is one package depending on another package nova-nix built from source.
+# A C program that links libgreet, a static library, through buildInputs: the
+# stdenv puts libgreet's include directory on CPPFLAGS and its lib directory
+# on LDFLAGS.
 #
 # The makefile's prefix is /usr/local unless given one, and the install phase
 # passes make none of its own, so the package gives it the output.

@@ -1,8 +1,5 @@
-# GNU sed through the stdenv -- the generalization proof.  A second,
-# different package (and a .tar.xz, exercising the xz decompression of
-# busybox's tar), built with the same two-line mkDerivation as hello.  If
-# this works with no new machinery, nova-nix has a real stdenv, not a hello
-# special-case.
+# GNU sed, built by the stdenv's default phases.  The sed a build runs is
+# busybox's applet, not this one.
 { stdenv, fetchurl }:
 let
   version = "4.10";

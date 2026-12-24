@@ -4,7 +4,7 @@
 # pkgs/build-support/fetchurl/mirrors.nix at commit
 # 50ab793786d9de88ee30ec4e4c24fb4236fc2674, comments included.  Refresh by
 # copying the set again from a newer nixpkgs and updating the commit here.
-# builtin:fetchurl speaks HTTP only, so fetchurl.nix leaves an ftp:// host
+# builtin:fetchurl speaks HTTP only, so mirror-urls.nix leaves an ftp:// host
 # out of the expansion; the entry stays so the copy diffs cleanly.
 {
   gnu = [
