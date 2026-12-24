@@ -1,11 +1,11 @@
 # The Rust toolchain, read back as the build driver reads it: what rustc,
-# cargo, libgcc_eh.a, winpthreads, the vendored crates and
+# cargo, libgcc_eh.a, winpthreads, cargo-auditable, the vendored crates and
 # tests/ladder/rust.nix's checks add to the closure of the tools and the
 # stdenv they are built with.  The leaves it adds are the archives of rustc,
-# rust-std and cargo and the crates the checks' lock names, each fetched
-# fixed-output at the hash its upstream publishes, and it reads no input
+# rust-std and cargo, cargo-auditable's source and the crates its lock and
+# the checks' lock name, each fetched fixed-output, and it reads no input
 # source but the two builder scripts and config.site every package made with
-# the stdenv has, the vendor script, the checks' workspace and their lock,
+# the stdenv has, the vendor script, the checks' workspace, the two locks,
 # and what evaluation writes as text.  The checks are built by cargo with the
 # ladder's GCC as the linker and with flags that name the ladder's dlltool,
 # libgcc_eh.a and libpthread.a, in no variable that Windows folds into
@@ -22,6 +22,12 @@ let
   pthreadsName = "mingw-w64-pthreads-14.0.0";
   vendorName = "vendor";
   checksName = "rust-checks-0.0.0";
+  auditableName = "cargo-auditable-0.7.8";
+  auditableSource = [
+    "source"
+    "https://github.com/rust-secure-code/cargo-auditable/archive/refs/tags/v0.7.8.tar.gz"
+    "sha256-kKOghgHVWiq6xJuEu8YBrJDFls2t9ZOreqK0q82Bs10="
+  ];
   rustcArchive = "rustc-1.100.1-x86_64-pc-windows-gnu.tar.gz";
   standardArchive = "rust-std-1.100.1-x86_64-pc-windows-gnu.tar.gz";
   cargoArchive = "cargo-1.100.1-x86_64-pc-windows-gnu.tar.gz";
@@ -45,15 +51,25 @@ let
       checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64";
     }
   ];
+  # The crates.io crates cargo-auditable's own lock names.
+  auditableCrates = builtins.filter (crate: crate ? source)
+    (builtins.fromTOML (builtins.readFile ../../pkgs/by-name/ca/cargo-auditable/Cargo.lock)).package;
   crateDirectory = crate: "${crate.name}-${crate.version}";
   crateArchive = crate: "crate-${crateDirectory crate}.tar.gz";
   distribution = "https://static.rust-lang.org/dist/2026-11-27/";
+
+  crateFetch = crate: [
+    (crateArchive crate)
+    "https://static.crates.io/crates/${crate.name}/${crate.version}/download"
+    crate.checksum
+  ];
 
   # Each archive with the URL it is fetched from and the hash its derivation
   # fixes: for each toolchain archive the SRI form of the SHA-256 that
   # upstream's manifest publishes, and for each crate the hex SHA-256 its
   # lock entry records.
   archives = [
+    auditableSource
     [
       rustcArchive
       "${distribution}${rustcArchive}"
@@ -70,11 +86,13 @@ let
       "sha256-HHt1HtQMdENYvszAnNA3ZjzMJaNRwD7Rq0wZ3v1P7PY="
     ]
   ]
-  ++ map (crate: [
-    (crateArchive crate)
-    "https://static.crates.io/crates/${crate.name}/${crate.version}/download"
-    crate.checksum
-  ]) crates;
+  # A crate both locks name is one fetch.
+  ++ map crateFetch (
+    crates
+    ++ builtins.filter (
+      crate: !(builtins.elem (crateDirectory crate) (map crateDirectory crates))
+    ) auditableCrates
+  );
 
   busyboxRoot = "pkgs.busybox-w32";
   gnumakeRoot = "pkgs.gnumake";
@@ -112,6 +130,13 @@ let
       builtins.head found;
   outputNamed = name: (named name).env.out;
   checks = named checksName;
+  # Each package's vendor derivation has the one name, so a package's is the
+  # one its cargoDeps names.
+  vendorOf =
+    package:
+    builtins.head (
+      builtins.filter (drv: drv.name == vendorName && drv.env.out == package.env.cargoDeps) added
+    );
 
   gcc = g.outputOf gccNativeRoot;
   binutils = g.outputOf binutilsNativeRoot;
@@ -136,6 +161,8 @@ runTests {
         cargoName
         libgccEhName
         pthreadsName
+        auditableName
+        vendorName
         vendorName
         checksName
       ]
@@ -147,12 +174,12 @@ runTests {
     expected = [ ];
   };
 
-  "the leaves it adds are the archives of rustc, rust-std and cargo and the crates the lock names, each fetched fixed-output from upstream at its published hash" = {
+  "the leaves it adds are the archives of rustc, rust-std and cargo, cargo-auditable's source and the crates the two locks name, each fetched fixed-output at its hash" = {
     expr = [
       (g.normalised (
         map (drv: [
           drv.name
-          (g.variable "url" drv)
+          (g.variable (if drv.builder == "builtin:fetchzip" then "urls" else "url") drv)
           (g.variable "outputHash" drv)
         ]) (builtins.filter g.isLeaf added)
       ))
@@ -168,13 +195,14 @@ runTests {
   # package's configure reads, the vendor script, the script that looks for a
   # cargo configuration above the build's directory, the checks' workspace and
   # the lock the vendored crates are those of.
-  "it reads no input source but what evaluation writes as text, the builder scripts and config.site of a package made with the stdenv, the vendor script, the checks' workspace and their lock" = {
+  "it reads no input source but what evaluation writes as text, the builder scripts and config.site of a package made with the stdenv, the vendor script, the checks' workspace and the two locks" = {
     expr = {
       copied = g.copiedSourcesOnce added;
       written = g.writtenSources added;
     };
     expected = {
       copied = g.sorted [
+        "Cargo.lock"
         "Cargo.lock"
         "ancestor-cargo-config.sh"
         "config.site"
@@ -252,7 +280,7 @@ runTests {
   "the vendor derivation of the checks' lock has each crate's archive, directory and checksum, in the lock's order, as a list passed as a file, and runs vendor.sh under busybox's sh" = {
     expr =
       let
-        drv = named vendorName;
+        drv = vendorOf checks;
       in
       [
         (drv.env ? crates)
@@ -272,15 +300,22 @@ runTests {
     ];
   };
 
-  "the checks build with rustc and cargo, take their crates from vendor and link with gcc-native-x86_64's gcc.exe" = {
+  "the checks build with rustc, cargo and cargo-auditable, take their crates from vendor and link with gcc-native-x86_64's gcc.exe" = {
     expr = map (name: g.variable name checks) [
       "buildInputs"
       "cargoDeps"
       "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER"
     ];
     expected = [
-      "${outputNamed rustcName} ${outputNamed cargoName} ${outputNamed pthreadsName}"
-      (outputNamed vendorName)
+      (builtins.concatStringsSep " " (
+        map outputNamed [
+          rustcName
+          cargoName
+          pthreadsName
+          auditableName
+        ]
+      ))
+      (vendorOf checks).env.out
       "${gcc}/bin/gcc.exe"
     ];
   };
@@ -355,9 +390,9 @@ runTests {
     ];
   };
 
-  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the vendor directory's hash overwritten and the debugging information stripped" = {
+  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the vendor directory's hash overwritten and the debugging information stripped, if each has the list of its crates" = {
     expr = [
-      (builtins.filter (line: g.hasPrefix "cargo build" line || g.hasPrefix "export CARGO_TARGET" line) (
+      (builtins.filter (line: g.hasPrefix "cargo auditable build" line || g.hasPrefix "export CARGO_TARGET" line) (
         g.linesOf "buildPhase" checks
       ))
       (g.linesOf "installPhase" checks)
@@ -365,7 +400,7 @@ runTests {
     expected = [
       [
         "export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS=\"$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build --remap-path-prefix=$cargoDeps=/build/vendor\""
-        "cargo build --frozen --release --jobs \"$NIX_BUILD_CORES\""
+        "cargo auditable build --frozen --release --jobs \"$NIX_BUILD_CORES\""
       ]
       [
         "mkdir -p \"$prefix/bin\""
@@ -378,7 +413,25 @@ runTests {
         "fi"
         "done"
         "\"$STRIP\" -p --strip-debug \"$prefix\"/bin/*.exe"
+        "for program in \"$prefix\"/bin/*.exe; do"
+        "sections=$(\"$OBJDUMP\" -h \"$program\")"
+        "[[ $sections == *' .dep-v0 '* ]] || {"
+        "echo \"\${program##*/} has no list of its crates from cargo auditable; auditable = false builds without the list\" >&2"
+        "exit 1"
+        "}"
+        "done"
       ]
+    ];
+  };
+
+  "the checks look for the list in each program, and cargo-auditable, which builds without it, does not" = {
+    expr = map (drv: builtins.any (g.hasInfix ".dep-v0") (g.linesOf "installPhase" drv)) [
+      checks
+      (named auditableName)
+    ];
+    expected = [
+      true
+      false
     ];
   };
 }

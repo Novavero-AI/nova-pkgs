@@ -2126,9 +2126,9 @@ jobs:
   # the public cache.
   #
   # This stage's job took about 25 minutes on the ARM64 leg under its
-  # emulators, about 4 of them building the Rust program, in a measurement
-  # made with busybox's sh as every build's shell and not bash.  The timeout
-  # is 50 minutes.
+  # emulators, in a measurement made with busybox's sh as every build's shell
+  # and not bash, and without cargo-auditable, which the Rust program's build
+  # compiles first.  The timeout is 50 minutes.
   # ---------------------------------------------------------------------------
   stdenv-windows:
     name: Stdenv
@@ -2533,11 +2533,12 @@ jobs:
       # toolchain, whose rungs the record below does not read.
       # The audit below covers its build, and the publish after the audit
       # pushes its outputs with those of the stage's other checks.  The
-      # Mes stage's source step leaves out the Rust toolchain's archives
-      # (ladder-sources.nix), and the program's crate belongs to no package,
-      # so no handoff holds them.  In seed mode the build fetches them from
-      # their upstream hosts, and in substitute mode it takes each the public
-      # cache holds from it and fetches the rest.
+      # Mes stage's source step leaves out the Rust toolchain's archives and
+      # cargo-auditable's sources (ladder-sources.nix), and the program's
+      # crate belongs to no package, so no handoff holds them.  In seed mode
+      # the build fetches them from their upstream hosts, and in substitute
+      # mode it takes each the public cache holds from it and fetches the
+      # rest.
       - name: A Rust program built with the stdenv's toolchain runs and prints what the answer says
         shell: bash
         run: |

@@ -33,6 +33,11 @@ fn vendored_object() -> PathBuf {
 
 fn main() {
     println!("cargo::rustc-env=CHECKS_BUILD_SCRIPT=ran");
+    // An argument longer than the 32767 characters of a Windows command line,
+    // so that cargo hands rustc this program's arguments in a file, as it does
+    // for a program of a few hundred crates.  cargo-auditable, which wraps
+    // rustc, has to read them there to know that it is building a program.
+    println!("cargo::rustc-check-cfg=cfg(long, values(\"{}\"))", "x".repeat(32_768));
     // A C source compiled through the cc crate, as crates that wrap a C
     // library compile theirs, and linked into the program.
     cc::Build::new()

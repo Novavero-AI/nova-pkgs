@@ -3,7 +3,8 @@
 # names ({ lockFile = ./Cargo.lock; }, see ./import-cargo-lock.nix), which
 # are fetched before the build and which cargo, run --frozen, takes from the
 # store.  The output's bin holds each program the package builds, with its
-# debugging information stripped.
+# debugging information stripped.  The package has version as an attribute of
+# its own, which stays out of its derivation.
 #
 # Each of these may be given too, with the name and the meaning nixpkgs'
 # buildRustPackage gives it:
@@ -19,6 +20,16 @@
 #                         before installing.  It is off unless asked for,
 #                         where nixpkgs has it on, so that a recipe that does
 #                         not name it builds without running tests.
+#   meta                  the package's description, homepage and so on, an
+#                         attribute of its own like version
+#   auditable             builds with cargo auditable, which links into each
+#                         program a list of the crates it depends on, as
+#                         compressed JSON in a section named .dep-v0, and
+#                         fails if a program has no such section.  cargo
+#                         auditable makes the list from the features of the
+#                         program's own crate, so a crate that only a feature
+#                         set elsewhere turns on can be missing from it.  On
+#                         unless turned off.
 #
 # rustc compiles and links for x86_64-pc-windows-gnu, and links with the
 # ladder's GCC and binutils instead of the toolchain upstream builds with:
@@ -102,6 +113,7 @@
   binutils-native-x86_64,
   gcc-native-x86_64,
   mingw-w64-pthreads,
+  cargo-auditable,
 }:
 {
   pname,
@@ -113,9 +125,27 @@
   buildFeatures ? [ ],
   buildNoDefaultFeatures ? false,
   doCheck ? false,
+  auditable ? true,
+  meta ? { },
 }:
 let
   cargoDeps = importCargoLock cargoLock;
+
+  # The tests run under cargo auditable too, since cargo compiles the
+  # workspace's crates anew where the program that wraps rustc changes.
+  cargoCommand = if auditable then "cargo auditable" else "cargo";
+
+  # cargo auditable says nothing where it leaves a program's list out, so the
+  # install phase looks for its section in each program.
+  listCheck = if !auditable then "" else ''
+    for program in "$prefix"/bin/*.exe; do
+      sections=$("$OBJDUMP" -h "$program")
+      [[ $sections == *' .dep-v0 '* ]] || {
+        echo "''${program##*/} has no list of its crates from cargo auditable; auditable = false builds without the list" >&2
+        exit 1
+      }
+    done
+  '';
 
   # The features, as words after a cargo command.
   featureFlags =
@@ -144,7 +174,7 @@ let
       mkdir "$NIX_BUILD_TOP/programs"
       cp target/release/*.exe "$NIX_BUILD_TOP/programs"
       export RUSTDOCFLAGS="$linkFlags$nativeSearch"
-      cargo test --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
+      ${cargoCommand} test --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
       rm target/release/*.exe
       cp "$NIX_BUILD_TOP"/programs/*.exe target/release
     '';
@@ -155,13 +185,15 @@ let
   attributes = {
     name = "${pname}-${version}";
 
-    inherit src cargoDeps;
+    inherit src cargoDeps meta;
+    passthru = { inherit version; };
 
     buildInputs = [
       rustc
       cargo
       mingw-w64-pthreads
     ]
+    ++ (if auditable then [ cargo-auditable ] else [ ])
     ++ buildInputs;
 
     dontConfigure = true;
@@ -216,7 +248,7 @@ let
       prefixMaps="-ffile-prefix-map=$NIX_BUILD_TOP=/build -ffile-prefix-map=$cargoDeps=/build/vendor"
       export CFLAGS_x86_64_pc_windows_gnu+=" $CPPFLAGS $prefixMaps"
       export CXXFLAGS_x86_64_pc_windows_gnu="$CPPFLAGS $prefixMaps"
-      ${toolEnvironment}cargo build --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
+      ${toolEnvironment}${cargoCommand} build --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
     '';
 
     # sed -b keeps the CR of each CR LF, which busybox-w32's sed drops without
@@ -234,7 +266,8 @@ let
         fi
       done
       "$STRIP" -p --strip-debug "$prefix"/bin/*.exe
-    '';
+    ''
+    + listCheck;
   };
 
   package = stdenv.mkDerivation (

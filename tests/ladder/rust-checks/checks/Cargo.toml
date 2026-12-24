@@ -10,6 +10,9 @@ checks-macros = { path = "../checks-macros" }
 itoa = "1.0.19"
 shlex = "1.3.0"
 
+[target.'cfg(unix)'.dependencies]
+checks-unix = { path = "../checks-unix" }
+
 [build-dependencies]
 # A release that does not read CPPFLAGS, as many lock files pin, so that the
 # C source finds winpthreads' headers only through the flags buildRustPackage

@@ -6,7 +6,8 @@
 # missing from it is one every run fetches from its upstream host.  A
 # package's derivations are its value and the attributes at most two sets
 # below it, as tinycc.boot0.libs is.  ci/ladder-sources.nix is that list less
-# what only Rust builds fetch, the archives of rustc, rust-std and cargo.
+# what only Rust builds fetch: the archives of rustc, rust-std and cargo, and
+# cargo-auditable's source and crates.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
@@ -36,6 +37,14 @@ let
     "rust-std-1.100.1-x86_64-pc-windows-gnu.tar.gz"
     "cargo-1.100.1-x86_64-pc-windows-gnu.tar.gz"
   ];
+  # cargo-auditable's source, and each crates.io crate its lock names.
+  auditableLock = builtins.fromTOML (builtins.readFile ../../pkgs/by-name/ca/cargo-auditable/Cargo.lock);
+  auditableSources = [
+    "source"
+  ]
+  ++ map (crate: "crate-${crate.name}-${crate.version}.tar.gz") (
+    builtins.filter (crate: crate ? source) auditableLock.package
+  );
 in
 runTests {
   "sources.nix lists every source the package set fetches, and no other" = {
@@ -58,8 +67,8 @@ runTests {
     expected = [ ];
   };
 
-  "ladder-sources.nix is the list without the archives of rustc, rust-std and cargo" = {
+  "ladder-sources.nix is the list without the archives of rustc, rust-std and cargo and cargo-auditable's sources" = {
     expr = g.sorted (map nameOf (builtins.filter (file: !(builtins.elem file ladder)) listed));
-    expected = g.sorted rustArchives;
+    expected = g.sorted (rustArchives ++ auditableSources);
   };
 }

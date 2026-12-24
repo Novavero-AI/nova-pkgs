@@ -61,6 +61,19 @@ The first build downloads the Rust toolchain and the crates, then compiles.
 `.\result` links the output, whose `bin` holds each program the package
 builds, with its debugging information stripped.
 
+Each program also holds a list of the crates it depends on, with their
+versions, which
+[cargo-auditable](https://github.com/rust-secure-code/cargo-auditable) writes
+and vulnerability scanners such as `cargo audit bin` and Trivy read. The list
+can miss a crate that is built only because of a feature set outside the
+program's own package: a feature of another workspace member, or a
+dependency's feature named in `buildFeatures`, such as `engine/net`.
+
+`auditable = false;` builds without the list. It is the way out if a build stops
+because a program has no list, or with `Failed to invoke rustc!` and
+`os error 206`: cargo-auditable adds to `rustc`'s command line, which Windows
+limits to 32,767 characters.
+
 ## Try it on supernova
 
 [supernova](https://github.com/Novavero-AI/supernova) is a small full-screen

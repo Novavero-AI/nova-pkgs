@@ -1,0 +1,1 @@
+- **A program built with `buildRustPackage` carries a list of its crates.** It builds with `cargo auditable`, as nixpkgs' does, so a vulnerability scanner can report on the built program. `auditable = false` leaves the list out.

@@ -17,12 +17,17 @@ version = "0.0.0"
 dependencies = [
  "cc",
  "checks-macros",
+ "checks-unix",
  "itoa",
  "shlex",
 ]
 
 [[package]]
 name = "checks-macros"
+version = "0.0.0"
+
+[[package]]
+name = "checks-unix"
 version = "0.0.0"
 
 [[package]]
