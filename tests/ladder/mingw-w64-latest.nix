@@ -24,25 +24,24 @@
 # compiled.
 #
 # hello has gcc10's driver compile hello.c and link it against this
-# runtime, given its directories as GCC's build gives a compiler it links
-# the target libraries' runtime with (FLAGS_FOR_TARGET in configure.ac,
-# GCC 10.4.0): -B before the runtime's library directory, where the driver
-# finds crt2.o and the libraries first, and -isystem before the headers'.
-# gcc10 holds v8.0.3's in its own prefix, which the driver reads after
-# these.  The program prints the release and the msvcrt.dll version the
-# headers name, and calls the three functions whose builtins GCC 4.6.4
-# lacks (see pkgs/ladder/mingw-w64-crt-latest), each compiled
+# runtime, given its directories as GCC's own build gives them to the compiler
+# it builds the target libraries with: -B before the runtime's library
+# directory, where the driver finds crt2.o and the libraries first, and
+# -isystem before the headers'.  gcc10 holds v8.0.3's in its own prefix, which
+# the driver reads after these.  The program prints the release and the
+# msvcrt.dll version the headers name, and calls the three functions whose
+# builtins GCC 4.6.4 lacks (see pkgs/ladder/mingw-w64-headers), each compiled
 # into the runtime's libraries and not imported: gettimeofday, which it
 # compares with msvcrt.dll's time; _recalloc, which keeps two values and
-# zeroes what it adds, and returns NULL for a size whose product
-# overflows; and _byteswap_ushort.  The script writes what the program
-# prints and its exit status, the DLLs it imports, which are msvcrt.dll
-# and kernel32.dll alone, the three functions in its symbol table, each
-# with the underscore i386 Windows puts before a C symbol, and how many
-# debugging sections it has, which is none.  The answer,
-# tests/ladder/mingw-w64-latest-hello-answer.txt, is derived: the program's
-# lines are what MinGW-w64's headers and sources define it to print, and
-# the DLLs, symbols and sections follow from the configuration.
+# zeroes what it adds, and returns NULL for a size whose product overflows;
+# and _byteswap_ushort.  The script writes what the program prints and its
+# exit status, the DLLs it imports, which are msvcrt.dll and kernel32.dll
+# alone, the three functions in its symbol table, each with the underscore
+# i386 Windows puts before a C symbol, and how many debugging sections it has,
+# which is none.  The answer, tests/ladder/mingw-w64-latest-hello-answer.txt,
+# is derived: the program's lines are what MinGW-w64's headers and sources
+# define it to print, and the DLLs, symbols and sections follow from the
+# configuration.
 let
   inherit (import ../.. { })
     stage0-pe32

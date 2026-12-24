@@ -1,27 +1,15 @@
-# MinGW-w64's opendir, readdir and closedir for a program tinycc-native
-# compiles: mingw-w64-crt/misc/dirent.c of the v8.0.3 release, as it is, in
-# a library a link names, beside the dirent.h it is compiled against.
+# MinGW-w64's opendir, readdir and closedir as a library for a program
+# tinycc-native compiles, with the dirent.h that goes with it.  GCC's cc1 is
+# that program: libcpp reads a directory of precompiled headers, and
+# msvcrt.dll has no directory stream.  MinGW-w64 has one in libmingwex.a,
+# which tcc does not link.
 #
-# msvcrt.dll has no directory stream.  MinGW-w64 defines one in this file,
-# over msvcrt's _findfirst and _findnext, and archives it in libmingwex.a,
-# which its GCC links every program with; tcc links no such library.  GCC's
-# cc1 is the program here: libcpp reads a directory of precompiled headers
-# through it (libcpp/files.c).
+# TinyCC's own dirent.h is not the header for this file (include/dirent.h says
+# why).  A package that links the library names this output in buildInputs,
+# which puts MinGW-w64's header before TinyCC's.
 #
-# TinyCC's own dirent.h is not the header for this file.  It declares the
-# struct dirent of an older MinGW-w64, whose d_name is a pointer into the
-# DIR (struct dirent in win32/include/dirent.h), and this file fills an
-# array of 260 characters (_topendir and _treaddir in dirent.c).  Against
-# TinyCC's header it compiles without a warning and readdir copies each name
-# through a pointer nothing sets.  So the output carries include/dirent.h,
-# MinGW-w64's declarations at v8.0.3, and a package that links the library
-# reads that header in place of TinyCC's by naming this output in
-# buildInputs.
-#
-# The source is fetched alone, as busybox-w32 fetches the mingw-w64-crt
-# sources it links, from the GitHub mirror of MinGW-w64's repository at the
-# commit its v8.0.3 tag names: the same bytes as the file in the release
-# archive mingw-w64-headers unpacks.  It is in the public domain.
+# The source is one file of the release mingw-w64-headers unpacks, fetched by
+# itself.  It is in the public domain.
 {
   fetchurl,
   stage0-pe32,
