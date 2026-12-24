@@ -6,10 +6,10 @@
 #
 # The bootstrap stdenv builds it (pkgs/top-level/default.nix), in the Bash
 # stage, so the package set's stdenv can run it in every package's fixup
-# and still runs nothing the ladder did not build.  The bootstrap stdenv's
-# fixup copies DLLs beside a program and runs no dllpath, so building
-# dllpath never needs dllpath.  It is C, not Rust: every build runs it, and a
-# Rust program would bring the prebuilt rustc into every package's closure.
+# and still runs nothing the ladder did not build.  The bootstrap stdenv has
+# no fixup, so building dllpath never needs dllpath.  It is C, not Rust: every
+# build runs it, and a Rust program would bring the prebuilt rustc into every
+# package's closure.
 #
 # The build runs dllpath's tests (make check) before it installs, so a
 # change that breaks dllpath fails here, at every build of the package, and
