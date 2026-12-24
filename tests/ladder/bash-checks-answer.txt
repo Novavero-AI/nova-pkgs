@@ -16,6 +16,17 @@ greet exited 4
 relay copied [first]
 relay copied [second]
 no-such-command exited 127
+a missing file: if 127, or 127, PIPESTATUS 127, substitution 127, pipeline 127 0, background 127, ERR trap 127, exited 127
+a folder: if 126, or 126, PIPESTATUS 126, substitution 126, pipeline 126 0, background 126, ERR trap 126, exited 126
+a file that is no program: if 126, or 126, PIPESTATUS 126, substitution 126, pipeline 126 0, background 126, ERR trap 126, exited 126
+a script whose interpreter is missing: if 126, or 126, PIPESTATUS 126, substitution 126, pipeline 126 0, background 126, ERR trap 126, exited 126
+the error: ./no-interpreter: /no/such/interpreter: bad interpreter: No such file or directory
+a name too long: if 126, or 126, PIPESTATUS 126, substitution 126, pipeline 126 0, background 126, ERR trap 126, exited 126
+an argument too long: if 126, or 126, PIPESTATUS 126, substitution 126, pipeline 126 0, background 126, ERR trap 126, exited 126
+a command there is none of: if 127, or 127, PIPESTATUS 127, substitution 127, pipeline 127 0, background 127, ERR trap 127, exited 127
+the shell goes on
+a script that ends with a missing file exited 127
+a redirection that fails: status and PIPESTATUS [1 1]
 a redirection with a command substitution: status and PIPESTATUS [3 3], the file says [written]
 a redirection with a process substitution to read: status and PIPESTATUS [3 3], the file says [written]
 a redirection with a process substitution to write: status and PIPESTATUS [3 3], the file says [written]

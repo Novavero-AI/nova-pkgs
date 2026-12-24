@@ -97,6 +97,56 @@ status=0
 no-such-command 2> /dev/null || status=$?
 echo "no-such-command exited $status"
 
+# A program that cannot be started gives 127 if its file is not there and 126
+# for any other reason.  Under set -e the status decides whether the shell goes
+# on, as any command's does: in a condition it does, and an ERR trap runs where
+# the shell ends.
+start () {
+  set -e
+  trap 'echo "ERR trap $?"' ERR
+  if "$@"; then echo started; else echo "if $?"; fi
+  while "$@"; do echo started; done
+  ! "$@"
+  "$@" && echo started
+  "$@" || echo "or $?, PIPESTATUS ${PIPESTATUS[*]}"
+  echo "substitution $("$@" || echo "$?")"
+  "$@" | probe cat
+  echo "pipeline ${PIPESTATUS[*]}"
+  "$@" &
+  wait "$!" || echo "background $?"
+  "$@"
+  echo "went on"
+}
+show_start () {
+  local label=$1 got status=0
+  shift
+  start "$@" > start.out 2> start.err &
+  wait "$!" || status=$?
+  got=$(< start.out)
+  echo "$label: ${got//$'\n'/, }, exited $status"
+}
+printf '\1\0\2' > no-program
+printf '#!/no/such/interpreter\necho started\n' > no-interpreter
+printf -v long_name '%0300d' 0
+printf -v long_argument '%02000000d' 0
+show_start "a missing file" ./no-such-program
+show_start "a folder" "$PWD"
+show_start "a file that is no program" ./no-program
+show_start "a script whose interpreter is missing" ./no-interpreter
+while IFS= read -r line; do
+  echo "the error: ${line#*: }"
+  break
+done < start.err
+show_start "a name too long" "./$long_name"
+show_start "an argument too long" probe args 0 "$long_argument"
+show_start "a command there is none of" no-such-command
+status=0
+"$shell" -c 'set -e; ./no-such-program || echo "the shell goes on"; ./no-such-program; echo "went on"' 2> start.err || status=$?
+echo "a script that ends with a missing file exited $status"
+got=
+probe args 0 2> start.err < no-such-file || got="$? ${PIPESTATUS[*]}"
+echo "a redirection that fails: status and PIPESTATUS [$got]"
+
 # The shell waits for a program whose redirections hold a substitution, as it
 # does for any other: it has the program's exit status, and what the program
 # wrote is there.  The program takes a while to write its file.

@@ -99,7 +99,7 @@
  #endif
  
  #if defined (JOB_CONTROL)
-@@ -5767,7 +5798,117 @@
+@@ -5767,7 +5798,130 @@
  #  define NOTFOUND_HOOK "command_not_found_handle"
  #endif
  
@@ -126,6 +126,16 @@
 +  return 1;
 +}
 +
++/* No program was started, and a child would have exited with STATUS: record
++   that as waiting for the child would. */
+ static int
++program_not_started (int status)
++{
++  last_made_pid = NO_PID;
++  set_pipestatus_from_exit (status);
++  return (status);
++}
++
 +/* Run COMMAND, the file the search for PATHNAME found, or 0 if it found
 +   none, as a forked child would run it: with REDIRECTS, and without the
 +   descriptors in FDS_TO_CLOSE.  The shell makes the redirections its own
@@ -135,13 +145,13 @@
 +   A simple command in a pipeline or the background forks before it gets
 +   here (execute_simple_command), so no pipe or asynchronous command
 +   reaches it. */
- static int
++static int
 +spawn_disk_command (char *command, char *pathname, WORD_LIST *words,
 +		    REDIRECT *redirects, struct fd_bitmap *fds_to_close)
 +{
 +  REDIRECT *saved_undo_list;
 +  char **args;
-+  int result, redirection_failed;
++  int result, redirection_failed, exit_on_error;
 +  pid_t async_pid;
 +
 +  /* As make_child does: a program reading the script's input reads on
@@ -158,8 +168,7 @@
 +    {
 +      undo_partial_redirects ();
 +      dispose_exec_redirects ();
-+      last_made_pid = NO_PID;
-+      return (EXECUTION_FAILURE);
++      return (program_not_started (EXECUTION_FAILURE));
 +    }
 +
 +  saved_undo_list = redirection_undo_list;
@@ -186,7 +195,12 @@
 +      /* The vector borrows the words' strings, which WORDS still owns. */
 +      args = strvec_from_word_list (words, 0, 0, (int *)NULL);
 +      spawn_exclude = fds_to_close;
++      /* With set -e, report_error exits.  In a child that is all it ends, so
++	 here the message is only written, and the shell goes by RESULT. */
++      exit_on_error = exit_immediately_on_error;
++      exit_immediately_on_error = 0;
 +      result = shell_execve (command, args, export_env);
++      exit_immediately_on_error = exit_on_error;
 +      spawn_exclude = (struct fd_bitmap *)NULL;
 +      free (args);
 +    }
@@ -208,8 +222,7 @@
 +      spawned_pid = NO_PID;
 +      return (EXECUTION_SUCCESS);
 +    }
-+  last_made_pid = NO_PID;
-+  return (result);
++  return (program_not_started (result));
 +}
 +#endif /* _WIN32 */
 +
@@ -217,7 +230,7 @@
  execute_disk_command (WORD_LIST *words, REDIRECT *redirects, char *command_line,
  		      int pipe_in, int pipe_out, int async,
  		      struct fd_bitmap *fds_to_close, int cmdflags)
-@@ -5822,6 +5963,20 @@
+@@ -5822,6 +5976,20 @@
    else if (command == 0 && notfound_str == 0)	/* make sure */
      init_notfound_str ();
  
@@ -238,7 +251,7 @@
    /* We have to make the child before we check for the non-existence
       of COMMAND, since we want the error messages to be redirected. */
    /* If we can get away without forking and there are no pipes to deal with,
-@@ -5928,7 +6083,14 @@
+@@ -5928,7 +6096,14 @@
  	 leave it there, in the same format that the user used to
  	 type it in. */
        args = strvec_from_word_list (words, 0, 0, (int *)NULL);
@@ -253,7 +266,7 @@
      }
    else
      {
-@@ -6023,6 +6185,30 @@
+@@ -6023,6 +6198,40 @@
        size_increment = 2;
      }
  
@@ -274,7 +287,17 @@
 +    for (i = 1; i < n; i++)
 +      nargs[j++] = args[i];
 +    nargs[j] = (char *)NULL;
-+    r = shell_execve (execname, nargs, env);
++    if (EXECVE (execname, nargs, env) == 0)
++      r = EXECUTION_SUCCESS;
++    else if (errno == ENOENT || errno == EACCES)
++      {
++	/* As where the system starts scripts: the script is there, so the
++	   status is not that of a missing command. */
++	sys_error ("%s: %s: %s", command, execname, _("bad interpreter"));
++	r = EX_NOEXEC;
++      }
++    else
++      r = shell_execve (execname, nargs, env);	/* a script, or an error */
 +    free (nargs);
 +    FREE (firstarg);
 +    free (execname);
@@ -284,7 +307,7 @@
    larry = strvec_len (args) + size_increment;
    args = strvec_resize (args, larry + 1);
  
-@@ -6041,6 +6227,7 @@
+@@ -6041,6 +6250,7 @@
    args[larry] = (char *)NULL;
  
    return (shell_execve (execname, args, env));
@@ -292,7 +315,7 @@
  }
  #undef STRINGCHAR
  #undef WHITECHAR
-@@ -6130,7 +6317,11 @@
+@@ -6130,7 +6340,11 @@
    size_t larray;
  
    SETOSTYPE (0);		/* Some systems use for USG/POSIX semantics */
@@ -305,7 +328,7 @@
    i = errno;			/* error from execve() */
    CHECK_TERMSIG;
    SETOSTYPE (1);
-@@ -6235,6 +6426,26 @@
+@@ -6235,6 +6449,26 @@
  
    /* We have committed to attempting to execute the contents of this file
       as shell commands. */
