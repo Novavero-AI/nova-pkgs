@@ -213,20 +213,7 @@ stdenv
           # build uses (ci/unused-prebuilt.json).
           unusedPrebuilt = unusedPrebuilt (attrs.src or null);
         }
-        # Parallel installing follows parallel building unless the package
-        # says otherwise, as nixpkgs' mkDerivation sets it.
-        // (
-          if attrs.enableParallelBuilding or false then
-            { enableParallelInstalling = attrs.enableParallelInstalling or true; }
-          else
-            { }
-        )
       )
-      // {
-        # What the package fetches, which ci/sources.nix collects: its src,
-        # unless that is a path in the tree.
-        srcs = if (attrs.src or null) ? outputHash then [ attrs.src ] else [ ];
-      }
   );
 
   # What the stdenv fetches, with a package's: setup.sh.

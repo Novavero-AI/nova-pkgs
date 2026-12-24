@@ -94,6 +94,14 @@ rec {
   #
   # The package is derive's derivation, with:
   #   name           pname-version, when the attributes give no name
+  #   enableParallelInstalling
+  #                  set where the attributes set enableParallelBuilding,
+  #                  unless they say otherwise, as nixpkgs' mkDerivation
+  #                  sets it
+  #   srcs           what the package fetches, which ci/sources.nix
+  #                  collects: its src, unless that is a path in the tree.
+  #                  An srcs among the attributes reaches the builder alone,
+  #                  so a package that fetches more sets srcs on the result
   #   meta           kept out of the attributes derive sees, since a
   #                  derivation would put a set in the builder's
   #                  environment, and kept on the package
@@ -109,11 +117,20 @@ rec {
         let
           attrs = rattrs (attrs // { inherit finalPackage overrideAttrs; });
           name = attrs.name or "${attrs.pname}-${attrs.version}";
-          derivationAttrs = (builtins.removeAttrs attrs [ "meta" "passthru" ]) // { inherit name; };
+          parallelInstalling =
+            if attrs.enableParallelBuilding or false then
+              { enableParallelInstalling = attrs.enableParallelInstalling or true; }
+            else
+              { };
+          derivationAttrs =
+            (builtins.removeAttrs attrs [ "meta" "passthru" ]) // parallelInstalling // { inherit name; };
           passthru = attrs.passthru or { };
 
           finalPackage =
             derive derivationAttrs
+            // {
+              srcs = if (attrs.src or null) ? outputHash then [ attrs.src ] else [ ];
+            }
             // passthru
             // {
               inherit overrideAttrs passthru;
