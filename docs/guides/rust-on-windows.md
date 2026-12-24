@@ -64,10 +64,12 @@ builds, with its debugging information stripped.
 Each program also holds a list of the crates it depends on, with their
 versions, which
 [cargo-auditable](https://github.com/rust-secure-code/cargo-auditable) writes
-and vulnerability scanners such as `cargo audit bin` and Trivy read. The list
-can miss a crate that is built only because of a feature set outside the
-program's own package: a feature of another workspace member, or a
-dependency's feature named in `buildFeatures`, such as `engine/net`.
+and vulnerability scanners such as `cargo audit bin` and Trivy read.
+`.\result\share\cargo-auditable\NAME.dep-v0` holds the same list for
+`NAME.exe`, as JSON compressed with zlib. The list can miss a crate that is
+built only because of a feature set outside the program's own package: a
+feature of another workspace member, or a dependency's feature named in
+`buildFeatures`, such as `engine/net`.
 
 `auditable = false;` builds without the list. It is the way out if a build stops
 because a program has no list, or with `Failed to invoke rustc!` and

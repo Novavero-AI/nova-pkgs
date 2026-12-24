@@ -728,7 +728,8 @@ jobs:
         run: '"$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/rust.nix -A checks --check'
 
       # The build fails when checks.exe carries no list of its crates, or one
-      # that differs from tests/ladder/rust-checks-dependencies.json.
+      # that differs from tests/ladder/rust-checks-dependencies.json or from
+      # the output's checks.dep-v0.
       - name: The test workspace's program carries the list of its crates
         if: steps.toolchain.outputs.held == 'true'
         shell: bash

@@ -12,8 +12,9 @@
 #
 # dependencies is the list of crates that checks.exe carries, as
 # cargo-auditable's auditable2cdx prints it in CycloneDX's format, and its
-# build fails where that is not rust-checks-dependencies.json.  The list has
-# the crates of the build script and the macro, and leaves out checks-unix,
+# build fails where that is not rust-checks-dependencies.json, or where the
+# output's checks.dep-v0 is not the .dep-v0 section of checks.exe.  The list
+# has the crates of the build script and the macro, and leaves out checks-unix,
 # which checks depends on for Unix alone.
 #
 # inputs is the package in rust-inputs, built with each of buildRustPackage's
@@ -71,9 +72,13 @@ in
     dontUnpack = true;
     buildInputs = [ cargo-auditable ];
     program = "${checks}/bin/checks.exe";
+    list = "${checks}/share/cargo-auditable/checks.dep-v0";
     expected = ./rust-checks-dependencies.json;
-    # A crate to a line, so that diff shows the crate that differs.
+    # objcopy rewrites the program it reads unless it is given another file to
+    # write.  A crate to a line, so that diff shows the crate that differs.
     buildPhase = ''
+      objcopy --dump-section .dep-v0=section "$program" unused.exe
+      cmp section "$list"
       auditable2cdx "$program" | sed 's/},{/},\n{/g' > list.json
       diff -u "$expected" list.json
     '';

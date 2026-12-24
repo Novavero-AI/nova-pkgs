@@ -390,7 +390,7 @@ runTests {
     ];
   };
 
-  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the vendor directory's hash overwritten and the debugging information stripped, if each has the list of its crates" = {
+  "the checks build frozen to their lock in the release profile, with the build directory remapped to /build, and install their programs with the vendor directory's hash overwritten and the debugging information stripped, and the list of each one's crates in a file" = {
     expr = [
       (builtins.filter (line: g.hasPrefix "cargo auditable build" line || g.hasPrefix "export CARGO_TARGET" line) (
         g.linesOf "buildPhase" checks
@@ -416,9 +416,11 @@ runTests {
         "--strip-symbol='*_rustc??????_*_lib' \\"
         "--strip-symbol='*_rustc??????_*_lib_iname' \\"
         "\"$prefix\"/bin/*.exe"
+        "mkdir -p \"$prefix/share/cargo-auditable\""
         "for program in \"$prefix\"/bin/*.exe; do"
-        "sections=$(\"$OBJDUMP\" -h \"$program\")"
-        "[[ $sections == *' .dep-v0 '* ]] || {"
+        "list=$prefix/share/cargo-auditable/$(basename \"$program\" .exe).dep-v0"
+        "objcopy -O binary --only-section=.dep-v0 \"$program\" \"$list\""
+        "[[ -s $list ]] || {"
         "echo \"\${program##*/} has no list of its crates from cargo auditable; auditable = false builds without the list\" >&2"
         "exit 1"
         "}"
@@ -427,8 +429,8 @@ runTests {
     ];
   };
 
-  "the checks look for the list in each program, and cargo-auditable, which builds without it, does not" = {
-    expr = map (drv: builtins.any (g.hasInfix ".dep-v0") (g.linesOf "installPhase" drv)) [
+  "the checks install the list of each program, and cargo-auditable, which builds without it, does not" = {
+    expr = map (drv: builtins.any (g.hasInfix "share/cargo-auditable") (g.linesOf "installPhase" drv)) [
       checks
       (named auditableName)
     ];
