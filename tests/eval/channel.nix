@@ -31,6 +31,11 @@ runTests {
     expected = [ ];
   };
 
+  "every package listed has a version and a description" = {
+    expr = builtins.filter (name: !(evaluates listed.${name})) names;
+    expected = [ ];
+  };
+
   "no rung of the seed ladder is listed" = {
     expr = builtins.filter (name: builtins.elem name rungs) names;
     expected = [ ];
