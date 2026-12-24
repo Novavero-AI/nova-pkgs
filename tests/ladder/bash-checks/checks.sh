@@ -256,6 +256,32 @@ done
 # status says, does not end the script.
 show_script "a program ended by Ctrl+C in a pipeline" ': | probe args -1073741510; echo "went on after $?"'
 
+# time gives seconds: for a loop of half a second, no less than the loop saw go
+# by and no more than went by around it, within the ticks of the clock.
+milliseconds () { echo "$((10#${1/[.,]/} / 1000))"; }
+clock_slack=50
+TIMEFORMAT='%R000 %U000 %S000'
+before=$EPOCHREALTIME
+{
+  time {
+    first=$EPOCHREALTIME
+    while (($(milliseconds "$EPOCHREALTIME") - $(milliseconds "$first") < 500)); do :; done
+    last=$EPOCHREALTIME
+  }
+} 2> time.txt
+after=$EPOCHREALTIME
+unset TIMEFORMAT
+read -r real user system < time.txt
+inside=$(($(milliseconds "$last") - $(milliseconds "$first")))
+around=$(($(milliseconds "$after") - $(milliseconds "$before")))
+real=$(milliseconds "$real")
+cpu=$(($(milliseconds "$user") + $(milliseconds "$system")))
+if ((real >= inside - clock_slack && real <= around + clock_slack && cpu <= around + clock_slack)); then
+  echo "time gives the seconds that went by"
+else
+  echo "time gave $real ms and $cpu ms of the processor for $inside to $around ms"
+fi
+
 # The errors of builtins, and the shell's own for a command that PATH does not
 # hold, go where stderr is redirected, each line in its place among the lines
 # of output.  The script's name and the line's number are left out.
