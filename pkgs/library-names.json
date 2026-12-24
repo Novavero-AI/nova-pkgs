@@ -16,6 +16,7 @@
     "glm": "glm",
     "libdeflate": "libdeflate",
     "lz4": "lz4",
+    "nlohmann_json": "nlohmann_json",
     "pugixml": "pugixml",
     "raylib": "raylib"
   },
@@ -58,6 +59,7 @@
     "libpkgconf": "pkg-config",
     "libpng": "libpng",
     "libpng16": "libpng",
+    "nlohmann_json": "nlohmann_json",
     "pugixml": "pugixml",
     "raylib": "raylib",
     "sdl2": "SDL2",

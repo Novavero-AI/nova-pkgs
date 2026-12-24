@@ -106,6 +106,7 @@ let
     [ "raylib" "${pkgs.raylib.version}.0" pkgs.raylib ]
     [ "catch2" pkgs.catch2.version pkgs.catch2 ]
     [ "catch2-with-main" pkgs.catch2.version pkgs.catch2 ]
+    [ "nlohmann_json" pkgs.nlohmann_json.version pkgs.nlohmann_json ]
   ];
 
   names = builtins.fromJSON (builtins.readFile ../../pkgs/library-names.json);

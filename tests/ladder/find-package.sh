@@ -53,6 +53,7 @@ for build in "" -ninja; do
   run "catch2$build" '.*All tests passed \(1 assertion in 1 test case\)'
   run "glfw$build" "GLFW $number Win32 WGL .* DLL"
   run "glm$build" "GLM $number, \\(1, 3, 3\\)"
+  run "nlohmann_json$build" "nlohmann_json $number, 3 values, the second 2\.5"
   run "raylib$build" "raylib [0-9.]+, 1x2, blue 255, length 5"
 done
 
