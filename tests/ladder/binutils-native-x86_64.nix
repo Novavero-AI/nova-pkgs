@@ -35,16 +35,7 @@ let
   inherit (stage0-pe32) writeText;
   kaem = import ./check.nix stage0-pe32.kaem;
 
-  # The machine and the optional header's magic of a PE image, in hex, as
-  # od reads them (see tests/ladder/binutils-x86_64.nix).
-  peHeader = ''
-    pe_header() {
-      header=$(( $(od -A n -t u4 -j 60 -N 4 "$1") ))
-      machine=$(( $(od -A n -t u2 -j $((header + 4)) -N 2 "$1") ))
-      magic=$(( $(od -A n -t u2 -j $((header + 24)) -N 2 "$1") ))
-      printf '%s: machine 0x%x, optional header magic 0x%x\n' "$1" "$machine" "$magic"
-    }
-  '';
+  peHeader = import ../lib/pe-header.nix;
 
   linkScript = writeText "link.sh" ''
     out=$1
@@ -100,23 +91,7 @@ let
     } | tr -d '\r' > "$out"
   '';
 
-  stampsScript = writeText "stamps.sh" ''
-    out=$1
-    cd "$2" || exit
-    find . -type f | sort | while read -r file; do
-      case $file in
-        *.exe | *.dll) ;;
-        *) continue ;;
-      esac
-      header=$(( $(od -A n -t u4 -j 60 -N 4 "$file") ))
-      signature=$(od -A n -t x1 -j "$header" -N 4 "$file" | tr -d ' ')
-      if [ "$signature" = 50450000 ]; then
-        echo "$file $(( $(od -A n -t u4 -j $((header + 8)) -N 4 "$file") ))"
-      else
-        echo "$file has no PE signature"
-      fi
-    done > "$out"
-  '';
+  stampsScript = import ../lib/stamps.nix writeText;
 in
 {
   link = kaem.runCommand "binutils-native-x86_64-link" { } ''
