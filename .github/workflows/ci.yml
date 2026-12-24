@@ -585,7 +585,8 @@ jobs:
   # each thing the build and the link have to get right: a build script and a
   # procedural macro, which run during the build, a crate fetched at the
   # checksum its Cargo.lock records, C the build script compiles through the
-  # cc crate with the native GCC, an import library rustc makes with dlltool,
+  # cc crate with the native GCC, which includes winpthreads' headers, an
+  # import library rustc makes with dlltool,
   # a panic caught by the unwinder libgcc_eh.a supplies, a hash map seeded
   # through bcryptprimitives.dll, and a thread.  The lines
   # are compared with tests/ladder/rust-checks-answer.txt, and the program is

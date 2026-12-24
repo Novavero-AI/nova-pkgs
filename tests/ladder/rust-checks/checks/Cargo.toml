@@ -10,4 +10,7 @@ checks-macros = { path = "../checks-macros" }
 itoa = "1.0.19"
 
 [build-dependencies]
-cc = "1.13.0"
+# A release that does not read CPPFLAGS, as many lock files pin, so that the
+# C source finds winpthreads' headers only through the flags buildRustPackage
+# adds.
+cc = "=1.2.0"

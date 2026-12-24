@@ -100,7 +100,8 @@ shows how to undo a change to a profile.
 - Build scripts and procedural macros run.
 - A crate that compiles C or C++ sources it ships, through the `cc` crate,
   builds with nothing added from you. `buildRustPackage` gives the `cc` crate
-  the set's `gcc.exe`, `g++.exe` and `ar.exe`, with `-std=gnu17` for C.
+  the set's `gcc.exe`, `g++.exe` and `ar.exe`, with `-std=gnu17` for C, and
+  winpthreads' `pthread.h` and `sched.h`.
 - A build has the tools of the set's stdenv, `rustc` and `cargo`. A library
   of the set goes in `buildInputs`, and a tool a build script runs, such as
   `pkg-config`, in `nativeBuildInputs`. With `nativeBuildInputs`, a CMake that

@@ -12,6 +12,7 @@ extern "system" {
 // Compiled from src/pointer_bits.c by the build script, through the cc crate.
 extern "C" {
     fn checks_pointer_bits() -> u32;
+    fn checks_pthreads() -> i32;
 }
 
 thread_local! {
@@ -29,6 +30,9 @@ fn main() {
 
     let pointer_bits = unsafe { checks_pointer_bits() };
     println!("cc crate: {pointer_bits}-bit pointers");
+
+    let yielded = unsafe { checks_pthreads() };
+    println!("winpthreads: {}", if yielded != 0 { "called" } else { "failed" });
 
     let process_id = unsafe { GetCurrentProcessId() };
     println!("raw-dylib: {}", if process_id != 0 { "called" } else { "returned 0" });
