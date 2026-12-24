@@ -61,7 +61,7 @@ expect() {
     STUB_NOVA_EVAL=$6 STUB_UPSTREAM_EVAL=$7 STUB_NOVA_STATUS=${8:-0} STUB_UPSTREAM_STATUS=${9:-0} \
     bash "$script" "$work/nova-nix" 2>&1)
   got=$?
-  if [ "$got" = "$1" ] && printf '%s\n' "$out" | grep -qF -- "$2"; then
+  if [ "$got" = "$1" ] && grep -qF -- "$2" <<< "$out"; then
     printf 'ok    %s\n' "$3"
   else
     printf 'FAIL  %s: exited %s, wanted %s and a line holding %s, printed:\n' "$3" "$got" "$1" "$2"
