@@ -12,9 +12,7 @@
 # need Perl, which is not either, so the check after the install runs the
 # program it installed.
 #
-# LDAP is off, as nixpkgs has it by default.  It is Windows' wldap32.dll, which
-# the stdenv's list of Windows' DLLs (bundle-dlls.sh) does not name, so the
-# fixup would refuse libcurl.dll, and any program that imports it.
+# LDAP is off, as nixpkgs has it by default.
 {
   stdenv,
   fetchurl,

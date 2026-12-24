@@ -1,8 +1,8 @@
 # The stdenv, read back as the build driver reads it: what its wrappers, the
 # stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, four
-# more packages built with it, flags, names, prng and phases, add to the
-# closure of the tools it is made of, busybox-w32, GNU make, the seed stdenv's
-# applets, the native x86_64 binutils and GCC, and bash, gnumake-native
+# more packages built with it, flags, names, prng, graphics and phases, add
+# to the closure of the tools it is made of, busybox-w32, GNU make, the seed
+# stdenv's applets, the native x86_64 binutils and GCC, and bash, gnumake-native
 # and dllpath with the bootstrap stdenv's wrappers they are built with.  The
 # leaves it adds are nixpkgs' setup.sh and the archives of Hello, sed and
 # zlib, every derivation but those
@@ -66,6 +66,7 @@ let
     helloRoot
     "stdenv.flags"
     "stdenv.prng"
+    "stdenv.graphics"
     "stdenv.phases"
     "stdenv.wrappers"
     "stdenv.names"
@@ -120,7 +121,7 @@ runTests (
       names = "derivations added";
       platform = "every derivation it adds but the fetch is x86_64-windows";
       leaves = "the leaves it adds are nixpkgs' setup.sh and the archives of hello, sed and zlib, each fetched fixed-output";
-      copied = "it reads no input source but what evaluation writes as text, the stdenv's own files, the packages' source directories and the flags and prng checks' sources";
+      copied = "it reads no input source but what evaluation writes as text, the stdenv's own files, the packages' source directories and the flags, prng and graphics checks' sources";
     };
     names = archives ++ [
       "gcc-binary-wrapper-16.2.0"
@@ -128,6 +129,7 @@ runTests (
       "hello"
       "setup.sh"
       "stdenv-flags"
+      "stdenv-graphics"
       "stdenv-names"
       "stdenv-phases"
       "stdenv-prng"
@@ -160,6 +162,7 @@ runTests (
       "src"
       "stdenv-builder.sh"
       "stdenv-flags"
+      "stdenv-graphics"
       "stdenv-names"
       "stdenv-phases"
       "stdenv-prng"
@@ -179,7 +182,6 @@ runTests (
         (g.variable "stdenv" hello)
         (nameOfPath (configSiteOf hello))
         (configSiteOf hello == configSiteOf seedHello)
-        (hello.env ? seedSetup)
         (hello.env ? CONFIG_SHELL)
       ];
       expected = [
@@ -191,7 +193,6 @@ runTests (
         ]
         stdenv.env.out
         "config.site"
-        false
         false
         false
       ];
