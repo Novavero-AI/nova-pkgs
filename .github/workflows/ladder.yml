@@ -1440,6 +1440,13 @@ jobs:
             echo "== $attr built in $((SECONDS - start)) s"
           done
 
+      # The comparison of a check's lines with its answer is run against its
+      # cases before it decides anything, here for the stages after this one
+      # too.
+      - name: The comparison with an answer decides its cases
+        shell: bash
+        run: bash .github/bootstrap/compare-answers-cases.sh
+
       # busybox's sh runs tests/ladder/gcc46.nix's two scripts.  crt lists
       # every file the runtime installs and crt2.o's global symbols, which
       # a configure test decides without failing the build.  hello has gcc46
@@ -1451,26 +1458,7 @@ jobs:
       # 4.6.4 as another compiler built it.
       - name: gcc46 links a program that runs
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in crt hello; do
-            expected=tests/ladder/gcc46-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc46.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc46 crt hello
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
@@ -1684,21 +1672,7 @@ jobs:
       # configuration links.
       - name: gcc46-cxx links a C++ program that runs
         shell: bash
-        run: |
-          set -euo pipefail
-          expected=tests/ladder/gcc46-cxx-hello-answer.txt
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc46-cxx.nix -A hello | tail -n 1); then
-            echo "::error::busybox sh did not run hello's script"
-            exit 1
-          fi
-          lines=$(cygpath -u "$out")
-          if cmp "$expected" "$lines"; then
-            echo "ok    hello wrote the lines of $expected"
-          else
-            echo "::error::hello's lines differ from $expected:"
-            diff "$expected" "$lines"
-            exit 1
-          fi
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc46-cxx hello
 
       # busybox's sh runs tests/ladder/gcc46-cxx.nix's stamps script, which
       # writes every program and DLL gcc46-cxx installs with the time stamp
@@ -1708,21 +1682,7 @@ jobs:
       # a program that carries it makes two builds of the rung differ.
       - name: No program gcc46-cxx installs carries the time it was built
         shell: bash
-        run: |
-          set -euo pipefail
-          expected=tests/ladder/gcc46-cxx-stamps-answer.txt
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc46-cxx.nix -A stamps | tail -n 1); then
-            echo "::error::busybox sh did not run stamps' script"
-            exit 1
-          fi
-          lines=$(cygpath -u "$out")
-          if cmp "$expected" "$lines"; then
-            echo "ok    stamps wrote the lines of $expected"
-          else
-            echo "::error::stamps' lines differ from $expected:"
-            diff "$expected" "$lines"
-            exit 1
-          fi
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc46-cxx stamps
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
@@ -1941,26 +1901,7 @@ jobs:
       # links.
       - name: gcc10 links a C and a C++ program that run
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in hello-c hello-cxx; do
-            expected=tests/ladder/gcc10-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc10.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc10 hello-c hello-cxx
 
       # busybox's sh runs tests/ladder/gcc10.nix's stamps script, which writes
       # every program and DLL gcc10 installs with the time stamp its PE
@@ -1969,21 +1910,7 @@ jobs:
       # reason gcc46-cxx's are.
       - name: No program gcc10 installs carries the time it was built
         shell: bash
-        run: |
-          set -euo pipefail
-          expected=tests/ladder/gcc10-stamps-answer.txt
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc10.nix -A stamps | tail -n 1); then
-            echo "::error::busybox sh did not run stamps' script"
-            exit 1
-          fi
-          lines=$(cygpath -u "$out")
-          if cmp "$expected" "$lines"; then
-            echo "ok    stamps wrote the lines of $expected"
-          else
-            echo "::error::stamps' lines differ from $expected:"
-            diff "$expected" "$lines"
-            exit 1
-          fi
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc10 stamps
 
       # MinGW-w64 v14.0.0's headers, installed by the seed stdenv, and its
       # runtime for i686-w64-mingw32, configured, compiled and installed in
@@ -2011,26 +1938,7 @@ jobs:
       # the program to print and what the configuration links.
       - name: gcc10 links a program against the current MinGW-w64
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in crt hello; do
-            expected=tests/ladder/mingw-w64-latest-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mingw-w64-latest.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" mingw-w64-latest crt hello
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
@@ -2249,26 +2157,7 @@ jobs:
       # links.
       - name: gcc-latest links a C and a C++ program that run
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in hello-c hello-cxx; do
-            expected=tests/ladder/gcc-latest-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc-latest.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-latest hello-c hello-cxx
 
       # busybox's sh runs tests/ladder/gcc-latest.nix's stamps script, which
       # writes every program and DLL gcc-latest installs with the time
@@ -2277,21 +2166,7 @@ jobs:
       # reason gcc46-cxx's are.
       - name: No program gcc-latest installs carries the time it was built
         shell: bash
-        run: |
-          set -euo pipefail
-          expected=tests/ladder/gcc-latest-stamps-answer.txt
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc-latest.nix -A stamps | tail -n 1); then
-            echo "::error::busybox sh did not run stamps' script"
-            exit 1
-          fi
-          lines=$(cygpath -u "$out")
-          if cmp "$expected" "$lines"; then
-            echo "ok    stamps wrote the lines of $expected"
-          else
-            echo "::error::stamps' lines differ from $expected:"
-            diff "$expected" "$lines"
-            exit 1
-          fi
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-latest stamps
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
@@ -2515,26 +2390,7 @@ jobs:
       # time stamp 0, for the reason gcc46-cxx's are.
       - name: binutils-x86_64 links an x86_64 and an i386 program that run
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in link stamps; do
-            expected=tests/ladder/binutils-x86_64-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/binutils-x86_64.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" binutils-x86_64 link stamps
 
       # GCC 16.2.0's C compiler and libgcc for x86_64-w64-mingw32, with GMP,
       # MPFR and MPC built in its tree, configured, compiled and installed
@@ -2563,26 +2419,7 @@ jobs:
       # are.
       - name: gcc-core-x86_64 links a program that runs
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in link stamps; do
-            expected=tests/ladder/gcc-core-x86_64-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc-core-x86_64.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-core-x86_64 link stamps
 
       # MinGW-w64 v14.0.0's runtime for x86_64-w64-mingw32, configured,
       # compiled and installed in the seed stdenv by gcc-core-x86_64, timed.
@@ -2608,26 +2445,7 @@ jobs:
       # the configuration links.
       - name: gcc-core-x86_64 links a program against the x86_64 runtime
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in crt hello; do
-            expected=tests/ladder/mingw-w64-x86_64-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/mingw-w64-x86_64.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" mingw-w64-x86_64 crt hello
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
@@ -2849,26 +2667,7 @@ jobs:
       # each time stamp 0, for the reason gcc46-cxx's are.
       - name: gcc-x86_64 links a C and a C++ program that run
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in hello-c hello-cxx stamps; do
-            expected=tests/ladder/gcc-x86_64-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc-x86_64.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-x86_64 hello-c hello-cxx stamps
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
@@ -3090,26 +2889,7 @@ jobs:
       # are.
       - name: binutils-native-x86_64 links an x86_64 and an i386 program that run
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in link stamps; do
-            expected=tests/ladder/binutils-native-x86_64-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/binutils-native-x86_64.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" binutils-native-x86_64 link stamps
 
       # GCC 16.2.0 with C and C++ that runs on x86_64 Windows and writes
       # x86_64-w64-mingw32, with GMP, MPFR and MPC built in its tree,
@@ -3139,26 +2919,7 @@ jobs:
       # reason gcc46-cxx's are.
       - name: gcc-native-x86_64 links a C and a C++ program that run
         shell: bash
-        run: |
-          set -euo pipefail
-          status=0
-          for check in hello-c hello-cxx stamps; do
-            expected=tests/ladder/gcc-native-x86_64-$check-answer.txt
-            if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/gcc-native-x86_64.nix -A "$check" | tail -n 1); then
-              echo "::error::busybox sh did not run $check's script"
-              status=1
-              continue
-            fi
-            lines=$(cygpath -u "$out")
-            if cmp "$expected" "$lines"; then
-              echo "ok    $check wrote the lines of $expected"
-            else
-              echo "::error::$check's lines differ from $expected:"
-              diff "$expected" "$lines"
-              status=1
-            fi
-          done
-          exit "$status"
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-native-x86_64 hello-c hello-cxx stamps
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
@@ -3427,21 +3188,7 @@ jobs:
       # tests/ladder/bash-checks-answer.txt.
       - name: bash runs functions, arrays and namerefs, and programs and scripts on a drive-letter PATH
         shell: bash
-        run: |
-          set -euo pipefail
-          expected=tests/ladder/bash-checks-answer.txt
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/bash.nix -A checks | tail -n 1); then
-            echo "::error::checks did not build"
-            exit 1
-          fi
-          lines=$(cygpath -u "$out")
-          if cmp "$expected" "$lines"; then
-            echo "ok    checks wrote the lines of $expected"
-          else
-            echo "::error::checks' lines differ from $expected:"
-            diff "$expected" "$lines"
-            exit 1
-          fi
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" bash checks
 
       # --all is every valid path but the derivations: the sources, the rungs
       # and the checks' outputs.  push skips what the handoff already holds.
@@ -3806,21 +3553,7 @@ jobs:
       # tests/ladder/stdenv-flags-answer.txt.
       - name: The stdenv's compilers take C at gnu17, link with no time stamp and search no directory from the environment
         shell: bash
-        run: |
-          set -euo pipefail
-          expected=tests/ladder/stdenv-flags-answer.txt
-          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A flags | tail -n 1); then
-            echo "::error::flags did not build"
-            exit 1
-          fi
-          lines=$(cygpath -u "$out")
-          if cmp "$expected" "$lines"; then
-            echo "ok    flags wrote the lines of $expected"
-          else
-            echo "::error::flags' lines differ from $expected:"
-            diff "$expected" "$lines"
-            exit 1
-          fi
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv flags
 
       # tests/ladder/stdenv.nix's wrappers has bash run stdenv-wrappers/check.sh,
       # which makes wrappers with makeBinaryWrapper and runs them: what a
