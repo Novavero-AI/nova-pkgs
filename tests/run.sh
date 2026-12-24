@@ -42,7 +42,7 @@ dump=$work/graph.json
 checked=0
 failures=0
 
-readonly GMP_PATCH=pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch
+readonly GMP_PATCH=pkgs/ladder/gcc-core/gmp-bases-digits.patch
 
 # What a Nix test prints where nothing failed.
 readonly PASSED='[ ]'

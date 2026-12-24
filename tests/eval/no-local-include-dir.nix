@@ -5,7 +5,7 @@ let
   runTests = import ../lib/run-tests.nix;
   text = import ../lib/text.nix;
 
-  patchLines = text.lines (builtins.readFile ../../pkgs/by-name/gc/gcc-native-x86_64/no-local-include-dir.patch);
+  patchLines = text.lines (builtins.readFile ../../pkgs/ladder/gcc-native-x86_64/no-local-include-dir.patch);
 
   # The part of each line after the prefix.
   after =

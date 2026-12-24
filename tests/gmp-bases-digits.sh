@@ -8,7 +8,7 @@
 # tests/eval/gmp-bases-digits.nix holds the rest of the patch.
 #
 # Usage: gmp-bases-digits.sh PATCH
-#   PATCH  pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch
+#   PATCH  pkgs/ladder/gcc-core/gmp-bases-digits.patch
 #
 # Needs only awk, whose log is the host's.  gmp-bases-digits-cases.sh shows
 # each failure.

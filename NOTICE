@@ -46,7 +46,7 @@ pkgs/by-name/ni/ninja/setup-hook.sh
   1efcffa700a0650bfab2beb40b6e538d2bfb4bfc, under the MIT License given
   for pkgs/build-support/fetchurl/mirrors.nix above.
 
-pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix
+pkgs/ladder/mes/package.nix, libc.nix and nyacc.nix
   Adapted from pkgs/os-specific/linux/minimal-bootstrap/mes/default.nix,
   libc.nix and nyacc.nix in nixpkgs (https://github.com/NixOS/nixpkgs) at
   commit 1d060086d60cb76a40cf37109f979d88a5bd6396. These files are under the
@@ -75,7 +75,7 @@ pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix
   OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
   WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-pkgs/by-name/bi/binutils/fix-tinycc-attribute.patch
+pkgs/ladder/binutils/fix-tinycc-attribute.patch
   Copied from pkgs/os-specific/linux/minimal-bootstrap/binutils in nixpkgs
   (https://github.com/NixOS/nixpkgs) at commit
   3cd60b6a1b2be2e4ce51b1ae3e58e0946be42368. The patch changes
@@ -168,9 +168,9 @@ pkgs/stdenv/windows/seed/setup.sh
   OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
   WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-pkgs/by-name/ti/tinycc/common.nix,
-pkgs/by-name/gc/gcc-core/fix-tinycc-attribute.patch and
-pkgs/by-name/gc/gcc-native-x86_64/no-local-include-dir.patch
+pkgs/ladder/tinycc/common.nix,
+pkgs/ladder/gcc-core/fix-tinycc-attribute.patch and
+pkgs/ladder/gcc-native-x86_64/no-local-include-dir.patch
   Material from nixpkgs (https://github.com/NixOS/nixpkgs), whose license is
   the MIT License above, in files that are under another license:
   - tinycc/common.nix adapts pkgs/os-specific/linux/minimal-bootstrap/tinycc/
@@ -189,7 +189,7 @@ pkgs/by-name/gc/gcc-native-x86_64/no-local-include-dir.patch
     under the license of the file it changes ("Patch files under pkgs/"
     below), not the MIT License.
 
-pkgs/by-name/ti/tinycc/package.nix and pkgs/by-name/ti/tinycc-mes/package.nix
+pkgs/ladder/tinycc/package.nix and pkgs/ladder/tinycc-mes/package.nix
   Adapted from pkgs/os-specific/linux/minimal-bootstrap/tinycc/
   bootstrappable.nix and mes.nix in nixpkgs (https://github.com/NixOS/nixpkgs)
   at commit 60cbef83e025a167470f66fae093dc9f261cb8fc. Each of those files
@@ -198,10 +198,10 @@ pkgs/by-name/ti/tinycc/package.nix and pkgs/by-name/ti/tinycc-mes/package.nix
   GPL-3.0-or-later", and these two files carry both notices and are under
   the GNU General Public License, version 3 or later (see the next entry).
 
-pkgs/by-name/me/mes/package.nix, libc.nix and nyacc.nix,
-pkgs/by-name/ti/tinycc/package.nix and common.nix,
-pkgs/by-name/ti/tinycc-mes/package.nix and
-pkgs/by-name/st/stage0-pe32/package.nix
+pkgs/ladder/mes/package.nix, libc.nix and nyacc.nix,
+pkgs/ladder/tinycc/package.nix and common.nix,
+pkgs/ladder/tinycc-mes/package.nix and
+pkgs/ladder/stage0-pe32/package.nix
   Build recipes whose steps follow the build scripts below. Each script is
   under the GNU General Public License, version 3 or later (see
   LICENSES/GPL-3.0-or-later.txt), and these files are under it too, each
@@ -244,7 +244,7 @@ Patch files under pkgs/
   lines, and is under that file's license:
   - pkgs/by-name/ba/bash/win32.patch changes GNU Bash 5.3, under the GNU
     General Public License, version 3 or later.
-  - pkgs/by-name/bi/binutils-native-x86_64/dllpath.patch changes
+  - pkgs/ladder/binutils-native-x86_64/dllpath.patch changes
     ld/emultempl/pe.em, ld/emultempl/pep.em, ld/ldlex.h, ld/pe-dll.c,
     ld/pe-dll.h, ld/pep-dll.c and ld/pep-dll.h of GNU Binutils 2.46, under
     the GNU General Public License, version 3 or later. Its slot
@@ -252,7 +252,7 @@ Patch files under pkgs/
     nixcloud/binutils-gdb (https://github.com/nixcloud/binutils-gdb/tree/ld-fixpath),
     commit 40bde53ef9bc979214eb00772d31df9e826c0c6c, copyright Joachim
     Schiele, under the same license.
-  - pkgs/by-name/gc/gcc10/libcpp-configure-ar.patch is the libcpp half of
+  - pkgs/ladder/gcc10/libcpp-configure-ar.patch is the libcpp half of
     GCC commit 731c4ce0e93065fb70db5faa2bd6c9c6bad56738, from GCC 11, applied
     to GCC 10.4.0. It changes libcpp/Makefile.in, libcpp/configure and
     libcpp/configure.ac, and is under the GNU General Public License,
@@ -262,13 +262,13 @@ Patch files under pkgs/
     modify, which allows the patch's license. configure.ac, where the patch
     adds AC_CHECK_TOOL(AR, ar), has no license header and is under the
     license of the other files of libcpp.
-  - pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch changes gen-bases.c of
+  - pkgs/ladder/gcc-core/gmp-bases-digits.patch changes gen-bases.c of
     GMP 4.3.2, under the GNU Lesser General Public License, version 3 or
     later (see LICENSES/LGPL-3.0-or-later.txt).
-  - pkgs/by-name/bi/binutils/temp-file-binary.patch changes
+  - pkgs/ladder/binutils/temp-file-binary.patch changes
     binutils/bucomm.c of GNU Binutils 2.41, under the GNU General Public
     License, version 3 or later.
-  - pkgs/by-name/gc/gcc-native-x86_64/no-local-include-dir.patch changes
+  - pkgs/ladder/gcc-native-x86_64/no-local-include-dir.patch changes
     gcc/cppdefault.cc of GCC 16.2.0, under the GNU General Public License,
     version 3 or later.
   - pkgs/by-name/cm/cmake/bootstrap-mingw.patch and
@@ -283,8 +283,8 @@ Patch files under pkgs/
     test-runner-no-cmd.patch change libpkgconf/client.c and
     tests/test-runner.c of pkgconf 3.0.11, under its license (see
     LICENSES/pkgconf.txt).
-  - The two fix-tinycc-attribute.patch files, pkgs/by-name/bi/binutils/ and
-    pkgs/by-name/gc/gcc-core/, change include/ansidecl.h of GNU Binutils 2.41
+  - The two fix-tinycc-attribute.patch files, pkgs/ladder/binutils/ and
+    pkgs/ladder/gcc-core/, change include/ansidecl.h of GNU Binutils 2.41
     and of GCC 4.6.4, under the GNU General Public License, version 2 or
     later (see LICENSES/GPL-2.0-or-later.txt).
   The edits of gcc-core/fix-tinycc-attribute.patch and
@@ -292,7 +292,7 @@ Patch files under pkgs/
   and are credited above, but the patches are under the licenses named here,
   not the MIT License.
 
-pkgs/by-name/bu/busybox-w32/compat/aclapi.h, shellapi.h, winnt.h,
+pkgs/ladder/busybox-w32/compat/aclapi.h, shellapi.h, winnt.h,
 windows.h and ws2ipdef.h
   Declarations transcribed from the headers of mingw-w64
   (https://www.mingw-w64.org) v14.0.0, mingw-w64-headers: aclapi.h,
@@ -305,17 +305,17 @@ windows.h and ws2ipdef.h
   version 2.1. LICENSES/ZPL-2.1.txt is its text from mingw-w64's COPYING,
   with the copyright line.
 
-pkgs/by-name/bi/binutils/compat,
-the other headers of pkgs/by-name/bu/busybox-w32/compat,
+pkgs/ladder/binutils/compat,
+the other headers of pkgs/ladder/busybox-w32/compat,
 pkgs/stdenv/windows/seed/include and
-pkgs/by-name/mi/mingw-w64-dirent/include/dirent.h
+pkgs/ladder/mingw-w64-dirent/include/dirent.h
   Declarations transcribed from the headers of mingw-w64
   (https://www.mingw-w64.org) v14.0.0, mingw-w64-headers, and for dirent.h
   v8.0.3, which their authors place in the public domain.
 
 This product builds on other work:
 
-The seed chain, from pkgs/by-name/st/stage0-pe32 to pkgs/stdenv/windows/seed
+The seed chain, from pkgs/ladder/stage0-pe32 to pkgs/stdenv/windows/seed
   Builds on Gavin John's Windows port of the full-source bootstrap
   (https://github.com/Pandapip1/stage0-pe32): stage0-pe32 and its seed,
   the M2libc x86/windows target, the kaem changes, and the GNU Mes Windows

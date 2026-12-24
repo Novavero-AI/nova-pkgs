@@ -54,6 +54,9 @@ list to update, and `nova-nix build . -A <name>` builds one.
 [Write your first package](docs/get-started/first-package.md) walks through
 one, and [Bootstrap](docs/bootstrap.md) describes the toolchain underneath.
 
+A rung of the seed ladder is `pkgs/ladder/<name>/package.nix`, which the set
+finds the same way, and [`ci/rungs.nix`](ci/rungs.nix) lists it with its stage.
+
 A program that only tests the set is `pkgs/test/<name>/package.nix`, and
 `pkgs/test/default.nix` lists it, which makes it `tests.<name>`. A workflow step
 has to build and run it.

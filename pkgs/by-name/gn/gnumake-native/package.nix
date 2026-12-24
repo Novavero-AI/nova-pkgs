@@ -57,7 +57,10 @@
 }:
 let
   pname = "gnumake-native";
-  inherit (import ../gnumake/common.nix { inherit fetchurl; })
+
+  # The ladder's gnumake compiles the same archive with the same sources and
+  # edits, so its directory states them for both.
+  inherit (import ../../../ladder/gnumake/common.nix { inherit fetchurl; })
     version
     tarball
     sources

@@ -7,7 +7,7 @@ let
   runTests = import ../lib/run-tests.nix;
   text = import ../lib/text.nix;
 
-  patchLines = text.lines (builtins.readFile ../../pkgs/by-name/gc/gcc-core/gmp-bases-digits.patch);
+  patchLines = text.lines (builtins.readFile ../../pkgs/ladder/gcc-core/gmp-bases-digits.patch);
 
   # The part of each line after the prefix.
   after =

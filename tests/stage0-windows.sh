@@ -78,7 +78,7 @@ finish() {
 trap finish EXIT
 
 # The SHA-256 of each link as stage0-pe32's CI prints it for bf8befe, the
-# commit pkgs/by-name/st/stage0-pe32/sources.nix pins.  hex0's is the seed's
+# commit pkgs/ladder/stage0-pe32/sources.nix pins.  hex0's is the seed's
 # own: the build already refuses any other hex0, since hex0 is fixed-output to
 # it, and the check of the links reads the bytes from outside.
 readonly LINK_HASHES='hex0 b9db7be0fed7770be9fca46b7aa551b611fc60eaf1112a053531aae14aa46742

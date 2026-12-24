@@ -10,6 +10,11 @@
 #   pkgs/by-name/<shard>/<pname>/package.nix
 #                                         one package per directory, shard =
 #                                         the first two characters of <pname>
+#   pkgs/ladder/<rung>/package.nix        the seed ladder's rungs, one per
+#                                         directory, but for the four a
+#                                         project may use as well, which
+#                                         are in by-name: bash, dllpath,
+#                                         gnumake-native, makeBinaryWrapper
 #   pkgs/stdenv/windows/seed/             the seed ladder's stdenv, on tools
 #                                         built from the seed: mkDerivation,
 #                                         setup.sh
@@ -42,12 +47,14 @@
 # with a relative import.  Nothing enumerates packages; adding one is adding a
 # directory.
 #
-# The set is the by-name packages with the attributes below added, then each
-# overlay in turn, and an overlay's final is the set with every overlay in.
+# The set is by-name's packages and the ladder's rungs with the attributes
+# below added, then each overlay in turn, and an overlay's final is the set
+# with every overlay in.
 # config is the set's configuration as pkgs.config, for a package to read.
 { config, overlays }:
 let
   lib = import ../../lib;
+  directoryOverlays = import ./directory-overlays.nix;
 
   unusedPrebuiltList = builtins.fromJSON (builtins.readFile ../../ci/unused-prebuilt.json);
 
@@ -90,7 +97,8 @@ in
 lib.fix (
   builtins.foldl' (base: overlay: lib.extends overlay base) (_final: { }) (
     [
-      (import ./by-name-overlay.nix)
+      directoryOverlays.byName
+      directoryOverlays.ladder
       core
     ]
     ++ overlays

@@ -83,7 +83,7 @@ let
       found = builtins.match "[ ]*([0-9a-f]{64})  ([^ ]+)" line;
     in
     if found == null then [ ] else [ found ]
-  ) (g.lines (builtins.readFile ../../pkgs/by-name/bu/busybox-w32/package.nix));
+  ) (g.lines (builtins.readFile ../../pkgs/ladder/busybox-w32/package.nix));
   sums = builtins.concatStringsSep "" (
     map (found: "${builtins.elemAt found 0}  ${builtins.elemAt found 1}\n") sumLines
   );
