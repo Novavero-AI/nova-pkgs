@@ -45,11 +45,12 @@ extern int w32_append (int);
 #define CRT_FTEXT 0x80
 
 /* WaitForMultipleObjects waits on at most MAXIMUM_WAIT_OBJECTS handles at
-   once.  For more children than that a thread waits on each group of them,
-   and on an event that ends its wait, and the shell waits on the threads, so
-   this is how many unreaped children it may have. */
+   once, one of which is an event that ends the wait: a signal's, or the one
+   that ends a thread's.  For more children than the others a thread waits on
+   each group of them, and the shell waits on the threads, so this is how many
+   unreaped children it may have. */
 #define GROUP_CHILDREN (MAXIMUM_WAIT_OBJECTS - 1)
-#define MAX_CHILDREN (MAXIMUM_WAIT_OBJECTS * GROUP_CHILDREN)
+#define MAX_CHILDREN (GROUP_CHILDREN * GROUP_CHILDREN)
 
 /* How long the shell waits before it looks at its children again where it
    cannot have those threads. */
@@ -604,15 +605,15 @@ wait_for_group (LPVOID arg)
   return WaitForMultipleObjects (group->count, group->handles, FALSE, INFINITE);
 }
 
-/* Wait until one of the children has exited, however many there are, or,
-   where Windows has no thread or event to give, for a moment: bash takes any
-   failure of waitpid but EINTR and ECHILD for a defect of its own.  The
-   threads this starts have ended when it returns, so fork finds the shell
-   with the one thread it copies. */
+/* Wait until one of the children has exited, however many there are, or
+   CAUGHT is set, or, where Windows has no thread or event to give, for a
+   moment: bash takes any failure of waitpid but EINTR and ECHILD for a defect
+   of its own.  The threads this starts have ended when it returns, so fork
+   finds the shell with the one thread it copies. */
 static void
-wait_for_groups (void)
+wait_for_groups (HANDLE caught)
 {
-  struct wait_group groups[MAXIMUM_WAIT_OBJECTS];
+  struct wait_group groups[GROUP_CHILDREN];
   HANDLE threads[MAXIMUM_WAIT_OBJECTS], stop;
   DWORD ngroups, nthreads, i;
   int child;
@@ -640,7 +641,10 @@ wait_for_groups (void)
 	break;
     }
   if (nthreads == ngroups)
-    WaitForMultipleObjects (nthreads, threads, FALSE, INFINITE);
+    {
+      threads[nthreads] = caught;
+      WaitForMultipleObjects (nthreads + (caught != 0), threads, FALSE, INFINITE);
+    }
   else
     Sleep (GROUPS_RETRY_MS);
   SetEvent (stop);
@@ -653,9 +657,9 @@ wait_for_groups (void)
 
 /* Find a child that has exited, waiting for one for TIMEOUT where they fit
    one call.  Returns its index, nchildren if there is none, or -1 with errno
-   set. */
+   set, which is EINTR once CAUGHT is set. */
 static int
-exited_child (DWORD timeout)
+exited_child (DWORD timeout, HANDLE caught)
 {
   HANDLE handles[MAXIMUM_WAIT_OBJECTS];
   DWORD count, r;
@@ -663,28 +667,38 @@ exited_child (DWORD timeout)
 
   for (first = 0; first < nchildren; first += count)
     {
-      for (count = 0; count < MAXIMUM_WAIT_OBJECTS && first + (int) count < nchildren; count++)
+      for (count = 0; count < GROUP_CHILDREN && first + (int) count < nchildren; count++)
 	handles[count] = children[first + count].process;
-      r = WaitForMultipleObjects (count, handles, FALSE,
-				  nchildren > MAXIMUM_WAIT_OBJECTS ? 0 : timeout);
+      handles[count] = caught;
+      r = WaitForMultipleObjects (count + (caught != 0), handles, FALSE,
+				  nchildren > GROUP_CHILDREN ? 0 : timeout);
       if (r < WAIT_OBJECT_0 + count)
 	return first + (r - WAIT_OBJECT_0);
-      if (r != WAIT_TIMEOUT)
+      if (r == WAIT_FAILED)
 	{
 	  errno = EINVAL;
 	  return -1;
 	}
     }
+  if (caught && WaitForSingleObject (caught, 0) == WAIT_OBJECT_0)
+    {
+      errno = EINTR;
+      return -1;
+    }
   return nchildren;
 }
 
+/* A signal that is caught ends the wait, as on POSIX, unless a child has
+   exited too. */
 pid_t
 waitpid (pid_t pid, int *status, int options)
 {
+  HANDLE caught, handles[2];
   DWORD timeout, r;
   int i;
 
   timeout = (options & WNOHANG) ? 0 : INFINITE;
+  caught = timeout ? w32_next_signal () : 0;
   if (pid > 0)
     {
       for (i = 0; i < nchildren; i++)
@@ -695,12 +709,14 @@ waitpid (pid_t pid, int *status, int options)
 	  errno = ECHILD;
 	  return -1;
 	}
-      r = WaitForSingleObject (children[i].process, timeout);
+      handles[0] = children[i].process;
+      handles[1] = caught;
+      r = WaitForMultipleObjects (1 + (caught != 0), handles, FALSE, timeout);
       if (r == WAIT_TIMEOUT)
 	return 0;
       if (r != WAIT_OBJECT_0)
 	{
-	  errno = EINVAL;
+	  errno = (r == WAIT_OBJECT_0 + 1) ? EINTR : EINVAL;
 	  return -1;
 	}
       return reap (i, status);
@@ -712,11 +728,11 @@ waitpid (pid_t pid, int *status, int options)
       errno = ECHILD;
       return -1;
     }
-  i = exited_child (timeout);
+  i = exited_child (timeout, caught);
   while (i == nchildren && timeout == INFINITE)
     {
-      wait_for_groups ();
-      i = exited_child (0);
+      wait_for_groups (caught);
+      i = exited_child (0, caught);
     }
   if (i < 0)
     return -1;

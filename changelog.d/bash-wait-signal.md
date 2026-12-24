@@ -1,0 +1,1 @@
+- **bash's `wait` on Windows ends at once when Ctrl+C is trapped, and the trap runs.** Ctrl+C there killed a shell that had a trap for it, or ran the trap only once a job had ended, since Windows calls the handler on a thread that cannot leave the shell's wait. During `read -t` the trap ran only when the time was up.

@@ -690,6 +690,33 @@ echo "a console: ${line@Q} from /dev/tty"
 probe type "another line"
 "$shell" -c 'read -r line; echo "a console: ${line@Q} from standard input"' < /dev/tty
 
+# A signal with a trap ends `wait' at once, with a status that says which, and
+# runs the trap during `read -t', which then goes on.  The signal is the one
+# for Ctrl+Break, 21, for which bash has no name; Ctrl+C's comes the same way.
+# What the script starts ignores it, and goes on until the script says so.  A
+# substitution's copy of the shell would not, so there is none after `wait'.
+{
+  declare -f until_there
+  probe cat << 'END'
+trap ': > trapped' 21
+exec {lines}< <(trap '' 21; : > writing; until_there trapped; echo "a line"; until_there finished)
+(trap '' 21; : > working; until_there finished; : > ended) &
+until_there writing
+until_there working
+: > interruptible
+read -r -t 60 line <&"$lines"
+echo "a signal during read -t: status $?, [$line] once the trap had run"
+wait
+status=$?
+if [[ -e ended ]]; then job="has ended"; else job="goes on"; fi
+echo "a signal during wait: status $status, the job $job"
+wait "$!"
+echo "a signal during wait for one job: status $?"
+: > finished
+END
+} > interrupted.sh
+probe interrupt interruptible "$shell" interrupted.sh
+
 # A here-document, a here-string or a ${ command; } substitution too large for
 # a pipe is held in a temporary file, which bash deletes while it has the file
 # open.  The string is 131072 bytes, twice the 65536 the port gives a pipe,

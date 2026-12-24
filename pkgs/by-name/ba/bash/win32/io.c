@@ -484,12 +484,15 @@ readable (int fd)
 }
 
 /* select for reads: no descriptor in WRITEFDS or EXCEPTFDS is ever ready.
-   Returns -1 with errno set where one in READFDS is not open. */
+   Returns -1 with errno set where one in READFDS is not open, and once a
+   signal has been caught. */
 int
 select (int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout)
 {
   fd_set asked;
   ULONGLONG start, waited, limit;
+  HANDLE caught;
+  DWORD pause;
   int fd, count;
 
   for (fd = 0; readfds && fd < nfds; fd++)
@@ -506,6 +509,7 @@ select (int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct t
     FD_ZERO (exceptfds);
   limit = timeout ? timeout->tv_sec * 1000ULL + (timeout->tv_usec + 999) / 1000 : ULLONG_MAX;
   start = GetTickCount64 ();
+  caught = w32_next_signal ();
   for (;;)
     {
       count = 0;
@@ -517,7 +521,14 @@ select (int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct t
       waited = GetTickCount64 () - start;
       if (count > 0 || waited >= limit)
 	return count;
-      Sleep (limit - waited < SELECT_POLL_MS ? (DWORD) (limit - waited) : SELECT_POLL_MS);
+      pause = limit - waited < SELECT_POLL_MS ? (DWORD) (limit - waited) : SELECT_POLL_MS;
+      if (caught == 0)
+	Sleep (pause);
+      else if (WaitForSingleObject (caught, pause) == WAIT_OBJECT_0)
+	{
+	  errno = EINTR;
+	  return -1;
+	}
     }
 }
 
