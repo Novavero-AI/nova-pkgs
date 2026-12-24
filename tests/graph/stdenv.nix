@@ -1,5 +1,5 @@
 # The stdenv, read back as the build driver reads it: what its wrappers, the
-# stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, five
+# stdenv derivation and tests/ladder/stdenv.nix's checks, GNU Hello, four
 # more packages built with it, flags, names, prng and phases, add to the
 # closure of the tools it is made of, busybox-w32, GNU make, the seed stdenv's
 # applets, the native x86_64 binutils and GCC, and bash, gnumake-native
@@ -51,13 +51,12 @@ let
   helloRoot = "stdenv.hello";
   seedHelloRoot = "seed-stdenv.hello";
 
-  # Two more of the set's packages and three of its test programs, built
+  # Two more of the set's packages and two of its test programs, built
   # with the stdenv.
   packageRoots = map (name: "stdenv.${name}") [
     "sed"
     "zlib"
     "libgreet"
-    "zdemo"
     "greeter"
   ];
   roots = [
@@ -138,12 +137,11 @@ runTests (
       "sed"
       "zlib"
       "libgreet"
-      "zdemo"
       "greeter"
     ];
     leaves = [ "setup.sh" ] ++ archives;
     # The builder scripts, makeBinaryWrapper's files, the stdenv's
-    # config.site and the source directories of libgreet, zdemo and greeter.
+    # config.site and the source directories of libgreet and greeter.
     copied = [
       "builder.sh"
       "bundle-dlls.sh"
@@ -158,7 +156,6 @@ runTests (
       "link.specs"
       "make-binary-wrapper.sh"
       "source-stdenv.sh"
-      "src"
       "src"
       "src"
       "stdenv-builder.sh"

@@ -12,6 +12,9 @@
 # zlib-pc asks it about zlib alone, which needs no more than the stdenv and
 # pkg-config to build.
 #
+# zlib-gcc is zlib's program linked by gcc alone, so a job without cmake runs
+# it too.
+#
 # zlib, libpng, brotli, curl and sdl2 are each a program that cmake builds with
 # FindPkgConfig's pkg_check_modules, in Makefiles, and with ninja under the
 # name's -ninja.  libpng's takes libpng alone, whose zlib comes to it as a
@@ -118,6 +121,19 @@ in
 
   packages = answersOf "packages" modules;
   zlib-pc = answersOf "zlib-pc" [ zlibModule ];
+
+  # The fixup copies zlib1.dll beside a program linked with no slot for its
+  # path, which then runs all the same, so the build checks that the program
+  # holds the path.
+  zlib-gcc = check "zlib-gcc" {
+    buildInputs = [ pkgs.zlib ];
+    buildPhase = "gcc -o zlib.exe cmake/zlib.c $(pkg-config --cflags --libs zlib)";
+    installPhase = ''
+      mkdir -p "$prefix/bin"
+      cp zlib.exe "$prefix/bin"
+    '';
+    postFixup = ''"$DLLPATH" --list "$prefix/bin/zlib.exe" | grep -- '-zlib.bin.zlib1\.dll' '';
+  };
 
   static = check "static" {
     buildInputs = [ pkgs.curl ];

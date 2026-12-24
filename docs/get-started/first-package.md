@@ -94,5 +94,5 @@ shows.
 - [Adding a package](../../CONTRIBUTING.md#packages): a package in the
   set is a `package.nix` that is a function of the packages it needs, such as
   `{ stdenv, fetchurl }:`.
-- [`pkgs/test/zdemo/package.nix`](../../pkgs/test/zdemo/package.nix):
-  a C program that links a library the set builds, through `buildInputs`.
+- [`pkgs/test/greeter/package.nix`](../../pkgs/test/greeter/package.nix):
+  a C program that links a library from another package, through `buildInputs`.
