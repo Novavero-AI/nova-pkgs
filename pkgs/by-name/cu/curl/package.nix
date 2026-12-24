@@ -55,6 +55,15 @@ stdenv.mkDerivation {
     "-DUSE_NGHTTP2=OFF"
   ];
 
+  # The license texts of the code curl holds from elsewhere, which each file
+  # begins with, beside its own.
+  postInstall = ''
+    mkdir -p "$out/share/licenses/curl"
+    for file in inet_ntop.c inet_pton.c; do
+      sed '/^#/,$d' "../lib/curlx/$file" > "$out/share/licenses/curl/LICENSE.$file"
+    done
+  '';
+
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck

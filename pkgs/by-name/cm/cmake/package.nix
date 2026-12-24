@@ -80,6 +80,30 @@ stdenv.mkDerivation {
 
   enableParallelBuilding = true;
 
+  # CMake installs the license texts of most of the libraries it bundles in
+  # its doc directory.  These are those of the others, and of the code that
+  # CMake and the libraries hold from elsewhere, which each file but
+  # archive_windows.c begins with.
+  postInstall = ''
+    licenses=$prefix/share/licenses/cmake
+    mkdir -p "$licenses"
+    cp Utilities/cmcppdap/LICENSE "$licenses/LICENSE.cmcppdap"
+    cp Utilities/cmexpat/COPYING "$licenses/LICENSE.cmexpat"
+    cp Utilities/cmjsoncpp/LICENSE "$licenses/LICENSE.cmjsoncpp"
+    for file in \
+      Source/kwsys/RegularExpression.cxx \
+      Utilities/cmcurl/lib/curlx/inet_{ntop,pton}.c \
+      Utilities/cmlibarchive/libarchive/archive_{pack_dev,rb,read_support_filter_compress}.c \
+      Utilities/cmlibuv/include/uv/tree.h \
+      Utilities/cmlibuv/src/{heap-inl.h,idna.c,inet.c} \
+      Utilities/cmnghttp2/lib/sfparse.c \
+      Utilities/cmzstd/lib/dictBuilder/divsufsort.c; do
+      sed '/^#/,$d' "$file" > "$licenses/LICENSE.''${file##*/}"
+    done
+    sed -n '/^PostgreSQL Database/,/^\*\//p' Utilities/cmlibarchive/libarchive/archive_windows.c \
+      > "$licenses/LICENSE.archive_windows.c"
+  '';
+
   meta = {
     homepage = "https://cmake.org/";
     description = "Cross-platform, open-source build system generator";

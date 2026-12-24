@@ -24,6 +24,15 @@ stdenv.mkDerivation {
 
   setupHook = ./setup-hook.sh;
 
+  # The license texts of the code ninja holds from elsewhere, which each file
+  # begins with, beside its own.
+  postInstall = ''
+    mkdir -p "$out/share/licenses/ninja"
+    for file in emhash/hash_table8.hpp rapidhash/rapidhash.h; do
+      sed '/^#/,$d' "../src/third_party/$file" > "$out/share/licenses/ninja/LICENSE.''${file##*/}"
+    done
+  '';
+
   meta = {
     homepage = "https://ninja-build.org/";
     description = "Small build system with a focus on speed";

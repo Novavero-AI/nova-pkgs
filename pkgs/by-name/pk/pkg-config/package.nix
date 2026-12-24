@@ -71,8 +71,14 @@ stdenv.mkDerivation {
     for program in pkgconf.exe test-*.exe; do touch "''${program%.exe}"; done
   '';
 
+  # The license texts of the code pkgconf holds from elsewhere, which each file
+  # begins with, go beside its own.
   postInstall = ''
     cp "$prefix/bin/pkgconf.exe" "$prefix/bin/pkg-config.exe"
+    mkdir -p "$prefix/share/licenses/pkgconf"
+    for file in getopt_long.c getopt_long.h spdxtool/serialize.c; do
+      sed '/^#/,$d' "cli/$file" > "$prefix/share/licenses/pkgconf/LICENSE.''${file##*/}"
+    done
   '';
 
   meta = {

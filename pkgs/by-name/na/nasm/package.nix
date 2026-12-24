@@ -34,6 +34,12 @@ stdenv.mkDerivation {
 
   enableParallelBuilding = true;
 
+  # The license text of the strlcpy nasm holds, beside its own.
+  postInstall = ''
+    mkdir -p "$out/share/licenses/nasm"
+    sed '/^#/,$d' stdlib/strlcpy.c > "$out/share/licenses/nasm/LICENSE.strlcpy.c"
+  '';
+
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck

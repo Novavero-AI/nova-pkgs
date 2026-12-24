@@ -237,6 +237,9 @@ The seed and bootstrap stdenvs copy them at the end of the install phase. The
 rungs built without a stdenv, from stage0-pe32 to TinyCC, GNU make, busybox-w32,
 gcc46 and mingw-w64-dirent, carry none.
 
+A package whose source bundles code with license texts of its own outside the top
+directory copies those beside them in its `postInstall`, as lz4's does.
+
 ## The seed and hex0
 
 The seed is `hex0-seed.exe`, 1,623 bytes of 32-bit PE: a program that reads

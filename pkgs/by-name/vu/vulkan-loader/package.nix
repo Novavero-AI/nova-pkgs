@@ -45,6 +45,12 @@ stdenv.mkDerivation {
     "-DCMAKE_INSTALL_INCLUDEDIR=${vulkan-headers}/include"
   ];
 
+  # The license text of the cJSON the loader holds, beside its own.
+  postInstall = ''
+    mkdir -p "$out/share/licenses/vulkan-loader"
+    sed '/^#/,$d' ../loader/cJSON.c > "$out/share/licenses/vulkan-loader/LICENSE.cJSON.c"
+  '';
+
   meta = {
     homepage = "https://github.com/KhronosGroup/Vulkan-Loader";
     description = "Vulkan ICD loader";
