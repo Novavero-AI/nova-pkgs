@@ -9,6 +9,9 @@
 # a build that takes the package as an input finds it, and links with its
 # answers.
 #
+# names holds pkgs/library-names.json to the .pc files, the libraries and the
+# CMake package files that the packages install.
+#
 # zlib-pc asks it about zlib alone, which needs no more than the stdenv and
 # pkg-config to build.
 #
@@ -101,6 +104,8 @@ let
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
   ];
 
+  names = builtins.fromJSON (builtins.readFile ../../pkgs/library-names.json);
+
   # Each of modules is a name, a version and the package that installs the file.
   answersOf =
     name: modules:
@@ -120,6 +125,23 @@ in
   };
 
   packages = answersOf "packages" modules;
+
+  names = check "names" {
+    installed = builtins.concatStringsSep "\n" (
+      map (name: "${name} ${pkgs.${name}}") (import ../../ci/package-names.nix)
+    );
+    listed = builtins.concatStringsSep "\n" (
+      builtins.concatMap (
+        kind:
+        map (name: "${kind} ${name} ${toString names.${kind}.${name}}") (
+          builtins.attrNames names.${kind}
+        )
+      ) (builtins.attrNames names)
+    );
+    buildPhase = "source ./names.sh | tee answers";
+    installPhase = "cp answers \"$out\"";
+  };
+
   zlib-pc = answersOf "zlib-pc" [ zlibModule ];
 
   # The fixup copies zlib1.dll beside a program linked with no slot for its

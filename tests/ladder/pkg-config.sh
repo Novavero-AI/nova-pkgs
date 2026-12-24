@@ -56,7 +56,7 @@ run() {
 }
 
 checks=(cases zlib-pc)
-[[ ${2-} == cases ]] || checks+=(packages)
+[[ ${2-} == cases ]] || checks+=(packages names)
 for check in "${checks[@]}"; do
   if out=$(output_of "$check"); then
     echo "ok    $check: $(tail -n 1 "$out")"
