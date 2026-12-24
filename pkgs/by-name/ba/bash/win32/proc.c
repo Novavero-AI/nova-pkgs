@@ -83,6 +83,54 @@ w32_child_add (DWORD pid, HANDLE process)
   nchildren++;
 }
 
+/* The children whose pids no new process is given, as Windows gives a pid out
+   again only once no handle to the process that had it is open.  The table
+   grows by MAX_CHILDREN entries, and belongs to the process as CHILDREN
+   does. */
+static struct child *kept W32_NO_COPY;
+static int nkept W32_NO_COPY;
+
+/* Keep the pid of the unreaped child PID until w32_release_pid.  Without the
+   memory or the handle for that, a new process can have it once the child is
+   reaped. */
+void
+w32_keep_pid (pid_t pid)
+{
+  struct child *grown;
+  int i;
+
+  if (nkept % MAX_CHILDREN == 0)
+    {
+      grown = realloc (kept, (nkept + MAX_CHILDREN) * sizeof (*kept));
+      if (grown == 0)
+	return;
+      kept = grown;
+    }
+  for (i = 0; i < nchildren; i++)
+    if (children[i].pid == pid
+	&& DuplicateHandle (GetCurrentProcess (), children[i].process, GetCurrentProcess (),
+			    &kept[nkept].process, SYNCHRONIZE, FALSE, 0))
+      {
+	kept[nkept++].pid = pid;
+	return;
+      }
+}
+
+/* Let a new process have PID, if it was kept. */
+void
+w32_release_pid (pid_t pid)
+{
+  int i;
+
+  for (i = 0; i < nkept; i++)
+    if (kept[i].pid == pid)
+      {
+	CloseHandle (kept[i].process);
+	kept[i] = kept[--nkept];
+	return;
+      }
+}
+
 /* ---------------------------------------------------------------------- */
 /* Command lines and environments                                         */
 /* ---------------------------------------------------------------------- */

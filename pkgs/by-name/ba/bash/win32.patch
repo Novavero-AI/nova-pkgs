@@ -910,7 +910,34 @@
  	   pid_list[i].pid != last_asynchronous_pid)
  	{
  	  pid_list[i].flags |= PROC_NOTIFIED;
-@@ -467,6 +647,27 @@
+@@ -370,7 +550,8 @@
+     }
+ }
+ 
+-/* Remove all dead, notified jobs from the pid_list. */
++/* Remove all dead, notified jobs from the pid_list, but the one $! names, and
++   let new processes have the pids of those it removes. */
+ int
+ cleanup_dead_jobs (void)
+ {
+@@ -384,8 +565,14 @@
+     {
+       if (pid_list[i].pid != NO_PID &&
+ 	    (pid_list[i].flags & PROC_RUNNING) == 0 &&
+-	    (pid_list[i].flags & PROC_NOTIFIED))
+-	pid_list[i].pid = NO_PID;
++	    (pid_list[i].flags & PROC_NOTIFIED) &&
++	    pid_list[i].pid != last_asynchronous_pid)
++	{
++#if defined (_WIN32)
++	  w32_release_pid (pid_list[i].pid);
++#endif
++	  pid_list[i].pid = NO_PID;
++	}
+     }
+ 
+ #if defined (COPROCESS_SUPPORT)
+@@ -467,6 +654,27 @@
  }
  #endif /* !HAVE_SIGINTERRUPT && HAVE_POSIX_SIGNALS */
  
@@ -938,7 +965,7 @@
  /* Fork, handling errors.  Returns the pid of the newly made child, or 0.
     COMMAND is just for remembering the name of the command; we don't do
     anything else with it.  ASYNC_P says what to do with the tty.  If
-@@ -533,6 +734,7 @@
+@@ -533,6 +741,7 @@
      {
        sys_error ("fork");
        last_command_exit_value = EX_NOEXEC;
@@ -946,7 +973,7 @@
        throw_to_top_level ();
      }
  
-@@ -540,6 +742,9 @@
+@@ -540,6 +749,9 @@
      {
        unset_bash_input (0);
  
@@ -956,7 +983,7 @@
        CLRINTERRUPT;	/* XXX - children have their own interrupt state */
  
        /* Restore top-level signal mask. */
-@@ -554,19 +759,39 @@
+@@ -554,19 +766,49 @@
        subshell_environment |= SUBSHELL_IGNTRAP;
  
        default_tty_job_signals ();
@@ -977,24 +1004,33 @@
 +void
 +register_child (pid_t pid, int flags)
 +{
-+  last_made_pid = pid;
++  int async;
  
 -      if (async_p)
 -	last_asynchronous_pid = pid;
-+  if (flags & FORK_ASYNC)
-+    last_asynchronous_pid = pid;
++  last_made_pid = pid;
  
 -      add_pid (pid, async_p);
--    }
++  /* A background shell's command substitutions have FORK_ASYNC too, but the
++     shell waits for each at once and $! stays what it was. */
++  async = (flags & (FORK_ASYNC|FORK_COMSUB)) == FORK_ASYNC;
++  if (async)
++    {
++      last_asynchronous_pid = pid;
++#if defined (_WIN32)
++      w32_keep_pid (pid);
++#endif
+     }
 -  return (pid);
 +  else if (last_asynchronous_pid == pid)
-+    /* Windows gives the pid of a process that has ended to a new one, and
-+       execute_command_internal does not wait for the last asynchronous pid.
-+       It is 1 from here on, which no Windows process has, so that this
-+       foreground child is waited for. */
++    /* A copy of the shell has its parent's $! but does not keep the pid, nor
++       does the shell when w32_keep_pid finds no memory or handle for it, so
++       a new process can have it.  execute_command_internal does not wait
++       for the last asynchronous pid.  It is 1 from here on, which no Windows
++       process has, so that this foreground child is waited for. */
 +    last_asynchronous_pid = 1;
 +
-+  add_pid (pid, flags & FORK_ASYNC);
++  add_pid (pid, async);
 +
 +  /* A foreground child that is not a substitution is an element of the
 +     pipeline being built, which it begins if there is none: a command alone
@@ -1004,7 +1040,46 @@
  }
  
  void
-@@ -793,8 +1018,33 @@
+@@ -631,7 +873,7 @@
+ {
+   pid_t got_pid;
+   WAIT status;
+-  int pstatus;
++  int pstatus, no_child;
+ 
+   pstatus = find_status_by_pid (pid);
+ 
+@@ -649,12 +891,14 @@
+     }
+ 
+   siginterrupt (SIGINT, 1);
++  no_child = 0;
+   while ((got_pid = WAITPID (pid, &status, 0)) != pid)
+     {
+       CHECK_TERMSIG;
+       CHECK_WAIT_INTR;
+       if (got_pid < 0)
+ 	{
++	  no_child = errno == ECHILD;
+ 	  if (errno != EINTR && errno != ECHILD)
+ 	    {
+ 	      siginterrupt (SIGINT, 0);
+@@ -676,6 +920,14 @@
+   QUIT;
+   CHECK_WAIT_INTR;
+ 
++  /* A subshell's pid_list has its parent's children, which it cannot wait
++     for. */
++  if (no_child)
++    {
++      internal_error (_("wait: pid %ld is not a child of this shell"), (long)pid);
++      return (257);
++    }
++
+   return (got_pid > 0 ? process_exit_status (status) : -1);
+ }
+ 
+@@ -793,8 +1045,33 @@
     by the execution code in execute_cmd.c. */
  int
  wait_for (pid_t pid, int flags)
@@ -1038,7 +1113,7 @@
    pid_t got_pid;
    WAIT status;
  
-@@ -803,11 +1053,16 @@
+@@ -803,11 +1080,16 @@
    if (pstatus == PROC_BAD)
      return (0);
  
@@ -1056,7 +1131,7 @@
      }
  
    /* If we are running a script, ignore SIGINT while we're waiting for
-@@ -843,6 +1098,9 @@
+@@ -843,6 +1125,9 @@
    if (got_pid > 0)
      set_pid_status (got_pid, status);
  
@@ -1066,7 +1141,7 @@
  #if defined (HAVE_WAITPID)
    if (got_pid >= 0)
      reap_zombie_children ();
-@@ -877,6 +1135,8 @@
+@@ -877,6 +1162,8 @@
    /* ``a full 8 bits of status is returned'' */
    return_val = process_exit_status (status);
    last_command_exit_signal = get_termsig (status);
@@ -1075,7 +1150,7 @@
  
  #if defined (DONT_REPORT_SIGPIPE) && defined (DONT_REPORT_SIGTERM)
  #  define REPORTSIG(x) ((x) != SIGINT && (x) != SIGPIPE && (x) != SIGTERM)
-@@ -973,6 +1233,7 @@
+@@ -973,6 +1260,7 @@
  stop_pipeline (int async, COMMAND *ignore)
  {
    already_making_children = 0;
@@ -1083,7 +1158,7 @@
    return 0;
  }
  
-@@ -982,6 +1243,66 @@
+@@ -982,6 +1270,66 @@
    already_making_children = 1;
  }
  
