@@ -12,6 +12,7 @@
     "ZLIB": "zlib",
     "cJSON": "cjson",
     "glfw3": "glfw",
+    "glm": "glm",
     "libdeflate": "libdeflate",
     "lz4": "lz4",
     "pugixml": "pugixml"
@@ -27,6 +28,7 @@
     "curl": "curl",
     "deflate": "libdeflate",
     "glfw3dll": "glfw",
+    "glm": "glm",
     "lz4": "lz4",
     "pkgconf": "pkg-config",
     "png": "libpng",

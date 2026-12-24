@@ -21,7 +21,10 @@ let
       cmakeFlags = [ "-DPROGRAM=${name}" ];
     };
 
-  names = [ "glfw" ];
+  names = [
+    "glfw"
+    "glm"
+  ];
 in
 builtins.listToAttrs (
   builtins.concatMap (name: [
