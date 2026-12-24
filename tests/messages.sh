@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Fail unless the package set's fetchers, importCargoLock and stdenv refuse what
-# they refuse with the message they give: evaluating each of these makes
-# nova-nix exit non-zero and say the message.  The Nix tests check that the
-# refusals happen (tests/eval/fetchurl.nix, fetchzip.nix, cargo-lock.nix);
-# only what nova-nix prints shows the words, since a test inside the
-# evaluation cannot read an error's message.
+# Fail unless the package set's fetchers, importCargoLock and stdenv, and
+# ci/channel.nix, refuse what they refuse with the message they give:
+# evaluating each of these makes nova-nix exit non-zero and say the message.
+# The Nix tests check that the refusals happen (tests/eval/fetchurl.nix,
+# fetchzip.nix, cargo-lock.nix, channel.nix); only what nova-nix prints shows
+# the words, since a test inside the evaluation cannot read an error's message.
 #
 # Usage: messages.sh NOVA_NIX
 #        messages.sh --list
@@ -141,6 +141,10 @@ stdenv() {
 stdenv "__structuredAttrs, which its pre-hook cannot respell" \
   '__structuredAttrs = true;' \
   "stdenv.mkDerivation: x sets __structuredAttrs, which this stdenv does not support"
+
+refuse "ci/channel.nix refuses a package with no description, naming it" \
+  'builtins.toJSON (import ./ci/channel.nix { pkgs = import ./. { overlays = [ (final: prev: { brotli = prev.brotli // { meta = { }; }; }) ]; }; })' \
+  "ci/channel.nix: brotli has no description to list it with"
 
 [ "$nova_nix" = --list ] && exit 0
 if [ "$failures" -ne 0 ]; then
