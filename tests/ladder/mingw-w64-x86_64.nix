@@ -51,19 +51,15 @@ let
     } | tr -d '\r' > "$out"
   '';
 
+  peHeader = import ../lib/pe-header.nix;
+
   helloScript = writeText "hello.sh" ''
     out=$1
     gcc=$2/bin/x86_64-w64-mingw32-gcc.exe
     headers=$3/include
     crt=$4/lib
     prefix=$5/bin/x86_64-w64-mingw32-
-    pe_header() {
-      header=$(( $(od -A n -t u4 -j 60 -N 4 "$1") ))
-      machine=$(( $(od -A n -t u2 -j $((header + 4)) -N 2 "$1") ))
-      magic=$(( $(od -A n -t u2 -j $((header + 24)) -N 2 "$1") ))
-      printf '%s: machine 0x%x, optional header magic 0x%x\n' "$1" "$machine" "$magic"
-    }
-    cat > hello.c <<'EOF'
+    ${peHeader}cat > hello.c <<'EOF'
     #include <malloc.h>
     #include <stdio.h>
     #include <stdlib.h>

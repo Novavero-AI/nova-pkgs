@@ -49,17 +49,13 @@ let
   inherit (stage0-pe32) writeText;
   kaem = import ./check.nix stage0-pe32.kaem;
 
+  peHeader = import ../lib/pe-header.nix;
+
   linkScript = writeText "link.sh" ''
     out=$1
     gcc=$2/bin/x86_64-w64-mingw32-gcc.exe
     prefix=$3/bin/x86_64-w64-mingw32-
-    pe_header() {
-      header=$(( $(od -A n -t u4 -j 60 -N 4 "$1") ))
-      machine=$(( $(od -A n -t u2 -j $((header + 4)) -N 2 "$1") ))
-      magic=$(( $(od -A n -t u2 -j $((header + 24)) -N 2 "$1") ))
-      printf '%s: machine 0x%x, optional header magic 0x%x\n' "$1" "$machine" "$magic"
-    }
-    cat > read.c <<'EOF'
+    ${peHeader}cat > read.c <<'EOF'
     #include <windows.h>
 
     DWORD
@@ -104,26 +100,7 @@ let
     } | tr -d '\r' > "$out"
   '';
 
-  # od reads an integer in the machine's byte order, which on Windows is
-  # the PE format's little-endian; the signature is the bytes P, E, 0
-  # and 0.
-  stampsScript = writeText "stamps.sh" ''
-    out=$1
-    cd "$2" || exit
-    find . -type f | sort | while read -r file; do
-      case $file in
-        *.exe | *.dll) ;;
-        *) continue ;;
-      esac
-      header=$(( $(od -A n -t u4 -j 60 -N 4 "$file") ))
-      signature=$(od -A n -t x1 -j "$header" -N 4 "$file" | tr -d ' ')
-      if [ "$signature" = 50450000 ]; then
-        echo "$file $(( $(od -A n -t u4 -j $((header + 8)) -N 4 "$file") ))"
-      else
-        echo "$file has no PE signature"
-      fi
-    done > "$out"
-  '';
+  stampsScript = import ../lib/stamps.nix writeText;
 in
 {
   link = kaem.runCommand "gcc-core-x86_64-link" { } ''
