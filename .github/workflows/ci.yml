@@ -571,7 +571,8 @@ jobs:
   # a panic caught by the unwinder libgcc_eh.a supplies, a hash map seeded
   # through bcryptprimitives.dll, and a thread.  The lines
   # are compared with tests/ladder/rust-checks-answer.txt, and the program is
-  # held to naming neither the store directory nor its build directory.
+  # held to naming neither the store directory nor its build directory, and to
+  # being the same in a second build.
   # tests/ladder/rust-inputs is built with each option of buildRustPackage: a
   # library of the set in buildInputs, pkg-config in nativeBuildInputs,
   # features and the tests, one of which a second build makes fail.  Its
@@ -715,6 +716,16 @@ jobs:
         if: steps.toolchain.outputs.held == 'true'
         shell: bash
         run: bash .github/bootstrap/no-build-path.sh checks "$CHECKS_OUT" bin/checks.exe
+
+      # rustc makes the import library of a raw-dylib import in a temporary
+      # directory with a random name, and two symbols are named after it, so
+      # the program would differ from one build to the next if
+      # buildRustPackage did not remove them.  --check builds it again and
+      # fails if the two differ.
+      - name: The test workspace builds the same program again
+        if: steps.toolchain.outputs.held == 'true'
+        shell: bash
+        run: '"$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/rust.nix -A checks --check'
 
       # The build fails when checks.exe carries no list of its crates, or one
       # that differs from tests/ladder/rust-checks-dependencies.json.

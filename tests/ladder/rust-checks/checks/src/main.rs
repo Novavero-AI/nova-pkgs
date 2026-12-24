@@ -5,10 +5,12 @@ use std::iter;
 use std::panic::{self, Location};
 use std::thread;
 
-// Imported through an import library that rustc makes with dlltool.
-#[link(name = "kernel32", kind = "raw-dylib")]
+// Imported through an import library that rustc makes with dlltool.  The
+// linker would take a function of kernel32.dll from MinGW-w64's own import
+// library, which comes first on the link line, and winmm.dll has none there.
+#[link(name = "winmm", kind = "raw-dylib")]
 extern "system" {
-    fn GetCurrentProcessId() -> u32;
+    fn timeGetTime() -> u32;
 }
 
 // Compiled from src/pointer_bits.c by the build script, through the cc crate.
@@ -60,8 +62,8 @@ fn main() {
     let yielded = unsafe { checks_pthreads() };
     println!("winpthreads: {}", if yielded != 0 { "called" } else { "failed" });
 
-    let process_id = unsafe { GetCurrentProcessId() };
-    println!("raw-dylib: {}", if process_id != 0 { "called" } else { "returned 0" });
+    let milliseconds = unsafe { timeGetTime() };
+    println!("raw-dylib: {}", if milliseconds != 0 { "called" } else { "returned 0" });
 
     panic::set_hook(Box::new(|_| {}));
     let outcome = panic::catch_unwind(|| -> u32 { panic!("unwind check") });
