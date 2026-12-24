@@ -12,6 +12,9 @@
 #include <io.h>
 #include <direct.h>
 #include <process.h>
+/* For CLK_TCK, the ticks of times in a second: bash reads it in a file that
+   includes this header but not time.h, and takes 60 where it finds none. */
+#include <time.h>
 #include <w32compat.h>
 
 /* The interfaces here are POSIX's, as bash's wait status, terminal and

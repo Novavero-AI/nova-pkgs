@@ -60,6 +60,7 @@ probe args -1073741819 | probe args 0: gave 0 and 139 0
 ( exec probe args -1073741819 ): Segmentation fault, gave 139 and 139
 "$0" -c 'probe args -1073741819': Segmentation fault, gave 139 and 139
 a program ended by Ctrl+C in a pipeline: went on after 130, exited 0
+time gives the seconds that went by
 cd: error: cd: no-such-folder: No such file or directory
 printf: error: printf: none: invalid number
 kill: error: kill: `none': not a pid or valid job spec
