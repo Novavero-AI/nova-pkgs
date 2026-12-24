@@ -344,6 +344,30 @@
  extern void setup_async_signals (void);
  extern void async_redirect_stdin (void);
  
+--- a/externs.h
++++ b/externs.h
+@@ -341,6 +341,21 @@
+ extern int sh_setlinebuf (FILE *);
+ #endif
+ 
++#if defined (_WIN32)
++/* msvcrt buffers no stream by lines, so each call that writes to a stream
++   ends with w32_end_line, which sends out a line of stdout or stderr that
++   the call has ended (win32/io.c). */
++#include <stdio.h>
++extern int w32_end_line (FILE *, int);
++#define fprintf(f, ...)	w32_end_line (f, fprintf (f, __VA_ARGS__))
++#define vfprintf(f, format, args) w32_end_line (f, vfprintf (f, format, args))
++#define fputs(s, f)	w32_end_line (f, fputs (s, f))
++#define putc(c, f)	w32_end_line (f, putc (c, f))
++#define printf(...)	w32_end_line (stdout, printf (__VA_ARGS__))
++#define puts(s)		w32_end_line (stdout, puts (s))
++#define putchar(c)	w32_end_line (stdout, putchar (c))
++#endif
++
+ /* declarations for functions defined in lib/sh/shaccess.c */
+ extern int sh_eaccess (const char *, int);
+ 
 --- a/findcmd.c
 +++ b/findcmd.c
 @@ -323,7 +323,11 @@

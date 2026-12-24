@@ -1,0 +1,1 @@
+- **bash on Windows writes the errors of builtins, and "command not found", where `2>` sends them, in order with the output.** Windows' C runtime does not buffer by lines as bash asks it to, so a message waited in the shell until the redirection was over.

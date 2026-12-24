@@ -27,6 +27,25 @@ a redirection with a substitution, under set -e: status and PIPESTATUS [3], the 
 a redirection with a substitution that names no file: status and PIPESTATUS [1], the file says []
 a redirection with a process substitution: $! is still the background job
 confdefs.h: a line just added was missing 0 times of 100
+cd: error: cd: no-such-folder: No such file or directory
+printf: error: printf: none: invalid number
+kill: error: kill: `none': not a pid or valid job spec
+a command there is none of: error: no-such-command: command not found
+a function: error: cd: no-such-folder: No such file or directory
+a subshell: error: cd: no-such-folder: No such file or directory
+a group: one
+a group: error: cd: no-such-folder: No such file or directory
+a group: two
+a group: error: no-such-command: command not found
+a group: three
+a builtin to a file: cd is a shell builtin
+a builtin to a file: error: type: no-such-command: not found
+a builtin to a file: echo is a shell builtin
+a builtin to a pipe: number 1
+a builtin to a pipe: error: printf: none: invalid number
+a builtin to a pipe: number 0
+a builtin to a pipe: number 3
+errors of three shells in one file: 600 lines, 600 of them whole
 subshell sees inherited=parent
 subshell exited 3 and left inherited=parent
 command substitution gave [made in a copy] and exited 5
@@ -81,6 +100,7 @@ PIPESTATUS: a negated pipeline gave 0 4 0 and exited 1
 lastpipe: 0 4 1
 SIGPIPE: the reader took [y]
 SIGPIPE: the writer that never stops gave 141 0
+SIGPIPE: the writer of 10000 errors gave 141 0
 SIGPIPE ignored: the reader took [y]
 SIGPIPE ignored: the writer gave 0 0
 BASH_XTRACEFD: the copy traced [+ : traced in a copy]
