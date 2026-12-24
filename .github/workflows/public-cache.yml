@@ -424,13 +424,18 @@ jobs:
   # branch, as one that finishes after a newer run would be, leaves it where
   # it is; a commit that has diverged from it fails the job, since main's
   # history never does that.
+  #
+  # The job then writes nova-pkgs-unstable.json on the branch channels
+  # (.github/channel/write-channel.sh), which says what nova-pkgs-unstable
+  # holds, with the nova-nix that ci/nova-nix.json pins.  The timeout covers
+  # building that where its cache has been evicted.
   # ---------------------------------------------------------------------------
   advance-unstable:
     name: Advance nova-pkgs-unstable
     needs: [publish, publish-packages, e2e-public-cache]
     if: needs.publish.outputs.held == 'true' && needs.publish-packages.outputs.held == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 60
     permissions:
       contents: write
     steps:
@@ -461,3 +466,14 @@ jobs:
               exit 1
               ;;
           esac
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The nova-nix that ci/nova-nix.json pins, in $RUNNER_TEMP/bin.
+      - name: Restore or build the pinned nova-nix
+        uses: ./.github/actions/nova-nix
+
+      - name: Write nova-pkgs-unstable.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/channel/write-channel.sh "$RUNNER_TEMP/bin/nova-nix"

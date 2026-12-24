@@ -11,12 +11,15 @@
 # where it does, and by its name otherwise.  It writes the prefix it is given
 # into zlib.pc, which pkg-config reads, and /usr/local where it is given none.
 { stdenv, fetchurl }:
+let
+  version = "1.3.2";
+in
 stdenv.mkDerivation {
   name = "zlib";
   src = fetchurl {
     urls = [
-      "https://github.com/madler/zlib/releases/download/v1.3.2/zlib-1.3.2.tar.gz"
-      "https://zlib.net/fossils/zlib-1.3.2.tar.gz"
+      "https://github.com/madler/zlib/releases/download/v${version}/zlib-${version}.tar.gz"
+      "https://zlib.net/fossils/zlib-${version}.tar.gz"
     ];
     sha256 = "bb329a0a2cd0274d05519d61c667c062e06990d72e125ee2dfa8de64f0119d16";
   };
@@ -28,4 +31,12 @@ stdenv.mkDerivation {
     mkdir -p "$prefix/bin" "$prefix/include" "$prefix/lib"
     make install -f win32/Makefile.gcc SHARED_MODE=1 prefix="$prefix" AR="''${AR:-ar}" RC="''${WINDRES:-windres}" STRIP="''${STRIP:-strip}" BINARY_PATH="$prefix/bin" INCLUDE_PATH="$prefix/include" LIBRARY_PATH="$prefix/lib"
   '';
+
+  # Outside the derivation's attributes, so its store path does not hold it.
+  passthru = { inherit version; };
+
+  meta = {
+    homepage = "https://zlib.net/";
+    description = "Lossless data compression library";
+  };
 }

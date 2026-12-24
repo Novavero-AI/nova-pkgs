@@ -24,6 +24,13 @@ Hello, world!
 main to each commit whose toolchain and packages cache.novavero.ai serves, so
 building one of the set's packages downloads it.
 
+[`nova-pkgs-unstable.json`](https://raw.githubusercontent.com/Novavero-AI/nova-pkgs/channels/nova-pkgs-unstable.json),
+on the branch `channels`, says what `nova-pkgs-unstable` holds: `version`, the
+format's version, which is 1; `channel`; `revision`, the commit; `sha256`,
+which `builtins.fetchTarball` takes for that commit's archive; and `packages`,
+each attribute a project can add, with its `version`, `description` and, where
+it has them, `homepage` and `mainProgram`.
+
 ## Documentation
 
 - [Write your first package](https://github.com/Novavero-AI/nova-pkgs/blob/main/docs/get-started/first-package.md):

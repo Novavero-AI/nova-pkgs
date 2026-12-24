@@ -1,0 +1,76 @@
+# ci/channel.nix, the packages of nova-pkgs-unstable.json: what a project adds
+# from the set and the public cache serves, each with its version and its
+# description, and neither a rung of the seed ladder nor an example.  A
+# package without either is refused; tests/messages.sh checks that the
+# refusal names it.
+let
+  runTests = import ../lib/run-tests.nix;
+  listed = import ../../ci/channel.nix { };
+
+  names = builtins.attrNames listed;
+  rungs = builtins.concatLists (builtins.attrValues (import ../../ci/rungs.nix));
+
+  # The list read from a set in which brotli is what change makes of it.
+  withBrotli =
+    change:
+    import ../../ci/channel.nix {
+      pkgs = import ../.. {
+        overlays = [ (_final: prev: { brotli = change prev.brotli; }) ];
+      };
+    };
+  evaluates = value: (builtins.tryEval (builtins.deepSeq value null)).success;
+in
+runTests {
+  "the packages a project adds are listed" = {
+    expr = builtins.filter (name: !(listed ? ${name})) [
+      "cmake"
+      "curl"
+      "hello"
+      "sed"
+      "zlib"
+    ];
+    expected = [ ];
+  };
+
+  "no rung of the seed ladder and no example is listed" = {
+    expr = builtins.filter (
+      name:
+      builtins.elem name rungs
+      || builtins.elem name [
+        "greeter"
+        "libgreet"
+        "zdemo"
+      ]
+    ) names;
+    expected = [ ];
+  };
+
+  "an entry holds what the package says of itself" = {
+    expr = listed.curl;
+    expected = {
+      version = "8.24.0";
+      description = "Command line tool for transferring files with URL syntax";
+      homepage = "https://curl.se/";
+      mainProgram = "curl";
+    };
+  };
+
+  "a package with no main program has no mainProgram" = {
+    expr = builtins.attrNames listed.zlib;
+    expected = [
+      "description"
+      "homepage"
+      "version"
+    ];
+  };
+
+  "a package with no version is refused" = {
+    expr = evaluates (withBrotli (brotli: builtins.removeAttrs brotli [ "version" ]));
+    expected = false;
+  };
+
+  "a package with no description is refused" = {
+    expr = evaluates (withBrotli (brotli: brotli // { meta = { }; }));
+    expected = false;
+  };
+}
