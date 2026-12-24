@@ -25,6 +25,7 @@
 #define _CRT_RAND_S
 
 #include <errno.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +35,7 @@
 #include <windows.h>
 
 #include <fcntl.h>
+#include <sys/select.h>
 #include <sys/stat.h>
 #include <termios.h>
 #include <unistd.h>
@@ -455,6 +457,63 @@ int
 getdtablesize (void)
 {
   return W32_MAX_FDS;
+}
+
+/* How long select sleeps between two looks: Windows has nothing to wait on
+   for data in a pipe. */
+#define SELECT_POLL_MS 10
+
+/* Whether a read of FD would return at once.  A pipe that has an error, its
+   writers' end among them, leaves it to the read to report.  Of a console
+   Windows does not say whether a line has been typed, so none has. */
+static int
+readable (int fd)
+{
+  HANDLE handle;
+  DWORD available, mode;
+
+  handle = (HANDLE) _get_osfhandle (fd);
+  if (GetFileType (handle) == FILE_TYPE_PIPE)
+    return !PeekNamedPipe (handle, 0, 0, 0, &available, 0) || available > 0;
+  return !GetConsoleMode (handle, &mode);
+}
+
+/* select for reads: no descriptor in WRITEFDS or EXCEPTFDS is ever ready.
+   Returns -1 with errno set where one in READFDS is not open. */
+int
+select (int nfds, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout)
+{
+  fd_set asked;
+  ULONGLONG start, waited, limit;
+  int fd, count;
+
+  for (fd = 0; readfds && fd < nfds; fd++)
+    if (readfds->member[fd] && _get_osfhandle (fd) == -1)
+      {
+	errno = EBADF;
+	return -1;
+      }
+  if (readfds)
+    asked = *readfds;
+  if (writefds)
+    FD_ZERO (writefds);
+  if (exceptfds)
+    FD_ZERO (exceptfds);
+  limit = timeout ? timeout->tv_sec * 1000ULL + (timeout->tv_usec + 999) / 1000 : ULLONG_MAX;
+  start = GetTickCount64 ();
+  for (;;)
+    {
+      count = 0;
+      for (fd = 0; readfds && fd < nfds; fd++)
+	{
+	  readfds->member[fd] = asked.member[fd] && readable (fd);
+	  count += readfds->member[fd];
+	}
+      waited = GetTickCount64 () - start;
+      if (count > 0 || waited >= limit)
+	return count;
+      Sleep (limit - waited < SELECT_POLL_MS ? (DWORD) (limit - waited) : SELECT_POLL_MS);
+    }
 }
 
 /* Whether the first bytes of the regular file PATH say it is a program:

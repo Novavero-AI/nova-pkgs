@@ -21,8 +21,8 @@
    signal code expects of a system that says so. */
 #define _POSIX_VERSION 200112L
 
-/* mingw-w64's alarm, which bash uses for read -t and TMOUT, schedules
-   nothing. */
+/* mingw-w64's alarm, which bash uses for TMOUT and, in POSIX mode, for
+   read -t, schedules nothing. */
 extern unsigned int alarm (unsigned int);
 extern int gethostname (char *, size_t);
 extern char *ttyname (int);

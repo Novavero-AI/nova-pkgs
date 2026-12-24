@@ -644,6 +644,43 @@ status=0
 printf '%s\n' 'set -e' 'probe args 0' '(exit 3)' 'echo "went on"' | "$shell" || status=$?
 echo "a script through a pipe that fails at its end exited $status"
 
+# read -t ends when its time is up though the pipe's writer goes on, with what
+# has come till then, and waits for a line that comes in time, however far off
+# the time is; read -t 0 says whether a read would wait, and fails for a
+# descriptor that is closed.  The writer and the reader each make a file where
+# the other waits for it, for a minute at most.
+until_there () {
+  local limit=$((SECONDS + 60))
+  until [[ -e $1 ]] || ((SECONDS > limit)); do :; done
+}
+{ printf 'part of a line'; : > begun; until_there timed-out; } | {
+  until_there begun
+  status=0
+  read -r -t 0.5 line || status=$?
+  : > timed-out
+  echo "read -t: [$line] when the time was up, status $status"
+}
+for timeout in 60 999999999; do
+  { until_there "asked-$timeout"; echo "a line"; } | {
+    : > "asked-$timeout"
+    status=0
+    read -r -t "$timeout" line || status=$?
+    echo "read -t $timeout: [$line] in time, status $status"
+  }
+done
+{ until_there polled; printf 'one\ntwo\n'; : > written; } | {
+  status=0
+  read -r -t 0 || status=$?
+  : > polled
+  until_there written
+  read -r -t 60 line
+  read -r -t 0
+  echo "read -t 0: $status before there is a line, $? when there is one"
+}
+status=0
+read -r -t 0 <&- || status=$?
+echo "read -t 0: $status for a closed descriptor"
+
 # A here-document, a here-string or a ${ command; } substitution too large for
 # a pipe is held in a temporary file, which bash deletes while it has the file
 # open.  The string is 131072 bytes, twice the 65536 the port gives a pipe,
