@@ -1,0 +1,16 @@
+[package]
+name = "git-checks"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# A crate of a workspace, from which it takes its edition, with a path
+# dependency on another crate there.
+anstyle-ls = { git = "https://github.com/rust-cli/anstyle", tag = "anstyle-ls-v1.0.7" }
+# A crate one of whose source files is a link to another crate's.
+crossbeam-queue = { git = "https://github.com/crossbeam-rs/crossbeam", rev = "2a23da62714c3cc5a068941ca6cf7e5a73a1d03b" }
+# A crate at the root of its repository, and the release of it that crates.io
+# has under the same version.
+itoa-git = { package = "itoa", git = "https://github.com/dtolnay/itoa", rev = "9339ca99a43c550b5ee36e2afe524d1c90413461" }
+itoa = "=1.0.19"

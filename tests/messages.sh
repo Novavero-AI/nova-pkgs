@@ -123,8 +123,8 @@ fetchzip "neither a sha256 nor a hash" \
   "$URL" \
   "fetchzip: provide exactly one of sha256 or hash"
 
-cargoLock "a crate from a git repository, naming it and its source" git \
-  "importCargoLock: bstr-1.14.0 comes from git+https://github.com/BurntSushi/bstr?rev=0123456789abcdef0123456789abcdef01234567#0123456789abcdef0123456789abcdef01234567, and only crates.io is supported"
+cargoLock "a crate from another registry, naming it and its source" registry \
+  "importCargoLock: bstr-1.14.0 comes from sparse+https://crates.example.invalid/index/, and only crates.io and git repositories are supported"
 
 cargoLock "a registry crate with no checksum, naming it" unchecked \
   "importCargoLock: itoa-1.0.19 has no checksum in the lock"

@@ -5,8 +5,8 @@
 #                       (./rustc.nix and ./cargo.nix)
 #   libgccEh            the unwinder library a Rust program links, which
 #                       the ladder's GCC does not install (./libgcc-eh.nix)
-#   importCargoLock     the crates a Cargo.lock names, as a cargo directory
-#                       source (./import-cargo-lock.nix)
+#   importCargoLock     the crates a Cargo.lock names, as cargo directory
+#                       sources (./import-cargo-lock.nix)
 #   buildRustPackage    cargo build of a package against those crates, with
 #                       the stdenv's linker (./build-rust-package.nix)
 #

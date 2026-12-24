@@ -759,8 +759,11 @@ apply to build scripts and procedural macros as well as to the program.
 
 `importCargoLock` reads a `Cargo.lock` as data and fetches each crates.io
 crate it names, at the checksum the lock records, into one directory source.
-`buildRustPackage` runs `cargo build --release --frozen` against it, and
-refuses a crate from anywhere but crates.io.
+A crate from a git repository comes from the commit the lock records, which
+nova-nix fetches with `git` while it evaluates the package, and each repository
+has a directory source of its own. `buildRustPackage` runs
+`cargo build --release --frozen` against them, and refuses a crate from another
+registry.
 
 It runs cargo through `cargo auditable`, which links into each program a list of
 the crates it depends on, unless the package says `auditable = false`. The

@@ -1,8 +1,5 @@
 # The package set's Rust toolchain and what it builds, as the Rust (Windows) CI
-# jobs build them.  Each derivation built with the stdenv here forbids
-# substitutes, as the checks kaem builds do (see check.nix), so rustc,
-# cargo, winpthreads, cargo-auditable and the programs built with them are
-# built on every run.
+# jobs build them, each with no substitute (../lib/rust-platform.nix).
 #
 # checks is the workspace in rust-checks, built by buildRustPackage: a
 # program with a build script that compiles C through the cc crate, a
@@ -27,21 +24,7 @@
 let
   pkgs = import ../.. { };
 
-  building = pkgs.stdenv // {
-    mkDerivation = attrs: pkgs.stdenv.mkDerivation (attrs // { allowSubstitutes = false; });
-  };
-
-  # A package of the set called with the stdenv, and with what else it
-  # takes from the builds here.
-  withStdenv = path: args: pkgs.lib.callPackageWith pkgs (../../pkgs + path) ({ stdenv = building; } // args);
-
-  mingw-w64-pthreads = withStdenv "/by-name/mi/mingw-w64-pthreads/package.nix" { };
-  rustPlatform = withStdenv "/build-support/rust" {
-    inherit mingw-w64-pthreads cargo-auditable;
-  };
-  cargo-auditable = pkgs.lib.callPackageWith pkgs ../../pkgs/by-name/ca/cargo-auditable/package.nix {
-    inherit rustPlatform;
-  };
+  inherit (import ../lib/rust-platform.nix) stdenv rustPlatform cargo-auditable;
 
   inputsWith =
     features:
@@ -67,7 +50,7 @@ in
 {
   inherit checks;
 
-  dependencies = building.mkDerivation {
+  dependencies = stdenv.mkDerivation {
     name = "rust-checks-dependencies.json";
     dontUnpack = true;
     buildInputs = [ cargo-auditable ];
