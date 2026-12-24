@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Publish a ladder stage to the public cache, as its x64 job built it and
-# its checks ran on it.
+# Publish what a job built to the public cache: a stage of the seed ladder,
+# from its x64 job, or what the Public cache workflow's jobs build.
 #
 # --all is every valid path but the derivations in a store the job filled
-# from empty: the stage's rungs, what it took from the handoff and the
-# public cache, and its checks' outputs, which go with it and are never
+# from empty: what it built, the sources and what it took from the handoff or
+# the public cache, and its checks' outputs, which go with them and are never
 # taken back, since each forbids substitutes (tests/ladder/check.nix).  push
-# skips what the cache already serves, as it does every source.  The job
-# runs this after its checks, so a stage that fails one publishes nothing.
+# skips what the cache already serves.  The job runs this after its checks,
+# so one that fails a check publishes nothing.
 #
 # Usage: publish.sh NOVA_NIX
 #   NOVA_NIX   the nova-nix executable
