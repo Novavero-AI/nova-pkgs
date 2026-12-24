@@ -9,12 +9,11 @@
 # where the guide installs it, in the GCC core's prefix.
 #
 # The release is mingw-w64-headers' v8.0.3, whose runtime calls no builtin
-# GCC 4.6.4 lacks (see mingw-w64-headers), from the same archive.  That
-# package lists the archive among the set's sources, so this one lists
-# none.  nixpkgs configures the archive's top level, which builds the
-# headers again; this configures the runtime's own directory, as
-# mingw-w64-headers configures the headers', from a build directory beside
-# the source, as the guide's every step does.
+# GCC 4.6.4 lacks (see mingw-w64-headers), from the same archive.  nixpkgs
+# configures the archive's top level, which builds the headers again; this
+# configures the runtime's own directory, as mingw-w64-headers configures
+# the headers', from a build directory beside the source, as the guide's
+# every step does.
 #
 # --host names the target: the stdenv's i686-pc-mingw32 stays the build,
 # and configure looks up the compiler, ar, ranlib, dlltool and as under the
@@ -112,7 +111,4 @@ seedStdenv.mkDerivation {
   # of lib32_DATA in lib32/Makefile.am, which Makefile.am includes), and
   # make -j runs them at once on the one file.
   enableParallelInstalling = false;
-}
-// {
-  srcs = [ ];
 }

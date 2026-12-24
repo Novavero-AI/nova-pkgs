@@ -9,8 +9,7 @@
 # links a winpthreads DLL, as no program the ladder's toolchain builds does.
 #
 # winpthreads is a directory of the release archive that
-# mingw-w64-headers-latest fetches, so the sources are the same and the
-# package lists none of its own.  The archive's top directory holds the
+# mingw-w64-headers-latest fetches.  The archive's top directory holds the
 # licenses of mingw-w64's headers and runtime, and winpthreads' own COPYING,
 # the MIT License with the BSD-3-Clause notice of Lockless Inc. for the
 # parts derived from its Posix Threads library, is in its directory, which
@@ -35,7 +34,4 @@ stdenv.mkDerivation {
     "--enable-static"
     "--disable-dependency-tracking"
   ];
-}
-// {
-  srcs = [ ];
 }

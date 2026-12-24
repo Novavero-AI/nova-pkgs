@@ -267,10 +267,10 @@ seedStdenv.mkDerivation {
   '';
 }
 // {
-  # gcc10 lists the MPFR archive the two share.
   srcs = [
     src
     gmpSrc
+    mpfrSrc
     mpcSrc
   ];
 }

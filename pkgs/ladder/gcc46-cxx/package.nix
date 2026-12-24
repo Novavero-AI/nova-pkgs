@@ -203,6 +203,5 @@ seedStdenv.mkDerivation {
   installPhase = "make \${enableParallelInstalling:+-j$NIX_BUILD_CORES} $makeFlags 'STRIP=${target}-strip -p' install-strip";
 }
 // {
-  # gcc-core lists the archives the two share.
-  srcs = [ cxxSrc ];
+  srcs = gcc-core.srcs ++ [ cxxSrc ];
 }
