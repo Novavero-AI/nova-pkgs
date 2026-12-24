@@ -1,6 +1,8 @@
 use std::cell::Cell;
 use std::collections::HashMap;
-use std::panic;
+use std::ffi::{c_char, CStr};
+use std::iter;
+use std::panic::{self, Location};
 use std::thread;
 
 // Imported through an import library that rustc makes with dlltool.
@@ -15,6 +17,26 @@ extern "C" {
     fn checks_pthreads() -> i32;
 }
 
+// Compiled by the build script with a C source of the cc crate.
+extern "C" {
+    fn checks_vendored_file() -> *const c_char;
+}
+
+// No words, for a crate to iterate over.  into_iter prints the file it is
+// called from, which is the one a panic there would name.
+struct Words;
+
+impl IntoIterator for Words {
+    type Item = &'static str;
+    type IntoIter = iter::Empty<&'static str>;
+
+    #[track_caller]
+    fn into_iter(self) -> Self::IntoIter {
+        println!("vendored Rust: {}", Location::caller().file());
+        iter::empty()
+    }
+}
+
 thread_local! {
     static SLOT: Cell<u32> = const { Cell::new(0) };
 }
@@ -23,10 +45,14 @@ fn main() {
     println!("build script: {}", env!("CHECKS_BUILD_SCRIPT"));
     println!("proc macro: {}", checks_macros::forty_two!());
 
-    // The one crates.io dependency: cargo runs --frozen, so this line builds
-    // only if the crate came from the vendored directory.
+    // A crates.io dependency: cargo runs --frozen, so this line builds only if
+    // the crate came from the vendored directory.
     let mut digits = itoa::Buffer::new();
     println!("crates.io crate: {}", digits.format(u64::MAX));
+
+    shlex::try_join(Words).expect("no words hold no NUL");
+    let vendored_file = unsafe { CStr::from_ptr(checks_vendored_file()) };
+    println!("vendored C: {}", vendored_file.to_string_lossy());
 
     let pointer_bits = unsafe { checks_pointer_bits() };
     println!("cc crate: {pointer_bits}-bit pointers");

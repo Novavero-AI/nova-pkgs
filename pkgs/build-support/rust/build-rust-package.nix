@@ -53,10 +53,25 @@
 # store's directories from holding one, so the build refuses when a directory
 # above the build's has one (./ancestor-cargo-config.sh).
 #
-# The vendored crates sit in the build directory, and cargo gives rustc
-# their sources by that absolute path, so a panic message from a crate's
-# code would name it: --remap-path-prefix rewrites the prefix to /build.
-# cargo gives the workspace's own sources relative to its root.
+# cargo builds the vendored crates where they are, in the store.  A copy in
+# the build directory would sit under a longer path, and Windows opens one of
+# 259 characters at most where long paths are not enabled.  A build script has
+# to write to OUT_DIR alone, as cargo asks of it: its crate's directory is part
+# of a store path that other builds read.  Windows refuses a change to a file
+# there, but a new file only where the build runs under an account that may not
+# write to the store.
+#
+# rustc is given a vendored source by its absolute path, and a crate's C
+# compiler may be, so a panic message of the crate's Rust code, or __FILE__ in
+# its C code, would name the store: --remap-path-prefix and gcc's
+# -ffile-prefix-map rewrite that prefix to /build/vendor, and the build
+# directory, which generated sources sit under, to /build.  cargo gives the
+# workspace's own sources relative to its root.
+#
+# Neither flag rewrites a string, and env!("CARGO_MANIFEST_DIR") in a crate is
+# one, the crate's directory in the store.  The hash in it would make the
+# program refer to the vendor directory, and keep the sources of every crate
+# with it, so the install phase writes e's over that hash.
 #
 # rustc runs gcc.exe itself, so the search paths the stdenv hands its own
 # compiler and linker on LDFLAGS and CPPFLAGS (dependency-flags.sh) do not
@@ -181,29 +196,43 @@ let
 
     buildPhase = ''
       sh "$ancestorCheck" "$NIX_BUILD_TOP" || exit 1
-      cp -r "$cargoDeps/cargo-vendor-dir" "$cargoDeps/.cargo" "$NIX_BUILD_TOP"
+      # Spelled with no backslash, which a shell that reads the flags below
+      # takes for an escape: a configure script's, or the one make runs for a
+      # crate that builds with cmake.
+      cargoDeps=''${cargoDeps//\\//}
+      cp -r "$cargoDeps/.cargo" "$NIX_BUILD_TOP"
       cmp "$cargoDeps/Cargo.lock" Cargo.lock || {
         echo "the source's Cargo.lock is not the one cargoLock names" >&2
         exit 1
       }
       export CARGO_HOME="$NIX_BUILD_TOP/cargo-home"
-      export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build"
+      export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build --remap-path-prefix=$cargoDeps=/build/vendor"
       # The words of LDFLAGS are each -L and a directory.
       nativeSearch=
       for flag in $LDFLAGS; do
         nativeSearch+=" -L native=''${flag#-L}"
       done
       CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS+="$nativeSearch"
-      export CFLAGS_x86_64_pc_windows_gnu+=" $CPPFLAGS"
-      export CXXFLAGS_x86_64_pc_windows_gnu="$CPPFLAGS"
+      prefixMaps="-ffile-prefix-map=$NIX_BUILD_TOP=/build -ffile-prefix-map=$cargoDeps=/build/vendor"
+      export CFLAGS_x86_64_pc_windows_gnu+=" $CPPFLAGS $prefixMaps"
+      export CXXFLAGS_x86_64_pc_windows_gnu="$CPPFLAGS $prefixMaps"
       ${toolEnvironment}cargo build --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
     '';
 
-    # strip -p keeps the zero time stamp the link wrote, as the ladder's own
-    # install steps do, so a program carries no time of the build.
+    # sed -b keeps the CR of each CR LF, which busybox-w32's sed drops without
+    # it.  strip comes after, since it writes the image's checksum anew, and its
+    # -p keeps the zero time stamp the link wrote, as the ladder's own install
+    # steps do, so a program carries no time of the build.
     installPhase = ''
       mkdir -p "$prefix/bin"
       cp target/release/*.exe "$prefix/bin"
+      vendorHash=''${cargoDeps##*[/\\]}
+      vendorHash=''${vendorHash%%-*}
+      for program in "$prefix"/bin/*.exe; do
+        if grep -qF "$vendorHash" "$program"; then
+          sed -b -i "s/$vendorHash/''${vendorHash//?/e}/g" "$program"
+        fi
+      done
       "$STRIP" -p --strip-debug "$prefix"/bin/*.exe
     '';
   };

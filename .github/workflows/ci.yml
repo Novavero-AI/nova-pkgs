@@ -584,7 +584,8 @@ jobs:
   # it depends on, on x64 and ARM64 Windows.  The program prints a line for
   # each thing the build and the link have to get right: a build script and a
   # procedural macro, which run during the build, a crate fetched at the
-  # checksum its Cargo.lock records, C the build script compiles through the
+  # checksum its Cargo.lock records, the names a crate's Rust and C sources
+  # have in the program, C the build script compiles through the
   # cc crate with the native GCC, which includes winpthreads' headers, an
   # import library rustc makes with dlltool,
   # a panic caught by the unwinder libgcc_eh.a supplies, a hash map seeded
@@ -593,7 +594,9 @@ jobs:
   # held to naming neither the store directory nor its build directory.
   # tests/ladder/rust-inputs is built with each option of buildRustPackage: a
   # library of the set in buildInputs, pkg-config in nativeBuildInputs,
-  # features and the tests, one of which a second build makes fail.
+  # features and the tests, one of which a second build makes fail.  Its
+  # program holds the path of the crates' directory, and prints it with the
+  # hash the build overwrites.
   #
   # The native toolchain comes from the public cache, as E2E (stdenv hello)'s does,
   # and the Rust toolchain, the checks and everything built with them are

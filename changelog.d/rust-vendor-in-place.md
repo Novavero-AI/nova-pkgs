@@ -1,0 +1,1 @@
+- **`buildRustPackage` builds its crates where they are in the store.** It copied them into the build directory, where a crate with long file names passed the 259 characters Windows opens unless long paths are enabled, and the build failed. A build script must now write only to `OUT_DIR`, since its crate's own directory is in the store.

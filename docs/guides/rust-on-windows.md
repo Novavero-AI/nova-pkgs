@@ -97,7 +97,10 @@ shows how to undo a change to a profile.
   compiled with the set's toolchain, as are workspace members and path
   dependencies inside `src`. A dependency from a git repository or another
   registry is refused, naming the crate.
-- Build scripts and procedural macros run.
+- Build scripts and procedural macros run. A build script must write only to
+  `OUT_DIR`. Its crate's own directory is in the store, where other builds read
+  it: a change to a file there fails with `Access is denied`, and a new file
+  either fails too or stays there for those builds.
 - A crate that compiles C or C++ sources it ships, through the `cc` crate,
   builds with nothing added from you. `buildRustPackage` gives the `cc` crate
   the set's `gcc.exe`, `g++.exe` and `ar.exe`, with `-std=gnu17` for C, and

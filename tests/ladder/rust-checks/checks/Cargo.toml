@@ -8,6 +8,7 @@ build = "build.rs"
 [dependencies]
 checks-macros = { path = "../checks-macros" }
 itoa = "1.0.19"
+shlex = "1.3.0"
 
 [build-dependencies]
 # A release that does not read CPPFLAGS, as many lock files pin, so that the

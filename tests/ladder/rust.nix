@@ -6,14 +6,15 @@
 #
 # checks is the workspace in rust-checks, built by buildRustPackage: a
 # program with a build script that compiles C through the cc crate, a
-# procedural macro and a crate from crates.io, which prints a line for each of
+# procedural macro and crates from crates.io, which prints a line for each of
 # the things the toolchain has to get right, and which CI compares with
 # rust-checks-answer.txt.
 #
 # inputs is the package in rust-inputs, built with each of buildRustPackage's
 # options: a build script that runs pkg-config, a DLL library of the set
 # linked by its name and included from C, features in place of the default
-# ones, and the tests.  CI compares what its program prints with
+# ones, and the tests.  Its program also holds the path of the crates'
+# directory, whose hash the build overwrites.  CI compares what it prints with
 # rust-inputs-answer.txt.  failingTest is the same package with the feature
 # that makes a test fail, so its build fails.
 let
