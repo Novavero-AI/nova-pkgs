@@ -84,9 +84,6 @@ let
   target = "x86_64-w64-mingw32";
   # The target of the compiler and tools the build runs.
   host = "i686-w64-mingw32";
-
-  # The directory an archive unpacks to: its name less the .tar suffix.
-  unpacked = archive: builtins.head (builtins.match "(.+)[.]tar[.][a-z]+" archive.name);
 in
 seedStdenv.mkDerivation {
   name = "${target}-${pname}-${version}";
@@ -97,6 +94,7 @@ seedStdenv.mkDerivation {
     gmpSrc
     mpfrSrc
     mpcSrc
+    preConfigure
     ;
 
   buildInputs = [
@@ -104,19 +102,6 @@ seedStdenv.mkDerivation {
     binutils
     binutils-x86_64
   ];
-
-  preConfigure = ''
-    tar xf "$gmpSrc"
-    mv ${unpacked gcc-latest.gmpSrc} gmp
-    tar xf "$mpfrSrc"
-    mv ${unpacked gcc-latest.mpfrSrc} mpfr
-    tar xf "$mpcSrc"
-    mv ${unpacked gcc-latest.mpcSrc} mpc
-    unset C_INCLUDE_PATH
-    mkdir ../build
-    cd ../build
-    configureScript=../gcc-${version}/configure
-  '';
 
   # windres starts its preprocessor itself, without cmd.exe, and WINDRES
   # is in the environment, since it holds a space (gcc-latest says why).

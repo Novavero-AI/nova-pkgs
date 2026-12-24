@@ -66,7 +66,7 @@ seedStdenv.mkDerivation {
   name = "${pname}-${version}";
   inherit pname;
 
-  inherit (binutils-x86_64) src;
+  inherit (binutils-x86_64) src preConfigure makeFlags;
 
   patches = [ ./dllpath.patch ];
 
@@ -75,13 +75,6 @@ seedStdenv.mkDerivation {
     gcc-x86_64
     binutils-x86_64
   ];
-
-  preConfigure = ''
-    unset C_INCLUDE_PATH
-    mkdir ../build
-    cd ../build
-    configureScript=../binutils-with-gold-${version}/configure
-  '';
 
   configureFlags = [
     "--host=${target}"
@@ -99,8 +92,6 @@ seedStdenv.mkDerivation {
     "CFLAGS=-O2"
     "LDFLAGS=-Wl,--no-insert-timestamp"
   ];
-
-  makeFlags = [ "MAKEINFO=true" ];
 
   enableParallelBuilding = true;
 }
