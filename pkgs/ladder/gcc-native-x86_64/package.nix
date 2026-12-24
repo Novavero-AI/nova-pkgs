@@ -272,6 +272,5 @@ seedStdenv.mkDerivation {
   '';
 }
 // {
-  # gcc-latest and gcc10 list the archives it builds.
-  srcs = [ ];
+  inherit (gcc-latest) srcs;
 }

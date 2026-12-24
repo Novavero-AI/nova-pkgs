@@ -1,8 +1,9 @@
 # ci/sources.nix against the package set whose sources it lists: the fetches
 # in the closure of every derivation in the set are the list's, each
-# fixed-output and listed once.  A package that fetches a source and leaves it
-# out of its srcs fails here.  CI publishes the list to the public cache, so a
-# source missing from it is one every run fetches from its upstream host.  A
+# fixed-output and listed once.  A source the set fetches that no package's
+# srcs holds fails here; one that a package leaves out of its srcs and another
+# states does not.  CI publishes the list to the public cache, so a source
+# missing from it is one every run fetches from its upstream host.  A
 # package's derivations are its value and the attributes at most two sets
 # below it, as tinycc.boot0.libs is.  ci/ladder-sources.nix is that list less
 # what only Rust builds fetch, the archives of rustc, rust-std and cargo.

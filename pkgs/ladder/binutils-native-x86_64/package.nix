@@ -95,7 +95,3 @@ seedStdenv.mkDerivation {
 
   enableParallelBuilding = true;
 }
-// {
-  # binutils-x86_64 lists the archive it builds.
-  srcs = [ ];
-}

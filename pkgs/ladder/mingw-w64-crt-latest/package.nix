@@ -85,6 +85,3 @@ seedStdenv.mkDerivation {
 
   enableParallelBuilding = true;
 }
-// {
-  srcs = [ ];
-}

@@ -170,7 +170,3 @@ stdenv.mkDerivation {
     cp make.exe "$out/bin"
   '';
 }
-// {
-  # gnumake lists the archive.
-  srcs = [ ];
-}
