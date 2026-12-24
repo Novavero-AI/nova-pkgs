@@ -38,6 +38,23 @@
     ]
   },
   {
+    "archive": "cmake-4.5.0.tar.gz",
+    "why": "Object files and ELF images that CMake's own tests and fuzzers read. The build leaves BUILD_TESTING off.",
+    "paths": [
+      "cmake-4.5.0/Tests/Fuzzing/corpus/elf/minimal32.elf",
+      "cmake-4.5.0/Tests/Fuzzing/corpus/elf/minimal64.elf",
+      "cmake-4.5.0/Tests/Fuzzing/corpus/elf/oom.elf",
+      "cmake-4.5.0/Tests/ObjectLibrary/dummy.obj",
+      "cmake-4.5.0/Tests/RunCMake/AutoExportDll/CreateDef/fixture-i386.obj",
+      "cmake-4.5.0/Tests/RunCMake/AutoExportDll/CreateDef/fixture-x86_64.obj",
+      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf32lsb.bin",
+      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf32msb.bin",
+      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf64lsb-static.bin",
+      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf64lsb.bin",
+      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf64msb.bin"
+    ]
+  },
+  {
     "archive": "gcc-10.4.0.tar.xz",
     "why": "Test data of libgo, GCC's Go runtime and library, read by the Go tests of its debug, go/internal and runtime/pprof packages. GCC configures libgo only when Go is among the languages it builds, and the rungs that unpack this archive build C, or C and C++.",
     "paths": [
