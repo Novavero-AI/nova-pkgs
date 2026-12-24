@@ -34,6 +34,8 @@
 #                                         GCC, and buildRustPackage
 #   pkgs/build-support/fetchurl/, fetchzip/
 #                                         the fetchers
+#   pc/                                   pkgs.pc: the settings of a user's PC,
+#                                         and the plan made from them
 #   ci/unused-prebuilt.json               the prebuilt files in the source
 #                                         archives that no build uses, each
 #                                         with why: the builds that unpack
@@ -80,6 +82,9 @@ let
     rustPlatform = final.callPackage ../build-support/rust { };
     fetchurl = import ../build-support/fetchurl;
     fetchzip = import ../build-support/fetchzip;
+
+    # The settings of a user's PC, as the plan `nova-nix pc` applies.
+    pc = import ../../pc;
 
     # The files unused-prebuilt.json lists in a source, as its archive names
     # them, for each build that unpacks the archive to remove: none for a

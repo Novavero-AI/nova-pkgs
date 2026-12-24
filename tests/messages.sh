@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fail unless the package set's fetchers, importCargoLock and stdenv, and
+# Fail unless the package set's fetchers, importCargoLock, stdenv and pc, and
 # ci/channel.nix, refuse what they refuse with the message they give:
 # evaluating each of these makes nova-nix exit non-zero and say the message.
 # The cases are here and not in a Nix test, since a test inside the evaluation
@@ -144,6 +144,72 @@ stdenv "__structuredAttrs, which its pre-hook cannot respell" \
 refuse "ci/channel.nix refuses a package with no description, naming it" \
   'builtins.toJSON (import ./ci/channel.nix { pkgs = import ./. { overlays = [ (final: prev: { brotli = prev.brotli // { meta = { }; }; }) ]; }; })' \
   "ci/channel.nix: brotli has no description to list it with"
+
+# pc LABEL SETTINGS MESSAGE: pkgs.pc called with the attributes SETTINGS,
+# whose plan is read.
+pc() {
+  refuse "pkgs.pc refuses $1" "builtins.toJSON ((import ./default.nix { }).pc { $2 })" "$3"
+}
+
+pc "a setting there is not, naming those there are" \
+  'explorer.showFileExtension = true;' \
+  "pkgs.pc: there is no setting explorer.showFileExtension, only showFileExtensions"
+
+pc "a value of another type, naming the setting" \
+  'theme.dark = "yes";' \
+  "pkgs.pc: theme.dark takes true or false, not a string"
+
+pc "a file that is given as a string, which could be meant as either" \
+  'files.".gitconfig" = "gitconfig";' \
+  'pkgs.pc: files.".gitconfig" takes a path such as ./gitconfig or { text = "..."; }, not a string'
+
+pc "a registry value of a type with no value" \
+  'registry."HKCU\\A".b = { type = "dword"; };' \
+  'pkgs.pc: registry."HKCU\\A".b takes a number, a string, a list of strings or { type = "..."; value = ...; }, not { type = a string; }'
+
+pc "a list with something else than strings in it" \
+  'environment.path = [ "C:\\a" ./folder ];' \
+  "pkgs.pc: environment.path takes a list of strings, not a list with a path and a string in it"
+
+pc "a package where a file goes" \
+  'files."hello.exe" = (import ./default.nix { }).hello;' \
+  'pkgs.pc: files."hello.exe" takes a path such as ./gitconfig or { text = "..."; }, not a package'
+
+# The expression is nova-nix's to read, and the shell leaves it as it is.
+# shellcheck disable=SC2016
+pc "a program of a package, which nothing would build" \
+  'environment.variables.HELLO = "${(import ./default.nix { }).hello}/bin/hello.exe";' \
+  "pkgs.pc: environment.variables.HELLO names a package or a file in the store, which nothing builds or keeps for it"
+
+# The expression is nova-nix's to read, and the shell leaves it as it is.
+# shellcheck disable=SC2016
+pc "a file that is copied to the store by its place in a string" \
+  'environment.path = [ "${./pc}" ];' \
+  "pkgs.pc: environment.path names a package or a file in the store, which nothing builds or keeps for it"
+
+pc "one value for a group of settings" \
+  'theme = true;' \
+  "pkgs.pc: theme takes a set, not true"
+
+pc "two values for one setting" \
+  'imports = [ { theme.dark = true; } ]; theme.dark = false;' \
+  "pkgs.pc: theme.dark has one value"
+
+pc "an import that is in no list" \
+  'imports = ./work.nix;' \
+  "pkgs.pc: imports takes a list of files and sets, such as [ ./work.nix ], not a path"
+
+pc "an import that is a string" \
+  'imports = [ "./work.nix" ];' \
+  "pkgs.pc: imports takes a list of files and sets, such as [ ./work.nix ], not a list with a string in it"
+
+pc "a file that imports itself, naming it" \
+  'imports = [ ./tests/lib/pc-imports-itself.nix ];' \
+  "tests/lib/pc-imports-itself.nix imports itself"
+
+refuse "pkgs.pc refuses settings that are a function, naming the file" \
+  'builtins.toJSON ((import ./default.nix { }).pc ./pc/default.nix)' \
+  "pc/default.nix is a function, and settings are a set"
 
 [ "$nova_nix" = --list ] && exit 0
 if [ "$failures" -ne 0 ]; then
