@@ -38,11 +38,11 @@
 # and a program's environment split it at `;' and at a `:' that does not
 # end a drive letter, so C:\a\bin:C:\b\bin names two directories, and a
 # program finds them joined with `;'.  In each directory the search takes
-# NAME.exe where NAME is no program, as busybox-w32's does.  /dev/null and /dev/tty open as NUL
-# and CON, and /dev/fd/N as a duplicate of descriptor N.  A file opens shared
-# for deleting as well as for reading and writing, so bash can unlink the file
-# of a here-document, or of a ${ command; }, while it holds the file open, as
-# on POSIX.
+# NAME.exe where NAME is no program, as busybox-w32's does.  /dev/null and
+# /dev/tty open as NUL and CON, and /dev/fd/N as a duplicate of descriptor N.
+# A file opens shared for deleting as well as for reading and writing, so bash
+# can unlink the file of a here-document, or of a ${ command; }, while it
+# holds the file open, as on POSIX.
 #
 # `[[ string =~ regex ]]' and BASH_REMATCH need regcomp and regexec, which
 # msvcrt and MinGW-w64 lack, and bash built without them makes `=~' a syntax

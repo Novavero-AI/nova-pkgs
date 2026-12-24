@@ -2,12 +2,11 @@
 # the fixed-output derivations it is built from.
 #
 # A package names its sources inside its build script, where no walk over
-# attributes finds them, as nixpkgs' maintainers/scripts/find-tarballs.nix
-# walks: so each package states them in `srcs`, and the test suite checks
-# this list against the fetches in the closure of every derivation in the
-# set.  A source is listed once however many packages state it, as the rungs
-# that build one archive for different targets do.  CI realises the list to
-# publish each source to the public cache.
+# attributes finds them, so each package states them in `srcs`, and the test
+# suite checks this list against the fetches in the closure of every
+# derivation in the set.  A source is listed once however many packages state
+# it, as the rungs that build one archive for different targets do.  CI
+# realises the list to publish each source to the public cache.
 let
   pkgs = import ../default.nix { };
 

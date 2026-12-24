@@ -39,12 +39,9 @@ let
   intptr = "int";
   uintptr = "unsigned ${intptr}";
 
-  # include/mes/config.h: what configure.sh writes, and the integer types
-  # MesCC needs.  Each type sits behind the macro the Mes headers test
-  # before defining it (sys/types.h, m2/types.h, lib-mini.h; uintptr_t goes
-  # with intptr_t), so whichever a source includes first defines it once:
-  # src/compiler.c reads mes/mes.h, and sys/types.h through it, before
-  # mes/lib.h reaches this file.
+  # include/mes/config.h: what Mes's configure.sh writes, and the integer
+  # types MesCC needs.  Each type sits behind the macro the Mes headers test
+  # before defining it, so whichever a source includes first defines it once.
   config_h = builtins.toFile "config.h" ''
     #ifndef _MES_CONFIG_H
     #define _MES_CONFIG_H
@@ -87,18 +84,18 @@ let
     ;
 
   # Mes's arena, in cells, and its stack, in entries, the sizes MesCC's own
-  # script sets (scripts/mescc.in).  A collection starts once a third of the
-  # arena is left and copies the cells it keeps into that third, and Mes
-  # stops with an out-of-memory error if they do not fit.  At 12 bytes a
-  # cell on i686 the arena comes to 229 MiB of the 1,024 MiB
-  # lib/windows/brk.c reserves for every allocation.  The stack has to stay
-  # under 131,072 entries, which src/gc.c asserts, since a frame keeps its
-  # place in it in 16 bits.  The sizes reach Mes through env, as the paths
-  # do, so a build can be given others without rebuilding Mes.
+  # script sets.  A collection starts once a third of the arena is left and
+  # copies the cells it keeps into that third, and Mes stops with an
+  # out-of-memory error if they do not fit.  At 12 bytes a cell on i686 the
+  # arena comes to 229 MiB of the 1,024 MiB Mes reserves on Windows for every
+  # allocation.  The stack has to stay under 131,072 entries, which Mes
+  # asserts, since a frame keeps its place in it in 16 bits.  The sizes reach
+  # Mes through env, as the paths do, so a build can be given others without
+  # rebuilding Mes.
   arena = "20000000";
   stack = "60000";
 
-  # The ImageBase lib/m2/x86/PE32-i386.hex2 declares.  MesCC links at
+  # The ImageBase the Mes port's PE header declares.  MesCC links at
   # 0x1000000 unless told otherwise, Linux's address.
   baseAddress = "0x400000";
 

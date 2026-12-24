@@ -38,10 +38,9 @@ let
   # encoding: 3ff40000 0 for 1.25, and 40040000 0 for 2.5 with one
   # argument, so it fails if the tcc reads the literal, converts the count
   # or multiplies wrongly.  printf's %f is no check at these rounds: Mes's
-  # dtoab casts the double to long, which this tcc compiles as a call to
-  # __fixdfdi, and the libtcc1.c the rounds link, Mes's own as nixpkgs
-  # copies it in, stubs __fixdfdi to 0.  TinyCC's own libtcc1.c has the
-  # conversion.
+  # printf casts the double to long, which this tcc compiles as a call to
+  # __fixdfdi, and the libtcc1 the rounds link, which is Mes's, stubs
+  # __fixdfdi to 0.  TinyCC's own libtcc1 has the conversion.
   floatC = writeText "float.c" ''
     #include <stdio.h>
 
@@ -59,11 +58,11 @@ let
     }
   '';
 
-  # The double printed through printf's %f: Mes's dtoab prints the integer
+  # The double printed through printf's %f: Mes's printf prints the integer
   # part, then the fraction times 1e8 as an integer with its trailing zeros
-  # dropped, 1.25, and 2.5 with one argument.  Its cast of the double to
-  # long is a call to __fixdfdi, which TinyCC's own libtcc1.c, which
-  # tinycc-mes links, has.  msvcrt's printf prints six decimals.
+  # dropped, 1.25, and 2.5 with one argument.  Its cast of the double to long
+  # is a call to __fixdfdi, which TinyCC's own libtcc1, which tinycc-mes
+  # links, has.  msvcrt's printf prints six decimals.
   printfFloatC = writeText "printf-float.c" ''
     #include <stdio.h>
 
@@ -196,8 +195,8 @@ let
     '';
 
   # A PE tcc adds no startup file and no C library, and links its runtime,
-  # msvcrt and kernel32 unless told -nostdlib (tccpe.c's pe_add_runtime), so
-  # each program names crt1.o and the libraries itself.
+  # msvcrt and kernel32 unless told -nostdlib, so each program names crt1.o
+  # and the libraries itself.
   program =
     name: round: exe: source:
     kaem.runCommand name round.env ''

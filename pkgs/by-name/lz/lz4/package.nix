@@ -3,9 +3,9 @@
 # The CMake project is in build/cmake of the source, so the build directory
 # is not named build.
 #
-# cve-2025-62813.patch is the change to lib/lz4frame.c of upstream's commit
-# f64efec, which nixpkgs applies: LZ4F_createCDict_advanced and
-# LZ4F_getFrameInfo refuse a null pointer.  The CMake project has no tests.
+# cve-2025-62813.patch has LZ4F_createCDict_advanced and LZ4F_getFrameInfo
+# refuse a null pointer, for the vulnerability of that number.  The CMake
+# project has no tests.
 #
 #   nova-nix build . -A lz4
 #   .\result\bin\lz4.exe --version

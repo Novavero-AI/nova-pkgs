@@ -74,9 +74,9 @@ rec {
   # undefined, and __windows__ tells Mes's fcntl.h the system in its place.
   #
   # A PE tcc adds no startup file or C library when it links, and links
-  # msvcrt and kernel32 unless told -nostdlib, as tccpe.c has it, so the
-  # round names crt1.o, libc and libtcc1 from the round before it.  Its PE
-  # writer marks nothing executable, so the script does.
+  # msvcrt and kernel32 unless told -nostdlib, so the round names crt1.o, libc
+  # and libtcc1 from the round before it.  Its PE writer marks nothing
+  # executable, so the script does.
   #
   # The round compiles without -g.  tcc's debugging information names the
   # directory tcc ran in and each file by the path it opened, a source or

@@ -112,8 +112,8 @@
   ];
 
   # The package set's stdenv: makeBinaryWrapper, which makes its compiler and
-  # linker wrappers, those, its tools, and the stdenv derivation that bash sources as
-  # every build's setup, the Stdenv stage.
+  # linker wrappers, those, its tools, and the stdenv derivation that bash
+  # sources as every build's setup, the Stdenv stage.
   stdenv = [
     "makeBinaryWrapper"
     "stdenv.tools"
