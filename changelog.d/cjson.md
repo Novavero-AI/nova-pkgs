@@ -1,1 +1,0 @@
-- **`cjson` is cJSON 1.7.19 built from source with CMake, as nixpkgs builds it, as `libcjson.dll`.** Its check phase runs the project's tests.

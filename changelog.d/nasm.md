@@ -1,1 +1,0 @@
-- **The set has `nasm` 3.02, built from source.** Crates and C libraries that carry x86 assembly in NASM's syntax need it; `aws-lc-sys` links objects prebuilt by others where it finds none.

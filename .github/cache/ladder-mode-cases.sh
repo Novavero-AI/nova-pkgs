@@ -45,10 +45,9 @@ expect() {
 # A pull request that changes documentation alone.
 expect skip pull_request "$PULL" README.md
 expect skip pull_request "$PULL" CONTRIBUTING.md
-expect skip pull_request "$PULL" changelog.d/seed-stdenv.md
+expect skip pull_request "$PULL" docs/bootstrap.md
 expect skip pull_request "$PULL" LICENSE NOTICE
 expect skip pull_request "$PULL" 'READ ME.md'
-expect skip pull_request "$PULL" docs/bootstrap.md
 expect skip pull_request "$PULL" docs/bootstrap-ladder.svg
 
 # A pull request that changes anything else takes the rungs from the cache,
@@ -71,7 +70,7 @@ expect substitute pull_request "$PULL" 'pkgs/a file.nix'
 # One file that is not light decides, whatever comes with it.
 expect substitute pull_request "$PULL" README.md ci/rungs.nix
 expect substitute pull_request "$PULL" docs/bootstrap.md pkgs/by-name/he/hello/package.nix
-expect substitute pull_request "$PULL" changelog.d/seed-stdenv.md ci/nova-nix.json
+expect substitute pull_request "$PULL" LICENSE ci/nova-nix.json
 
 # A name that only resembles a document.
 expect substitute pull_request "$PULL" LICENSE.txt
@@ -92,7 +91,7 @@ expect substitute pull_request "$PULL"
 
 # A path holding a newline is one path: read by lines, it would pass for two
 # documents.
-expect substitute pull_request "$PULL" $'README.md\nchangelog.d/name.md'
+expect substitute pull_request "$PULL" $'README.md\ndocs/name.md'
 
 # A last path that no NUL ends is still read.
 report substitute "$(printf 'README.md\0ci/rungs.nix' | bash "$script" pull_request "$PULL" 2> /dev/null)" 'a last path with no NUL'

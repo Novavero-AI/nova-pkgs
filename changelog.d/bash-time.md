@@ -1,1 +1,0 @@
-- **bash's `time` and `times` on Windows give seconds.** They gave 16.6 times too much, since bash read a clock of 1,000 ticks a second as one of 60.

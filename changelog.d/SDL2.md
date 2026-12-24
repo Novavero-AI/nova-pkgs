@@ -1,1 +1,0 @@
-- **`SDL2` is SDL 2.32.10 built from source with CMake, as `SDL2.dll`.** `sdl2.pc` gives a MinGW program the flags that have `SDL2main`'s `WinMain` call its `main`.

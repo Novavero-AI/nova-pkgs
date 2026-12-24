@@ -1,1 +1,0 @@
-- **`rustPlatform.buildRustPackage` builds a project with crates from git repositories.** It refused them. Each crate comes from the commit `Cargo.lock` records, which nova-nix fetches with `git` during evaluation, so a recipe states no hash for it and `cargo update` needs no change to the recipe.

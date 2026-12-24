@@ -1,1 +1,0 @@
-- **`rustPlatform.buildRustPackage` takes `buildInputs`, `nativeBuildInputs`, `buildFeatures`, `buildNoDefaultFeatures` and `doCheck`.** A Rust program that links a library of the set, is built with other features or is tested as it is built had no way to say so; each option has nixpkgs' name and meaning, except that `doCheck` is off unless asked for.

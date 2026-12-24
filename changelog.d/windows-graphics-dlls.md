@@ -1,1 +1,0 @@
-- **A program that imports OpenGL, Direct3D, DirectSound, DirectInput, XInput 1.4 or another common DLL of Windows builds with the stdenv.** The fixup stops at a DLL that no input holds and that is not on its list of Windows' own, and the list named few beyond the system's core. It has 91 more now, for graphics, sound, video, input, networking and devices.

@@ -1,1 +1,0 @@
-- **bash's `wait` gives a background job's own exit status however many programs ran since the job ended.** Windows could give the job's pid to one of those programs, whose status then took the place of the job's, so bash keeps the pid from other processes for as long as it remembers the status.

@@ -66,13 +66,11 @@ expect() {
 expect light README.md
 expect light CONTRIBUTING.md NOTICE LICENSE
 expect light LICENSES/GPL-3.0-or-later.txt
-expect light changelog.d/seed-stdenv.md
-expect light changelog.d/nested/fragment.md
 expect light 'READ ME.md'
 expect light docs/bootstrap.md
 expect light docs/bootstrap-ladder.svg
 expect light docs/nested/page.md
-expect light README.md docs/bootstrap.md changelog.d/x.md
+expect light README.md docs/bootstrap.md LICENSES/MIT.txt
 
 # Anything that builds, evaluates or configures is full, one case for each
 # part of the repository.
@@ -99,7 +97,7 @@ expect full .editorconfig
 # it.
 expect full README.md ci/rungs.nix
 expect full ci/rungs.nix README.md
-expect full changelog.d/seed-stdenv.md pkgs/by-name/he/hello/package.nix
+expect full docs/bootstrap.md pkgs/by-name/he/hello/package.nix
 expect full docs/bootstrap.md .github/workflows/ci.yml
 
 # A path that no glob matches is full, a new one included.
@@ -110,7 +108,6 @@ expect full pkgs/new/package.nix
 # A name that only resembles a light path.
 expect full LICENSE.txt
 expect full NOTICES
-expect full changelog.dx/a.md
 expect full docs
 expect full docsx/a.md
 expect full xdocs/a.md
@@ -130,7 +127,7 @@ expect full NOTES.md pkgs/notes.md
 expect full README.md pkgs/README.md
 expect light README.md OVERVIEW.md
 expect light docs/a.md docs/b.md
-expect light changelog.d/a.md docs/a.md
+expect light LICENSES/a.txt docs/a.md
 
 # A change with no changed file at all is full: light rests on the list, and
 # an empty list is also what a diff that went wrong looks like.
@@ -138,7 +135,7 @@ expect full
 
 # A path holding a newline is one path: read by lines, it would pass for two
 # documents.
-expect full $'README.md\nchangelog.d/name.md'
+expect full $'README.md\ndocs/name.md'
 
 # A name that is no ASCII, or no valid text, is read by its bytes, whatever
 # locale the caller runs in.

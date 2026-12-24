@@ -39,8 +39,6 @@ $ bash tests/run.sh nova-nix
 - Keep files ASCII. CI checks `.nix`, `.sh`, `.md`, `.yml` and `.json` files.
 - CI checks workflow files with actionlint, and shell scripts with
   `shellcheck -S style`, except the scripts a derivation reads.
-- For a user-visible change, add a file to `changelog.d/` with one bullet: a
-  bold summary sentence, then the reason.
 - Pull requests are rebase-merged, so each commit lands on `main` as written.
   Write commit subjects as `Area: summary`, with an area such as `Pkgs`,
   `Stdenv`, `Tests` or `CI`.

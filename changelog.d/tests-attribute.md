@@ -1,1 +1,0 @@
-- **The set's test programs are attributes of `tests`, as nixpkgs' are: `tests.greeter` in place of `greeter`, and likewise `libgreet`. `zdemo` is gone.** They check that the stdenv builds a program with the libraries it links, and are no packages for a project to add. Their store paths are unchanged.

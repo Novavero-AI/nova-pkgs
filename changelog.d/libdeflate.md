@@ -1,1 +1,0 @@
-- **`libdeflate` is libdeflate 1.26 built from source with CMake, as nixpkgs builds it: the library as a DLL and as a static library, and the `libdeflate-gzip` and `libdeflate-gunzip` programs.** Its check phase runs the project's tests, which compare its results with `zlib`'s.
