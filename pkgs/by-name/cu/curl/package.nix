@@ -9,8 +9,8 @@
 #
 # HTTP/2, international domain names, the public suffix list and SSH need
 # libraries that are not in the set.  The manual, the man pages and the tests
-# need Perl, which is not either, so the check after the install runs the
-# program it installed.
+# need Perl, which this build does without, so the check after the install runs
+# the program it installed.
 #
 # LDAP is off, as nixpkgs has it by default.
 {

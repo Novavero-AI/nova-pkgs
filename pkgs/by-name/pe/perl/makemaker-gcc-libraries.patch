@@ -1,0 +1,13 @@
+--- a/cpan/ExtUtils-MakeMaker/lib/ExtUtils/Liblist/Kid.pm
++++ b/cpan/ExtUtils-MakeMaker/lib/ExtUtils/Liblist/Kid.pm
+@@ -381,6 +381,10 @@
+     $libpth =~ s,\\,/,g;            # normalize to forward slashes
+ 
+     my @libpath = _space_dirs_split($libpth);
++    if ( $GC and !@libpath ) {    # ask gcc, which $Config{libpth} does not name
++        my ($dirs) = `$Config{cc} -print-search-dirs` =~ /^libraries: =(.+)$/m;
++        push @libpath, split /;/, $dirs if $dirs;
++    }
+     push @libpath, "$Config{installarchlib}/CORE";    # add "$Config{installarchlib}/CORE" to default search path
+ 
+     push @libpath, split /;/, $ENV{LIB}          if $VC and $ENV{LIB};
