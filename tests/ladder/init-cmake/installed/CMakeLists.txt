@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.20)
+project(installed C)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(ZLIB REQUIRED zlib)
+link_directories("own libs")
+add_library(core SHARED core.c)
+add_executable(installed main.c)
+target_link_libraries(core own lz4)
+target_link_libraries(installed core)
+install(DIRECTORY "${CMAKE_BINARY_DIR}/" DESTINATION bin
+  FILES_MATCHING PATTERN "*.exe" PATTERN "CMakeFiles" EXCLUDE)

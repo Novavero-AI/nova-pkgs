@@ -5,6 +5,7 @@
     "ODBC": null,
     "OpenGL": null,
     "PNG": "libpng",
+    "PkgConfig": "pkg-config",
     "SDL2": "SDL2",
     "Threads": null,
     "Vulkan": "vulkan-loader",
