@@ -70,6 +70,13 @@ import ./. {
 }
 ```
 
+`pkgs.pc` takes the settings of a Windows user's PC, files, environment
+variables and registry values, and makes the plan that `nova-nix pc` applies.
+[`pc/default.nix`](https://github.com/Novavero-AI/nova-pkgs/blob/main/pc/default.nix)
+and
+[`pc/named-settings.nix`](https://github.com/Novavero-AI/nova-pkgs/blob/main/pc/named-settings.nix)
+describe the settings.
+
 In a clone, `nova-nix build . -A hello` builds the checkout, and
 `nova-nix build . -A stage0-pe32.hex0` builds the first rung of the ladder.
 With `substituters =` in nix.conf the build starts from the seed, which takes
