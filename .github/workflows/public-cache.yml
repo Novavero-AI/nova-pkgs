@@ -128,7 +128,7 @@ jobs:
       # greeting is compared literally.  The build never sees it: the builder
       # scrubs the ambient environment down to SystemRoot, SystemDrive and
       # windir.
-      - name: Build hello.nix, substituting what the cache already has, and run it
+      - name: Build GNU Hello, substituting what the cache already has, and run it
         if: steps.toolchain.outputs.held == 'true'
         shell: bash
         env:
@@ -158,24 +158,13 @@ jobs:
           "$(cygpath -u "${built[rustPlatform.rustc]}")/bin/rustc.exe" --version
           "$(cygpath -u "${built[rustPlatform.cargo]}")/bin/cargo.exe" --version
 
-      # --all is every valid path but the derivations in a store this job
-      # filled from empty: the closure, and every source the package set
-      # fetches, each fixed-output and so the same bytes wherever it was
-      # fetched.  push skips what the cache already serves and prints both
-      # counts itself.  An absent secret arrives as an empty key file, which
-      # push refuses.
+      # The closure, and every source the package set fetches, each
+      # fixed-output and so the same bytes wherever it was fetched.
       - name: Publish the closure to the public cache
         shell: bash
         env:
           NOVA_CACHE_API_KEY: ${{ secrets.NOVA_CACHE_API_KEY }}
-        run: |
-          set -euo pipefail
-          keyfile="$RUNNER_TEMP/cache-key"
-          trap 'rm -f "$keyfile"' EXIT
-          (umask 077; printf '%s' "$NOVA_CACHE_API_KEY" > "$keyfile")
-          "$RUNNER_TEMP/bin/nova-nix.exe" push --store 'C:\nix\store' \
-            --cache "$CACHE_URL" --key-file "$keyfile" \
-            --compression zstd --all
+        run: bash .github/cache/publish.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
   # ---------------------------------------------------------------------------
   # Publish packages (public cache): the packages ci/packages.nix lists, so
@@ -406,10 +395,10 @@ jobs:
             --trusted-key "$CACHE_PUBLIC_KEY" | tail -n 1)
           "$(cygpath -u "$out")/bin/curl.exe" --version
 
-      - name: Dump the substitution log on failure
+      - name: Dump the substitution logs on failure
         if: failure()
         shell: bash
-        run: cat "$RUNNER_TEMP/substitute.log" "$RUNNER_TEMP/rust.log" "$RUNNER_TEMP/packages.log" || true
+        run: cat "$RUNNER_TEMP/substitute.log" "$RUNNER_TEMP/rust.log" "$RUNNER_TEMP/sources.log" "$RUNNER_TEMP/packages.log" || true
 
   # ---------------------------------------------------------------------------
   # Advance nova-pkgs-unstable: the branch a new store's <nova-pkgs> follows
