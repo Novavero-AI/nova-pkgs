@@ -313,23 +313,20 @@ let
     "bootstrappable.c"
   ];
 
-  # The list for a program whose sources include the M2libc headers in
-  # includes.  Every program here includes <stdio.h>, and of the others they
-  # include only <string.h> reaches a file <stdio.h> does not, string.c,
+  # The lists for a program that includes <stdio.h>, as every program here
+  # does, and for one that includes <string.h> as well.  Of the other headers
+  # they include only <string.h> reaches a file <stdio.h> does not, string.c,
   # which comes after the stdlib.c it calls; <stdint.h> and <sys/wait.h> are
   # empty under __M2__.
-  libcFor =
-    includes:
-    libcBase
-    ++ (if builtins.elem "string.h" includes then m2libc [ "string.c" ] else [ ])
-    ++ libcStdio;
+  libcPosix = libcBase ++ libcStdio;
+  libcString = libcBase ++ m2libc [ "string.c" ] ++ libcStdio;
 
   # Phase-7: hex2 from C.  The .cmd leaves out the string.c that hex2.h's
   # <string.h> would bring in, and hex2 calls nothing in it.
   hex2-new = program {
     name = "hex2-new";
     stem = "hex2_linker";
-    libc = libcBase ++ libcStdio;
+    libc = libcPosix;
     sources = [
       "${sources.mescc-tools}/hex2.h"
       "${sources.mescc-tools}/hex2_linker.c"
@@ -341,14 +338,7 @@ let
   # Phase-8: kaem, the shell the stages after this one are written for.
   kaem-unwrapped = program {
     name = "kaem";
-    libc = libcFor [
-      "stdio.h"
-      "stdlib.h"
-      "string.h"
-      "unistd.h"
-      "sys/wait.h"
-      "bootstrappable.h"
-    ];
+    libc = libcString;
     sources = [
       "${sources.mescc-tools}/Kaem/kaem.h"
       "${sources.mescc-tools}/Kaem/variable.c"
@@ -358,113 +348,32 @@ let
   };
 
   # The programs of mescc-tools-extra, each built from its one C file with the
-  # M2libc headers its #include lines name.  M2 compiles them directly, since
-  # M2-Mesoplanet, the driver that compiles them on a POSIX system, has no
-  # Windows target.
+  # M2libc list its #include lines call for: catm is the one that does not
+  # include <string.h>.  M2 compiles them directly, since M2-Mesoplanet, the
+  # driver that compiles them on a POSIX system, has no Windows target.
   extraPrograms =
     builtins.mapAttrs
       (
-        name: includes:
+        name: libc:
         program {
-          inherit name;
-          libc = libcFor includes;
+          inherit name libc;
           sources = [ "${sources.mescc-tools-extra}/${name}.c" ];
         }
       )
       {
-        sha256sum = [
-          "string.h"
-          "stdio.h"
-          "stdlib.h"
-          "bootstrappable.h"
-        ];
-        match = [
-          "stdio.h"
-          "string.h"
-          "bootstrappable.h"
-        ];
-        mkdir = [
-          "stdio.h"
-          "string.h"
-          "sys/stat.h"
-          "stdlib.h"
-          "bootstrappable.h"
-        ];
-        untar = [
-          "stdio.h"
-          "stdlib.h"
-          "string.h"
-          "sys/stat.h"
-          "bootstrappable.h"
-        ];
-        ungz = [
-          "stdio.h"
-          "stdlib.h"
-          "string.h"
-          "bootstrappable.h"
-        ];
-        unbz2 = [
-          "stdio.h"
-          "string.h"
-          "stdlib.h"
-          "unistd.h"
-          "fcntl.h"
-          "bootstrappable.h"
-        ];
-        unxz = [
-          "stdio.h"
-          "string.h"
-          "unistd.h"
-          "stdint.h"
-          "stdlib.h"
-          "bootstrappable.h"
-        ];
-        catm = [
-          "stdio.h"
-          "stdlib.h"
-          "unistd.h"
-          "fcntl.h"
-        ];
-        cp = [
-          "stdio.h"
-          "stdlib.h"
-          "string.h"
-          "unistd.h"
-          "fcntl.h"
-          "bootstrappable.h"
-        ];
-        chmod = [
-          "stdio.h"
-          "stdlib.h"
-          "string.h"
-          "unistd.h"
-          "fcntl.h"
-          "sys/stat.h"
-          "bootstrappable.h"
-        ];
-        rm = [
-          "stdio.h"
-          "string.h"
-          "unistd.h"
-          "stdlib.h"
-          "bootstrappable.h"
-        ];
-        replace = [
-          "stdio.h"
-          "stdlib.h"
-          "string.h"
-          "unistd.h"
-          "bootstrappable.h"
-        ];
-        wrap = [
-          "fcntl.h"
-          "stdio.h"
-          "stdlib.h"
-          "string.h"
-          "sys/stat.h"
-          "unistd.h"
-          "bootstrappable.h"
-        ];
+        sha256sum = libcString;
+        match = libcString;
+        mkdir = libcString;
+        untar = libcString;
+        ungz = libcString;
+        unbz2 = libcString;
+        unxz = libcString;
+        catm = libcPosix;
+        cp = libcString;
+        chmod = libcString;
+        rm = libcString;
+        replace = libcString;
+        wrap = libcString;
       };
 
   # kaem's ${var}, which kaem substitutes when the script runs.
