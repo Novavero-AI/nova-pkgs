@@ -1,0 +1,13 @@
+--- a/cpan/ExtUtils-MakeMaker/lib/ExtUtils/MM_Win32.pm
++++ b/cpan/ExtUtils-MakeMaker/lib/ExtUtils/MM_Win32.pm
+@@ -242,7 +242,9 @@
+ sub specify_shell {
+     my $self = shift;
+     return '' unless $self->is_make_type('gmake');
+-    "\nSHELL = $ENV{COMSPEC}\n";
++    return "\nSHELL = $1\n.SHELLFLAGS = /c\n"
++        if ($ENV{PERL5SHELL} // '') =~ m{^(\S*\bcmd-sh\b\S*)}i;
++    "\nSHELL = $ENV{COMSPEC}\n";
+ }
+ 
+ =item constants

@@ -1,0 +1,34 @@
+win32: give a child no standard handle that it does not inherit
+
+--- a/win32/win32.c
++++ b/win32/win32.c
+@@ -4526,6 +4526,19 @@
+ #endif
+ }
+ 
++/* A standard handle for a child, or NULL where the child would not inherit it.
++ * Once STDERR is closed, the next file or pipe perl opens gets descriptor 2, and
++ * the C runtime makes its handle the process's standard error, inheritable or
++ * not.  Where Windows checks handles strictly, as in an AppContainer, a child
++ * given the number of a handle it does not have ends before it has started.
++ */
++static HANDLE
++child_std_handle(HANDLE handle) {
++    DWORD flags;
++    return GetHandleInformation(handle, &flags) && (flags & HANDLE_FLAG_INHERIT)
++        ? handle : NULL;
++}
++
+ static int
+ do_spawnvp_handles(int mode, const char *cmdname, const char *const *argv,
+                 const int *handles) {
+@@ -4614,6 +4627,9 @@
+     }
+     else {
+         StartupInfo.dwFlags |= STARTF_USESTDHANDLES;
++        StartupInfo.hStdInput = child_std_handle(StartupInfo.hStdInput);
++        StartupInfo.hStdOutput = child_std_handle(StartupInfo.hStdOutput);
++        StartupInfo.hStdError = child_std_handle(StartupInfo.hStdError);
+     }
+     if (w32_use_showwindow) {
+         StartupInfo.dwFlags |= STARTF_USESHOWWINDOW;

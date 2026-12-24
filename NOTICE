@@ -175,6 +175,15 @@ Patch files under pkgs/
     output/outobj.c of commit 8890d723d0aa9ed1a790e2ce1c55eee8dfa0cf94 of
     NASM (https://github.com/netwide-assembler/nasm), under the BSD 2-Clause
     License (see LICENSES/BSD-2-Clause.txt).
+  - pkgs/by-name/pe/perl/makemaker-cmd-sh.patch, makemaker-gcc-libraries.patch
+    and win32-child-std-handles.patch change MM_Win32.pm and Liblist/Kid.pm of
+    ExtUtils::MakeMaker, and win32/win32.c, of Perl 5.44.0, under its terms: the
+    GNU General Public License, version 1 or later (see
+    LICENSES/GPL-2.0-or-later.txt), or the Artistic License.
+  - pkgs/by-name/pe/perl/win32-parallel-build.patch is commit
+    88b180361fecf4ce215616dedd0d5712b5a3c25d, by Christian Walde, a change to
+    win32/GNUmakefile proposed to Perl (https://github.com/Perl/perl5), under
+    Perl's terms, named above.
   - pkgs/by-name/pk/pkg-config/no-registry-search-path.patch and
     test-runner-no-cmd.patch change libpkgconf/client.c and
     tests/test-runner.c of pkgconf 3.0.11, under its license (see
