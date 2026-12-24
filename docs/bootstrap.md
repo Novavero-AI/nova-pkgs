@@ -75,9 +75,10 @@ phase removes the files its `unusedPrebuilt` names, and `builtin:unpack` leaves
 out those its derivation's `omit` names in stage0-pe32's trees. The report still
 finds them, since it scans the fetched archives.
 
-The Stdenv stage's CI job runs `nova-nix trust . -A hello --json`, whose closure
-is the whole ladder. It checks the report with
-[`prebuilt-code.sh`][prebuilt-code], which lists each rule and fails unless:
+The Stdenv stage's CI job runs `nova-nix trust --json` on `hello`, whose closure
+is the whole ladder, and on each package whose archive the list names. It checks
+the report with [`prebuilt-code.sh`][prebuilt-code], which lists each rule and
+fails unless:
 
 - the inputs a build runs as its builder are the seed and hex0, which has the
   seed's hash

@@ -81,6 +81,7 @@ runTests {
     expected = [
       [ "binutils-2.41.tar.xz" 7 ]
       [ "binutils-with-gold-2.46.tar.bz2" 7 ]
+      [ "cmake-4.5.0.tar.gz" 11 ]
       [ "gcc-10.4.0.tar.xz" 53 ]
       [ "gcc-16.2.0.tar.xz" 57 ]
       [ "gcc-core-4.6.4.tar.gz" 4 ]
