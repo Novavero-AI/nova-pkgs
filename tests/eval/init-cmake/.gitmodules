@@ -1,0 +1,6 @@
+[submodule "json"]
+	path = ext/json
+	url = https://example.invalid/json
+[submodule "held"]
+	path = held
+	url = https://example.invalid/held

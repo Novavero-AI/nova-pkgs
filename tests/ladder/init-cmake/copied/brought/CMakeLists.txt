@@ -1,0 +1,5 @@
+project(brought C)
+add_library(voice SHARED voice.c)
+add_executable(sing sing.c)
+target_link_libraries(sing voice)
+install(TARGETS voice sing)

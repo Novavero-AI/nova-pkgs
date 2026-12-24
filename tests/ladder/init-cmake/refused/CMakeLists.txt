@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(refused C)
+include(FetchContent)
+FetchContent_Declare(words URL https://example.invalid/words.zip)
+FetchContent_MakeAvailable(words)
+find_package(NovaAbsent REQUIRED)
