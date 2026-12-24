@@ -102,6 +102,9 @@ shows how to undo a change to a profile.
   builds with nothing added from you. `buildRustPackage` gives the `cc` crate
   the set's `gcc.exe`, `g++.exe` and `ar.exe`, with `-std=gnu17` for C, and
   winpthreads' `pthread.h` and `sched.h`.
+- A crate that assembles sources with NASM finds it with `pkgs.nasm` in
+  `nativeBuildInputs`. `aws-lc-sys` links objects its authors prebuilt where
+  it finds no NASM, and assembles its own where it does.
 - A build has the tools of the set's stdenv, `rustc` and `cargo`. A library
   of the set goes in `buildInputs`, and a tool a build script runs, such as
   `pkg-config`, in `nativeBuildInputs`. With `nativeBuildInputs`, a CMake that
