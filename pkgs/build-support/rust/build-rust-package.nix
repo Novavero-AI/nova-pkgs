@@ -255,6 +255,13 @@ let
     # it.  strip comes after, since it writes the image's checksum anew, and its
     # -p keeps the zero time stamp the link wrote, as the ladder's own install
     # steps do, so a program carries no time of the build.
+    #
+    # The two --strip-symbol patterns are for the import library rustc makes
+    # for a crate's raw-dylib imports.  rustc makes it in a temporary
+    # directory, named rustc and six random characters, and gives dlltool the
+    # whole path, which dlltool puts into the names of two symbols.  With
+    # them, the program would differ from one build to the next.  The symbols
+    # of functions stay, since a backtrace reads its names from them.
     installPhase = ''
       mkdir -p "$prefix/bin"
       cp target/release/*.exe "$prefix/bin"
@@ -265,7 +272,10 @@ let
           sed -b -i "s/$vendorHash/''${vendorHash//?/e}/g" "$program"
         fi
       done
-      "$STRIP" -p --strip-debug "$prefix"/bin/*.exe
+      "$STRIP" -p --strip-debug --wildcard \
+        --strip-symbol='*_rustc??????_*_lib' \
+        --strip-symbol='*_rustc??????_*_lib_iname' \
+        "$prefix"/bin/*.exe
     ''
     + listCheck;
   };
