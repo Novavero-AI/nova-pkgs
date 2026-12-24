@@ -25,7 +25,10 @@
 #   auditable             builds with cargo auditable, which links into each
 #                         program a list of the crates it depends on, as
 #                         compressed JSON in a section named .dep-v0, and
-#                         fails if a program has no such section.  cargo
+#                         fails if a program has no such section.  The
+#                         output's share/cargo-auditable/NAME.dep-v0 holds
+#                         the bytes of that section of bin/NAME.exe, so a
+#                         tool can read the list without the program.  cargo
 #                         auditable makes the list from the features of the
 #                         program's own crate, so a crate that only a feature
 #                         set elsewhere turns on can be missing from it.  On
@@ -135,12 +138,15 @@ let
   # workspace's crates anew where the program that wraps rustc changes.
   cargoCommand = if auditable then "cargo auditable" else "cargo";
 
-  # cargo auditable says nothing where it leaves a program's list out, so the
-  # install phase looks for its section in each program.
-  listCheck = if !auditable then "" else ''
+  # The install phase writes each program's list to a file of its own.  cargo
+  # auditable says nothing where it leaves a program's list out, and objcopy
+  # writes an empty file for a section the program does not have.
+  writeLists = if !auditable then "" else ''
+    mkdir -p "$prefix/share/cargo-auditable"
     for program in "$prefix"/bin/*.exe; do
-      sections=$("$OBJDUMP" -h "$program")
-      [[ $sections == *' .dep-v0 '* ]] || {
+      list=$prefix/share/cargo-auditable/$(basename "$program" .exe).dep-v0
+      objcopy -O binary --only-section=.dep-v0 "$program" "$list"
+      [[ -s $list ]] || {
         echo "''${program##*/} has no list of its crates from cargo auditable; auditable = false builds without the list" >&2
         exit 1
       }
@@ -277,7 +283,7 @@ let
         --strip-symbol='*_rustc??????_*_lib_iname' \
         "$prefix"/bin/*.exe
     ''
-    + listCheck;
+    + writeLists;
   };
 
   package = stdenv.mkDerivation (
