@@ -3,7 +3,8 @@
 # phase of the stdenv, the bootstrap stdenv and the seed stdenv removes those
 # in unusedPrebuilt, and builtin:unpack those in omit.  CI's trust check
 # holds the list to the prebuilt files trust finds; this holds the builds to
-# the list.  tests/eval/unused-prebuilt.nix pins the list itself.
+# the list.  tests/eval/unused-prebuilt.nix holds the list to its form and
+# its archives.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;

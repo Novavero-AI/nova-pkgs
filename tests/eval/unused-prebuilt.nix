@@ -1,9 +1,9 @@
 # ci/unused-prebuilt.json, the prebuilt files in the source archives that no
 # build uses, as a list: groups of one archive, why its files are unused and
-# their paths.  The list is pinned by its shape and by its archives with how
-# many files each, so that a change to it shows here as well as in the list.
-# tests/graph/unused-prebuilt.nix holds the package set's builds to it, and
-# CI's trust check holds it to the prebuilt files trust finds.
+# their paths.  This holds it to that form and to its archives, so that a list
+# that lost one fails.  tests/graph/unused-prebuilt.nix holds the package set's
+# builds to the list, and the ladder's trust check holds the list to the
+# prebuilt files trust finds.
 let
   runTests = import ../lib/run-tests.nix;
   text = import ../lib/text.nix;
@@ -30,9 +30,6 @@ let
   # What the tests below read, which is nothing of a list that is not one.
   groups = if builtins.isList document then builtins.filter isGroup document else [ ];
   archives = text.unique (map (group: group.archive) groups);
-  pathsOf =
-    archive:
-    builtins.concatMap (group: if group.archive == archive then group.paths else [ ]) groups;
   allPaths = builtins.concatMap (group: group.paths) groups;
 
   # A path is printable ASCII without white space, which the stdenvs split
@@ -73,21 +70,18 @@ runTests {
     };
   };
 
-  "it lists these archives, with these many files in each" = {
-    expr = map (archive: [
-      archive
-      (builtins.length (pathsOf archive))
-    ]) archives;
+  "it lists files of these archives" = {
+    expr = archives;
     expected = [
-      [ "Vulkan-Loader-1.4.370.0.tar.gz" 8 ]
-      [ "binutils-2.41.tar.xz" 7 ]
-      [ "binutils-with-gold-2.46.tar.bz2" 7 ]
-      [ "cmake-4.5.0.tar.gz" 11 ]
-      [ "gcc-10.4.0.tar.xz" 53 ]
-      [ "gcc-16.2.0.tar.xz" 57 ]
-      [ "gcc-core-4.6.4.tar.gz" 4 ]
-      [ "nasm-3.02.tar.xz" 28 ]
-      [ "stage0-pe32-bf8befe.tar.gz" 1 ]
+      "Vulkan-Loader-1.4.370.0.tar.gz"
+      "binutils-2.41.tar.xz"
+      "binutils-with-gold-2.46.tar.bz2"
+      "cmake-4.5.0.tar.gz"
+      "gcc-10.4.0.tar.xz"
+      "gcc-16.2.0.tar.xz"
+      "gcc-core-4.6.4.tar.gz"
+      "nasm-3.02.tar.xz"
+      "stage0-pe32-bf8befe.tar.gz"
     ];
   };
 

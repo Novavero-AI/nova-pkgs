@@ -15,7 +15,9 @@
 # model, its other flags are gcc-x86_64's, and its install copies the
 # target's headers and runtime where the installed driver finds them.
 #
-# The patch is checked beside this by tests/eval/no-local-include-dir.nix.
+# The patch's effect is checked by tests/ladder/gcc-native-x86_64.nix's
+# hello-c, which counts the lines of the driver's -v that name
+# /usr/local/include.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
