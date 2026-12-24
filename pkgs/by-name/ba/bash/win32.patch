@@ -43,6 +43,21 @@
        nw += n;
      }
    return (0);
+--- a/builtins/read.def
++++ b/builtins/read.def
+@@ -506,6 +506,12 @@
+ 	 input redirection). */
+       if ((fstat (fd, &tsb) < 0) || S_ISREG (tsb.st_mode))
+ 	tmsec = tmusec = 0;
++#if defined (_WIN32)
++      /* Nor is there one for a console: select finds no line there, typed
++	 or not. */
++      if (isatty (fd))
++	tmsec = tmusec = 0;
++#endif
+     }
+ 
+   if (tmsec > 0 || tmusec > 0)
 --- a/execute_cmd.c
 +++ b/execute_cmd.c
 @@ -94,6 +94,35 @@
@@ -773,6 +788,30 @@
  
  #include <stdio.h>
  #include "bashansi.h"
+--- a/lib/sh/timers.c
++++ b/lib/sh/timers.c
+@@ -39,6 +39,7 @@
+ #include "timer.h"
+ 
+ #include <errno.h>
++#include <limits.h>
+ #if !defined (errno)
+ extern int errno;
+ #endif /* !errno */
+@@ -116,6 +117,13 @@
+ 
+   if (gettimeofday (&now, 0) < 0)
+     timerclear (&now);
++
++#if defined (_WIN32)
++  /* tv_sec has 32 bits, so a timeout past the last time it holds ends then,
++     less the second tv_usec may carry. */
++  if (sec > LONG_MAX - 1 - now.tv_sec)
++    sec = LONG_MAX - 1 - now.tv_sec;
++#endif
+ 
+   t->tmout.tv_sec = now.tv_sec + sec;
+   t->tmout.tv_usec = now.tv_usec + usec;
 --- a/lib/sh/winsize.c
 +++ b/lib/sh/winsize.c
 @@ -54,6 +54,7 @@
