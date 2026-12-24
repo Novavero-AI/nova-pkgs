@@ -36,10 +36,10 @@
 # answer files are derived, not recorded: the programs' lines are what the
 # C and C++ standards, GCC's documented predefined macros, the x86_64
 # Windows ABI and MinGW-w64's headers define them to print, the gcc -v
-# lines are what gcc.cc prints for the configuration the build phase
-# leaves empty and the target's thread model, the DLLs, symbols, entries
-# and sections follow from the configuration, and 0x8664 and 0x20b are the
-# PE format's IMAGE_FILE_MACHINE_AMD64 and PE32+.
+# lines are what the driver prints for the configuration the build phase
+# leaves empty and the target's thread model, the DLLs, symbols, entries and
+# sections follow from the configuration, and 0x8664 and 0x20b are the PE
+# format's IMAGE_FILE_MACHINE_AMD64 and PE32+.
 #
 # stamps lists every program and DLL gcc-x86_64 installs with the
 # TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
