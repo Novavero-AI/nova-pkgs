@@ -149,7 +149,9 @@ jobs:
       # left out: a change to one moves the store path of whatever reads it,
       # which the public cache lacks until the seed ladder publishes it again,
       # and the builders' fragments among them have no shebang and use
-      # variables their builder sets, which shellcheck cannot know.
+      # variables their builder sets, which shellcheck cannot know.  Under
+      # tests/ladder they are in a directory for each check, and the scripts
+      # beside those are ones the jobs run.
       - name: Scripts pass shellcheck
         run: |
           set -euo pipefail
@@ -157,7 +159,7 @@ jobs:
             ':(exclude)pkgs/stdenv' \
             ':(exclude)pkgs/build-support/rust/ancestor-cargo-config.sh' \
             ':(exclude)pkgs/build-support/rust/vendor.sh' \
-            ':(exclude)tests/ladder' \
+            ':(exclude)tests/ladder/*/*' \
             | xargs -0 shellcheck -S style
 
       # GitHub checks a called workflow's permissions against its caller's
