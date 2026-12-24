@@ -4,42 +4,14 @@
 
 # TinyCC on the Windows Mes rung: tinycc-mes-boot, TinyCC's own source
 # compiled by tinycc-bootstrappable, the last of janneke's rounds, and
-# tinycc-mes, the same source compiled by tinycc-mes-boot.  Each is a round
-# of tinycc's common.nix, with the changes for PE that tinycc's package.nix
-# describes, and every derivation is a kaem.runCommand script, i686-windows
-# as the rounds before it are.
+# tinycc-mes, the same source compiled by tinycc-mes-boot.  Each is a round of
+# tinycc's common.nix, with the changes for PE that tinycc's package.nix
+# describes, and every derivation is a kaem.runCommand script, i686-windows as
+# the rounds before it are.
 #
 # tcc's predefined macros are compiled into it from tccdefs_.h, which
-# conftest.c, compiled with C2STR and run, writes from include/tccdefs.h
-# as C strings, and an include of Mes's config.h is appended to them.
-#
-# The source is edited by nine replace calls, none of which sets static_link
-# in every TCCState.  That would make an ELF link write a static executable,
-# with no program interpreter, and a PE tcc reads the flag only where it
-# resolves -l<name>, which it then makes skip <name>.def and <name>.dll, so
-# tinycc-native's -lkernel32 would miss kernel32.def; a PE tcc clears it
-# itself before it adds its default libraries.
-#
-# Two of the edits, to tcc.h and libtcc.c, are for the Windows port.  tcc.h
-# keys PATHSEP, which splits C_INCLUDE_PATH, -I and -L, on _WIN32, the
-# host's macro, where janneke's keys it on TCC_TARGET_PE, and every round
-# compiles tcc.c with _WIN32 undefined (see common.nix), so an unedited tcc
-# would split a store path at its drive's colon.  And tinycc-native compiles
-# this source with _WIN32, and such a tcc adds the Windows system directory
-# to its library paths, so msvcrt, kernel32 and the other import libraries
-# it links by default are read from the DLLs there, which no derivation
-# names, when the directories a script names lack their .def files.  The
-# call that adds it is removed, so such a link fails instead; a tcc compiled
-# without _WIN32, as these rounds are, never makes it.
-#
-# Five more take the linker option -dynamicbase from a later TinyCC.  A PE
-# tcc writes a base relocation table into a DLL alone, and marks an
-# executable as having none, so Windows loads it at its preferred base or
-# not at all, and a sandbox that relocates every image, as an AppContainer
-# does, cannot run it.  With the option tcc marks the image for address
-# randomisation, writes the table into an executable too and leaves that
-# mark off, as the later TinyCC does.  tinycc-native links every program
-# with it (see its package.nix).
+# conftest.c, compiled with C2STR and run, writes from include/tccdefs.h as C
+# strings, and an include of Mes's config.h is appended to them.
 {
   fetchurl,
   stage0-pe32,
@@ -53,17 +25,36 @@ let
   version = "unstable-2025-12-03";
   rev = "cb41cbfe717e4c00d7bb70035cda5ee5f0ff9341";
 
-  # The archive is TinyCC's GitHub mirror's of this commit, not repo.or.cz's
-  # snapshot of it: that server does not send every client the same gzip
-  # stream (the x64 and ARM64 runners got two sha256s for the one URL within
-  # an hour), and the mirror's archive of the same tree hashes alike on every
-  # download.
+  # From TinyCC's GitHub mirror and not repo.or.cz, which does not send every
+  # client the same gzip stream of a snapshot, so no one hash fits it.
   tarball = fetchurl {
     name = "tinycc-${rev}.tar.gz";
     url = "https://github.com/TinyCC/tinycc/archive/${rev}.tar.gz";
     hash = "sha256-c4H5RKqSVc1WDoGSxbAkEkbSyD7qVLjrMXECmS/h4rs=";
   };
 
+  # Nine replace calls edit the source.  None sets static_link, which an edit
+  # in tinycc's package.nix does: a PE tcc reads that flag only where it
+  # resolves -l<name>, which it then makes skip <name>.def and <name>.dll, so
+  # tinycc-native's -lkernel32 would miss kernel32.def.
+  #
+  # Two of the edits, to tcc.h and libtcc.c, are for the Windows port.  tcc.h
+  # chooses PATHSEP, which splits C_INCLUDE_PATH, -I and -L, by _WIN32, the
+  # host's macro, and every round compiles tcc.c with _WIN32 undefined (see
+  # tinycc's common.nix), so an unedited tcc would split a store path at its
+  # drive's colon.  And tinycc-native compiles this source with _WIN32, and
+  # such a tcc adds the Windows system directory to its library paths, so an
+  # import library a link misses in the directories its script names would be
+  # read from the DLLs there, which no derivation names.  The call that adds
+  # it is removed, so such a link fails instead.
+  #
+  # Five more add the linker option -dynamicbase, which newer TinyCC sources
+  # have.  A PE tcc writes a base relocation table into a DLL alone, and
+  # marks an executable as having none, so Windows loads it at its preferred
+  # base or not at all, and a sandbox that relocates every image, as an
+  # AppContainer does, cannot run it.  With the option tcc marks the image for
+  # address randomisation, writes the table into an executable too and leaves
+  # that mark off.  tinycc-native links every program with it.
   src =
     (kaem.runCommand "tinycc-${version}-source" { } ''
       ungz --file ${tarball} --output tinycc.tar

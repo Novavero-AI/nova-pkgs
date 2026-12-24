@@ -57,13 +57,10 @@
 # tar, as the bootstrap stdenv's are, gnumake-native as make, and bash in
 # place of the applet of that name, busybox-w32's own ash, all in one
 # directory, where each reads file names and arguments as UTF-8 (tools.sh
-# says how).  gnumake-native is GNU make compiled by the bootstrap
-# stdenv's GCC, and gnumake, the make of the seed and bootstrap stdenvs,
-# compiled by TinyCC, is not: it runs a recipe that needs a shell from a
-# batch file whose lines end in CR LF, and bash reads the CR as part of each
-# line's last word (gnumake-native's package.nix says more).  So that bash
-# and gnumake-native do not depend on this stdenv, the bootstrap stdenv
-# builds both.  The compilers and the linker are gcc-native-x86_64's and
+# says how).  gnumake, the make of the seed and bootstrap stdenvs, does not
+# serve under bash (gnumake-native's package.nix says why).  So that bash and
+# gnumake-native do not depend on this stdenv, the bootstrap stdenv builds
+# both.  The compilers and the linker are gcc-native-x86_64's and
 # binutils-native-x86_64's, which run on x86_64 Windows and write
 # x86_64-w64-mingw32, so this stdenv's system is x86_64-windows, and
 # everything it builds is x86_64.  A build reaches them through cc,

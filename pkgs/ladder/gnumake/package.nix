@@ -1,23 +1,12 @@
-# GNU make, as nixpkgs' minimal-bootstrap/gnumake builds it with tinycc
-# (nixpkgs 60cbef83e025a167470f66fae093dc9f261cb8fc), for Windows: the
+# GNU make 4.4.1 for Windows, the make of the seed and bootstrap stdenvs: the
 # sources and flags of make's own build_w32.bat in its tcc mode, compiled by
 # tinycc-native in one kaem script, with no configure and no shell.
 #
-# build_w32.bat compiles against TinyCC's own headers, with -D_MSC_VER for
-# the compiler make's Windows config (src/config.h.W32) then assumes.  That
-# config reads __MINGW32__ as MinGW's headers being present, which provide
-# sys/param.h, strings.h and unistd.h where TinyCC's do not, so make
-# compiles with tinycc-native's predefined __MINGW32__ undefined.
-#
-# make's sources take the edits common.nix lists, which are nixpkgs' second
-# patch and a time before 1970.  Its first patch concerns the Unix shell and
-# its third Mes's C library; neither applies.
-#
 # The link takes user32 for wsprintfA and an import library for advapi32,
-# whose InitializeSecurityDescriptor make calls before every child process
-# and which TinyCC ships no .def for.  tcc writes make.def beside make.exe,
-# the import library for the gmk_* functions make exports to the objects
-# its load directive loads.
+# whose InitializeSecurityDescriptor make calls before it starts a child
+# process and which TinyCC ships no .def for.  tcc writes make.def beside
+# make.exe, the import library for the gmk_* functions make exports to the
+# objects its load directive loads.
 {
   fetchurl,
   stage0-pe32,
@@ -57,8 +46,11 @@ let
 
   cc = "${tinycc-native.compiler}/bin/tcc.exe";
 
-  # build_w32.bat's tcc flags, less -mthreads, which TinyCC ignores, with
-  # its configuration headers placed beside the sources it builds.
+  # build_w32.bat's tcc flags, less -mthreads, which TinyCC ignores, with its
+  # configuration headers placed beside the sources it builds.  make's Windows
+  # configuration takes __MINGW32__, which tinycc-native predefines, to mean
+  # MinGW's headers.  TinyCC's have no sys/param.h, strings.h or unistd.h, so
+  # it is undefined here.
   cflags = builtins.concatStringsSep " " [
     "-Wall"
     "-std=c11"

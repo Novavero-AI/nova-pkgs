@@ -1,27 +1,23 @@
-# TinyCC as a native Windows compiler, past nixpkgs: tinycc-mes's source
-# compiled with upstream's win32/build-tcc.bat's defines, _WIN32 defined,
+# TinyCC as a native Windows compiler: tinycc-mes's source compiled with the
+# defines of its own Windows build script, build-tcc.bat, _WIN32 defined,
 # against TinyCC's own win32/ headers, and linked against msvcrt.dll and
-# kernel32.dll through import tables tcc writes from TinyCC's .def files,
-# with no Mes in what it builds.  tinycc-native.prev is compiled by
-# tinycc-mes and tinycc-native by tinycc-native.prev, so the compiler is
-# one a compiler of its own source and configuration wrote; CI checks the
-# two are the same bytes.
+# kernel32.dll through import tables tcc writes from TinyCC's .def files, with
+# no Mes in what it builds.  tinycc-native.prev is compiled by tinycc-mes and
+# tinycc-native by tinycc-native.prev, so the compiler is one a compiler of
+# its own source and configuration wrote; CI checks the two are the same
+# bytes.
 #
-# Where upstream's tcc.exe finds include/ and lib/ beside itself, these
-# take the directories a script names, as the rounds before them do: the
-# headers in C_INCLUDE_PATH, and the runtime and import libraries with -B,
-# since a store path, spelled with a backslash, cannot be a C string (see
-# tinycc's package.nix).  A link searches no other directory, and -l<name>
-# finds <name>.def there, as upstream's does (see tinycc-mes's
-# package.nix).  tcc predefines __MINGW32__, as MinGW's GCC does, since
-# Windows sources test it to choose their Windows code; TinyCC defines it
-# nowhere, and CONFIG_TCC_SWITCHES, the options tcc applies before its
-# command line, is the hook upstream's configure sets from --tcc-switches.
+# Where upstream's tcc.exe finds include/ and lib/ beside itself, these take
+# the directories a script names, as the rounds before them do: the headers in
+# C_INCLUDE_PATH, and the runtime and import libraries with -B, since a store
+# path, spelled with a backslash, cannot be a C string (see tinycc's
+# package.nix).  A link searches no other directory, and -l<name> finds
+# <name>.def there, as upstream's does (see tinycc-mes's package.nix).
 #
-# The switches also give every link -dynamicbase (see tinycc-mes's
-# package.nix), so each program tinycc-native writes carries a base
-# relocation table and Windows can load it at any base, as a sandbox that
-# relocates every image needs.
+# CONFIG_TCC_SWITCHES holds the options tcc applies before its command line.
+# They define __MINGW32__, as MinGW's GCC does and TinyCC does not, since
+# Windows sources test it to choose their Windows code, and they give every
+# link -dynamicbase (see tinycc-mes's package.nix).
 {
   stage0-pe32,
   mes,
@@ -70,15 +66,12 @@ let
     "ws2_32.def"
   ];
 
-  # TinyCC's runtime compiled by a round's tcc, the import libraries, and
-  # an empty libm.a: what a tcc that links without -nostdlib takes from the
-  # -B directory.  -lm is how Unix builds ask for the math functions, which
-  # msvcrt.dll holds, and TinyCC finds a library only by a file
-  # (libtcc.c's tcc_add_library), so the name needs one that adds nothing,
-  # as MinGW-w64's runtime has (_libm_dummy.c and src_libm in
-  # mingw-w64-crt/Makefile.am).  GCC links its genautomata with -lm (the
-  # build/genautomata BUILD_LIBS line in gcc/Makefile.in at 4.6.4).  tcc
-  # -ar given no object writes an archive with no member.
+  # TinyCC's runtime compiled by a round's tcc, the import libraries, and an
+  # empty libm.a: what a tcc that links without -nostdlib takes from the -B
+  # directory.  -lm is how Unix builds ask for the math functions, as GCC's
+  # own build does.  msvcrt.dll holds them, and TinyCC finds a library only by
+  # a file, so the name needs one that adds nothing.  tcc -ar given no object
+  # writes an archive with no member.
   buildRuntime =
     pname: round:
     let

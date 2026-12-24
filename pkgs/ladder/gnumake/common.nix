@@ -1,27 +1,8 @@
 # What GNU make 4.4.1's two builds share: gnumake, which tinycc-native
-# compiles in one kaem script, and gnumake-native, which the stdenv's GCC
-# compiles.  Both build the archive's sources the way make's own
+# compiles in one kaem script, and gnumake-native, which the bootstrap
+# stdenv's GCC compiles.  Both build the archive's sources the way make's own
 # build_w32.bat does, so the archive, the list of sources, the names of their
 # objects and the edits made to them are defined here, once.
-#
-# The edits are a list of { file; match; replacement; }, each replacing the
-# one place in a file where match is, in the order they are made.  The
-# first five are nixpkgs' second patch to make: they take /usr/gnu/include,
-# /usr/local/include and /usr/include out of the directories make searches
-# for an included makefile, and /lib and /usr/lib out of those it searches
-# for -l<name>.  On Windows those resolve against the current drive's root,
-# which no derivation names, so each is replaced by an empty comment, since
-# kaem drops an argument that is empty or a single space.
-#
-# The sixth is for the time zone.  make holds a file's time as an unsigned
-# number, so a time before 1970, negative as the C runtime gives it, wraps
-# around to the newest time make can hold.  The store dates every file one
-# second after 1970 began, UTC, and in a time zone west of UTC, such as US
-# Eastern, msvcrt gives that time as -1, as does the UCRT.  Each header in
-# the store would be newer than anything compiled from it: make would print
-# "Timestamp out of range" for each and compile a package's objects again on
-# every make it ran.  src/file.c is edited to take a negative time as the
-# oldest time make holds, which a time before 1970 is.
 { fetchurl }:
 let
   version = "4.4.1";
@@ -79,18 +60,31 @@ let
   # named for its whole path.
   objectOf = source: builtins.replaceStrings [ "/" ".c" ] [ "-" ".o" ] source;
 
-  # A search-path edit takes one quoted directory, and the comma after it,
-  # out of an array of them in make's source.
+  # A search-path edit takes one quoted directory, and the comma after it, out
+  # of an array of them in make's source: the directories make searches for an
+  # included makefile and for -l<name>.  On Windows these resolve against the
+  # current drive's root, which no derivation names.  The replacement is an
+  # empty comment, since kaem drops an argument that is empty or a single
+  # space.
   searchPathEdit = file: path: {
     inherit file;
     match = "\"${path}\",";
     replacement = "/**/";
   };
 
+  # make holds a file's time as an unsigned number, so a time before 1970,
+  # negative as the C runtime gives it, wraps around to the newest time make
+  # can hold.  The store dates every file one second after 1970 began, UTC,
+  # and in a time zone west of UTC msvcrt gives that time as -1, as does the
+  # UCRT.  Each header in the store would be newer than anything compiled from
+  # it: make would print "Timestamp out of range" for each and compile a
+  # package's objects again on every run.
+  #
   # The time edit keeps the line it matches and follows it with an early
   # return of the oldest time make holds for a negative one.
   fileTimeMatch = "int offset = ORDINARY_MTIME_MIN + (FILE_TIMESTAMP_HI_RES ? ns : 0);";
 
+  # Each replaces the one place in its file where match is, in this order.
   edits = [
     (searchPathEdit "src/read.c" "/usr/gnu/include")
     (searchPathEdit "src/read.c" "/usr/local/include")

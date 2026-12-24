@@ -1,55 +1,19 @@
-# GNU make 4.4.1 compiled by the bootstrap stdenv, so by the native x86_64
-# GCC, for the package set's stdenv, whose builds' shell is bash, as
-# nixpkgs' bootstrap rebuilds make with each stage's compiler.
+# GNU make 4.4.1 compiled by the native x86_64 GCC, for the package set's
+# stdenv, whose builds' shell is bash.  The bootstrap stdenv builds it.
 #
-# gnumake, which the seed stdenv and the bootstrap stdenv run, is compiled by
-# TinyCC, and src/config.h.W32 defines BATCH_MODE_ONLY_SHELL where __TINYC__
-# is defined.  Such a make runs each recipe that needs a shell by writing it
-# to a temporary file, which src/job.c opens with _fdopen (fd, "wt") so that
-# each line ends in CR LF, and running $(SHELL) on the file.  busybox-w32's
-# sh runs such a file.  bash keeps the CR as part of each line's last word,
-# so `> made.out` opens made.out<CR>, which Windows refuses, and `grep -q x
-# check.out` reads check.out<CR>.  Compiled by GCC, the config leaves
-# BATCH_MODE_ONLY_SHELL undefined, and make runs a recipe as $(SHELL) -c
-# "<line>", with no file.  gnumake stays as it is, since a change to it
-# rebuilds every rung above it.
+# gnumake, the make of the seed and bootstrap stdenvs, does not serve there.
+# TinyCC compiles it, and make's Windows configuration then has it run each
+# recipe that needs a shell by writing the recipe to a temporary file, whose
+# lines end in CR LF, and running $(SHELL) on the file.  busybox-w32's sh runs
+# such a file.  bash keeps the CR as part of each line's last word, so
+# `>made.out` opens made.out<CR>, which Windows refuses.  Compiled by GCC,
+# make runs a recipe as $(SHELL) -c "<line>", with no file.
 #
-# The build is make's build_w32.bat in its gcc mode, with no configure and no
-# shell of Windows: src/config.h.W32 as the config, the sources gnumake
-# compiles but src/w32/compat/dirent.c, which MinGW-w64's C library supplies
-# (src/w32/include/dirent.h takes its <dirent.h> where __MINGW32__ is
-# defined), and build_w32.bat's flags for gcc less -gdwarf-2 -g3, since GCC's
-# debugging information names the directory it ran in and the bootstrap
-# stdenv has no phase that strips it (pkgs/stdenv/windows/config.site says why).
-# __MINGW32__ stays defined, as GCC defines it: the config reads it as
-# MinGW's headers being present, which GCC's are, where gnumake undefines
-# the one TinyCC defines.  -mthreads stays, which defines _MT and links
-# libmingwthrd, for the threads src/w32/subproc/sub_proc.c starts with
-# _beginthreadex.
-#
-# The link names no import library and no optimization flag.  build_w32.bat's
-# list is the one Visual C++ links, and GCC links kernel32, user32, advapi32
-# and shell32 itself, which hold every function make calls, among them
-# wsprintfA and InitializeSecurityDescriptor.  No import library is made for
-# the objects make's load directive loads, as gnumake makes none.
-#
-# make's sources take the edits common.nix lists, as gnumake's do: the
-# search-path directories that resolve against the current drive's root, and
-# a time before 1970.  replaceOnce makes each with awk, which replaces the
-# text as it is, and stops the build unless the file holds it exactly once.
-#
-# One edit is gnumake-native's alone, to how make starts a #! script.  make
-# runs a recipe line of plain words itself, and for a script it finds on PATH
-# it reads the first line, keeps the base name of the interpreter that names,
-# and starts `<interpreter> <script> <arguments>` with CreateProcess given no
-# program name.  CreateProcess then searches the directory of make, the
-# current directory and the system directories before PATH, and on a host
-# with WSL the system directory holds a bash.exe that is not the bash a
-# script in the store names.  The edit looks the interpreter up on the
-# makefile's PATH, with the function that looked the script up, and names the
-# path it finds as the program; an interpreter PATH does not hold is left to
-# CreateProcess's own search.  gnumake keeps the build it has, for the reason
-# given above.
+# The build is that of make's build_w32.bat in its gcc mode, with no configure
+# and no shell of Windows.  The link names no import library, since GCC links
+# kernel32, user32, advapi32 and shell32 itself, which hold every function
+# make calls.  No import library is made for the objects make's load directive
+# loads, as gnumake makes none.
 {
   stdenv,
   fetchurl,
@@ -68,14 +32,24 @@ let
     edits
     ;
 
-  # process_begin gives CreateProcess no program, so that it searches for one,
-  # where it has the interpreter of a #! script to start (buf holds the
-  # script's first line, and shell_name the interpreter that names, with any
-  # arguments after it).  The replacement keeps that line and then looks the
-  # interpreter up on the makefile's PATH, as find_file looked the script up
-  # (it opens the file it finds, so the handle is closed), and names the path
-  # found as the program.  exec_fname holds the script's path until then,
-  # which is in the command line by that point, so it takes the interpreter's.
+  # gnumake-native's own edit, to how make starts a #! script.  make runs a
+  # recipe line of plain words itself.  For a script it finds on PATH it reads
+  # the first line, keeps the base name of the interpreter that names, and
+  # starts `<interpreter> <script> <arguments>` with CreateProcess given no
+  # program name.  CreateProcess searches make's directory, the current
+  # directory and the system directories before PATH, and on a host with WSL
+  # the system directory holds a bash.exe that is not the one a script in the
+  # store names.  gnumake has no such edit, since a change to it rebuilds
+  # every rung above it.
+  #
+  # The replacement keeps the line it matches and then looks the interpreter
+  # up on the makefile's PATH, as find_file looked the script up (it opens the
+  # file it finds, so the handle is closed), and names the path found as the
+  # program.  buf holds the script's first line, and shell_name the
+  # interpreter that names, with any arguments after it.  exec_fname holds the
+  # script's path until then, which is in the command line by that point, so
+  # it takes the interpreter's.  An interpreter PATH does not hold is left to
+  # CreateProcess's own search.
   interpreterEdit = {
     file = "src/w32/subproc/sub_proc.c";
     match = "exec_path = 0;  /* Search for the program in %Path% */";
@@ -108,6 +82,10 @@ let
     ) (edits ++ [ interpreterEdit ])
   );
 
+  # build_w32.bat's flags for gcc, less -gdwarf-2 -g3: GCC's debugging
+  # information names the directory it ran in, and the bootstrap stdenv has no
+  # phase that strips it.  -mthreads defines _MT and links libmingwthrd, for
+  # the threads make starts with _beginthreadex.
   cflags = builtins.concatStringsSep " " [
     "-mthreads"
     "-Wall"
