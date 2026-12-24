@@ -500,6 +500,31 @@ done
 echo "500 command substitutions in a row: the last gave $last"
 echo "500 command substitutions took $((SECONDS - start)) s" >&2
 
+# What a read or a command leaves of a pipe stays there for the next reader
+# and goes to no other: a here-string and a process substitution are pipes.
+read -r one <<< $'one\ntwo'
+read -r other <<< other
+echo "pipes: a read from each of two here-strings got [$one] and [$other]"
+while read -r outer; do
+  while read -r inner; do echo "pipes: nested loops read $outer $inner"; done <<< $'1\n2'
+done <<< $'a\nb'
+{ read -r one; mapfile -t rest; } <<< $'one\ntwo\nthree'
+echo "pipes: read got [$one] and mapfile [${rest[*]}]"
+echo "a line of a file" > line.txt
+read -r one < <(printf 'one\ntwo\n')
+read -r other < line.txt
+echo "pipes: a read from a pipe got [$one], and one from a file [$other]"
+printf '%s\n' first second third | { read -r one; echo "pipes: read got [$one] and a program:"; probe cat; }
+
+# A script that comes through a pipe goes on after its first program, and a
+# program in it can read what follows.
+status=0
+printf '%s\n' 'probe args 0 "the first program"' 'echo "after the first program"' 'probe cat' 'read by the second' | "$shell" || status=$?
+echo "a script through a pipe exited $status"
+status=0
+printf '%s\n' 'set -e' 'probe args 0' '(exit 3)' 'echo "went on"' | "$shell" || status=$?
+echo "a script through a pipe that fails at its end exited $status"
+
 # A here-document, a here-string or a ${ command; } substitution too large for
 # a pipe is held in a temporary file, which bash deletes while it has the file
 # open.  The string is 131072 bytes, twice the 65536 the port gives a pipe,

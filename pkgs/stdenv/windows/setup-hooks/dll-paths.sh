@@ -42,11 +42,6 @@
 # for a bare name beside the program and not beside the DLL that calls it.
 # Its store path is written to nix-support/runtime-dlls, which keeps the
 # reference.
-#
-# Lines are read into an array with mapfile and looped over with for, and a
-# read is given one line: in the ladder's bash, what a read leaves of a
-# here-string or a pipe is what the next read gets, whatever that one reads,
-# so a read inside a while read loop gets the loop's lines.
 
 # Whether FILE is a PE file: MZ, and PE\0\0 at the offset at 0x3c.
 dllPathsIsPe() {

@@ -1,0 +1,1 @@
+- **bash on Windows reads no further in a pipe than it needs.** A script piped into bash stopped after its first program with status 0, and a `read` could get lines that an earlier `read` had left of another here-string or process substitution, so data went missing or was mixed up without an error.

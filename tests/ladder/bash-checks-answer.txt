@@ -98,6 +98,21 @@ command_not_found_handle: the command exited 127
 nested subshells: outermost>1>2>3>4>5 at level 5
 nested subshells: the shell still has outermost
 500 command substitutions in a row: the last gave 500
+pipes: a read from each of two here-strings got [one] and [other]
+pipes: nested loops read a 1
+pipes: nested loops read a 2
+pipes: nested loops read b 1
+pipes: nested loops read b 2
+pipes: read got [one] and mapfile [two three]
+pipes: a read from a pipe got [one], and one from a file [a line of a file]
+pipes: read got [first] and a program:
+second
+third
+[the first program]
+after the first program
+read by the second
+a script through a pipe exited 0
+a script through a pipe that fails at its end exited 3
 here-document: 131072 bytes read back whole
 here-string to probe cat: 131072 bytes copied whole
 here-strings in command substitutions: 30 of 30 read back whole
