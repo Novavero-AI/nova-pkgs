@@ -12,13 +12,21 @@
    opens with the sharing POSIX gives, which includes deleting and renaming
    it while a descriptor holds it open.  msvcrt's open leaves that out, and
    bash unlinks the file of a here-document or a ${ command; } while it
-   holds the file open. */
+   holds the file open.
+
+   bash asks for a stdout and a stderr that send out each line as it ends,
+   and counts on it where it puts a redirection back without flushing
+   stderr.  msvcrt buffers a stream in full when asked for that, and writes
+   a stream with no buffer, as it starts stderr, one character at a time.
+   So the calls that write to a stream go through w32_end_line, which sends
+   out a line in one write. */
 
 /* Declares rand_s, which w32_mkstemp draws its names from. */
 #define _CRT_RAND_S
 
 #include <errno.h>
 #include <stdarg.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 /* Leaves out winsock, whose gethostname takes an int length. */
@@ -46,6 +54,10 @@
 
 /* The size msvcrt gives a pipe's buffer when bash makes one. */
 #define PIPE_BUFFER_BYTES 65536
+
+/* What stderr holds of a line that has not ended, which bash's own buffer
+   for it holds too. */
+#define STDERR_BUFFER_BYTES 2016
 
 /* How many bytes of a file say whether it is a program: "#!" or "MZ". */
 #define MAGIC_BYTES 2
@@ -573,9 +585,23 @@ tcsetattr (int fd, int when, const struct termios *t)
   return -1;
 }
 
+/* The end of each call of bash's that writes to STREAM (externs.h).  RESULT
+   is the call's own.  A line that the shell cannot write to a pipe whose
+   reader has gone raises SIGPIPE at once. */
+int
+w32_end_line (FILE *stream, int result)
+{
+  if ((stream == stdout || stream == stderr)
+      && stream->_ptr > stream->_base && stream->_ptr[-1] == '\n'
+      && fflush (stream) != 0)
+    w32_check_broken_pipe (fileno (stream));
+  return result;
+}
+
 void
 w32_init (void)
 {
+  setvbuf (stderr, 0, _IOFBF, STDERR_BUFFER_BYTES);
   _setmode (0, O_BINARY);
   _setmode (1, O_BINARY);
   _setmode (2, O_BINARY);

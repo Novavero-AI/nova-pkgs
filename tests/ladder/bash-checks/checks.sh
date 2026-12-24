@@ -151,6 +151,57 @@ _ACEOF
 done
 echo "confdefs.h: a line just added was missing $absent times of 100"
 
+# The errors of builtins, and the shell's own for a command that PATH does not
+# hold, go where stderr is redirected, each line in its place among the lines
+# of output.  The script's name and the line's number are left out.
+show_messages () {
+  local line error='.*: line [0-9]+: (.*)'
+  while IFS= read -r line; do
+    if [[ $line =~ $error ]]; then
+      line="error: ${BASH_REMATCH[1]}"
+    fi
+    echo "$1: $line"
+  done
+}
+enter_no_folder () { cd no-such-folder; }
+cd no-such-folder 2> errors.txt || :
+show_messages "cd" < errors.txt
+printf 'number %d\n' none > numbers.txt 2> errors.txt || :
+show_messages "printf" < errors.txt
+kill none 2> errors.txt || :
+show_messages "kill" < errors.txt
+no-such-command 2> errors.txt || :
+show_messages "a command there is none of" < errors.txt
+enter_no_folder 2> errors.txt || :
+show_messages "a function" < errors.txt
+( cd no-such-folder ) 2> errors.txt || :
+show_messages "a subshell" < errors.txt
+{ echo one; cd no-such-folder || echo two; no-such-command || echo three; } > all.txt 2>&1
+show_messages "a group" < all.txt
+type cd no-such-command echo > all.txt 2>&1 || :
+show_messages "a builtin to a file" < all.txt
+printf 'number %d\n' 1 none 3 2>&1 | show_messages "a builtin to a pipe"
+"$shell" -c 'cd no-such-folder 2> /dev/null; printf %d none 2> /dev/null; kill none 2> /dev/null; no-such-command 2> /dev/null' > all.txt 2>&1 || :
+show_messages "errors sent to /dev/null" < all.txt
+
+# Each line goes out in one write, so those of shells that write to one file
+# stay whole.
+errors_in_a_row () {
+  local count
+  for ((count = 0; count < 200; count++)); do
+    cd no-such-folder || :
+  done
+}
+{ errors_in_a_row & errors_in_a_row & errors_in_a_row; wait; } 2> errors.txt
+lines=0 whole=0
+while IFS= read -r line; do
+  lines=$((lines + 1))
+  if [[ $line == "$0: line "+([0-9])": cd: no-such-folder: No such file or directory" ]]; then
+    whole=$((whole + 1))
+  fi
+done < errors.txt
+echo "errors of three shells in one file: $lines lines, $whole of them whole"
+
 # A subshell starts with the shell's variables, keeps its changes to itself,
 # and leaves its exit status in $?.
 inherited=parent
@@ -472,6 +523,8 @@ shopt -u lastpipe
 # then the write fails and the builtin goes on.
 while :; do echo y; done | { read -r first; echo "SIGPIPE: the reader took [$first]"; }
 echo "SIGPIPE: the writer that never stops gave ${PIPESTATUS[*]}"
+for ((count = 0; count < 10000; count++)); do cd no-such-folder; done 2>&1 | read -r _ || :
+echo "SIGPIPE: the writer of 10000 errors gave ${PIPESTATUS[*]}"
 trap '' PIPE
 while :; do echo y 2>/dev/null || break; done | { read -r first; echo "SIGPIPE ignored: the reader took [$first]"; }
 echo "SIGPIPE ignored: the writer gave ${PIPESTATUS[*]}"
