@@ -60,13 +60,19 @@
 #
 # rustc runs gcc.exe itself, so the search paths the stdenv hands its own
 # compiler and linker on LDFLAGS and CPPFLAGS (dependency-flags.sh) do not
-# reach rustc or the cc crate.  A build with buildInputs passes each of them
-# on: the lib directories to rustc, where a library linked by its name is
-# looked for, and the include directories to the cc crate's compilers, since
-# older releases of the crate do not read CPPFLAGS.  The fixup writes the
-# store path of each DLL the program imports from them, so it runs without
-# PATH.  A test program runs before the fixup, and finds the DLLs on PATH,
-# where the stdenv puts each input's bin.
+# reach rustc or the cc crate.  The build phase passes each of them on: the
+# lib directories to rustc, where a library linked by its name is looked for,
+# and the include directories to the cc crate's compilers, since older
+# releases of the crate do not read CPPFLAGS.  The fixup writes the store path
+# of each DLL the program imports from buildInputs, so it runs without PATH.
+# A test program runs before the fixup, and finds the DLLs on PATH, where the
+# stdenv puts each input's bin.
+#
+# winpthreads is an input of every build, for its pthread.h and sched.h: the
+# MinGW that Rust's own Windows GNU toolchain comes with has them, so crates
+# that compile C include them without saying so.  The stdenv does not give
+# them to every package, since a configure script that finds pthread.h builds
+# a package on winpthreads where it would have used Windows' own threads.
 #
 # cargo test builds the programs anew, with whatever features the
 # dev-dependencies turn on, over the ones cargo build left, so the check
@@ -106,17 +112,6 @@ let
         " --features=${lib.escapeShellArg (builtins.concatStringsSep "," buildFeatures)}"
     );
 
-  # What buildInputs adds to the build phase.  The words of LDFLAGS are each
-  # -L and a directory.
-  dependencySearch = if buildInputs == [ ] then "" else ''
-    for flag in ''${LDFLAGS-}; do
-      nativeSearch+=" -L native=''${flag#-L}"
-    done
-    CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS+="''${nativeSearch-}"
-    export CFLAGS_x86_64_pc_windows_gnu+=" ''${CPPFLAGS-}"
-    export CXXFLAGS_x86_64_pc_windows_gnu="''${CPPFLAGS-}"
-  '';
-
   # What nativeBuildInputs adds to the build phase: the generator of a cmake
   # that a build script runs, which cmake's setup hook gives the stdenv's own
   # builds as a flag.  The cmake crate, given none, asks for MSYS Makefiles,
@@ -133,7 +128,7 @@ let
     checkPhase = ''
       mkdir "$NIX_BUILD_TOP/programs"
       cp target/release/*.exe "$NIX_BUILD_TOP/programs"
-      export RUSTDOCFLAGS="$linkFlags''${nativeSearch-}"
+      export RUSTDOCFLAGS="$linkFlags$nativeSearch"
       cargo test --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
       rm target/release/*.exe
       cp "$NIX_BUILD_TOP"/programs/*.exe target/release
@@ -150,6 +145,7 @@ let
     buildInputs = [
       rustc
       cargo
+      mingw-w64-pthreads
     ]
     ++ buildInputs;
 
@@ -192,7 +188,15 @@ let
       }
       export CARGO_HOME="$NIX_BUILD_TOP/cargo-home"
       export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS="$linkFlags --remap-path-prefix=$NIX_BUILD_TOP=/build"
-      ${toolEnvironment}${dependencySearch}cargo build --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
+      # The words of LDFLAGS are each -L and a directory.
+      nativeSearch=
+      for flag in $LDFLAGS; do
+        nativeSearch+=" -L native=''${flag#-L}"
+      done
+      CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUSTFLAGS+="$nativeSearch"
+      export CFLAGS_x86_64_pc_windows_gnu+=" $CPPFLAGS"
+      export CXXFLAGS_x86_64_pc_windows_gnu="$CPPFLAGS"
+      ${toolEnvironment}cargo build --frozen --release --jobs "$NIX_BUILD_CORES"${featureFlags}
     '';
 
     # strip -p keeps the zero time stamp the link wrote, as the ladder's own

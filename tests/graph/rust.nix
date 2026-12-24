@@ -31,13 +31,8 @@ let
   crates = [
     {
       name = "cc";
-      version = "1.13.0";
-      checksum = "53b4e5299ae8fd0d9e848f3efafd5b4feed729b8c731df9d62375cb1efdc3f4e";
-    }
-    {
-      name = "find-msvc-tools";
-      version = "0.1.17";
-      checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277";
+      version = "1.2.0";
+      checksum = "1aeb932158bd710538c73702db6945cb68a8fb08c519e6e12706b94263b36db8";
     }
     {
       name = "itoa";
@@ -46,8 +41,8 @@ let
     }
     {
       name = "shlex";
-      version = "2.0.1";
-      checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba";
+      version = "1.3.0";
+      checksum = "0fda2ff0d084019ba4d7c6f371c95d8fd75ce3524c3cb8fb653a3023f6323e64";
     }
   ];
   crateDirectory = crate: "${crate.name}-${crate.version}";
@@ -284,7 +279,7 @@ runTests {
       "CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER"
     ];
     expected = [
-      "${outputNamed rustcName} ${outputNamed cargoName}"
+      "${outputNamed rustcName} ${outputNamed cargoName} ${outputNamed pthreadsName}"
       (outputNamed vendorName)
       "${gcc}/bin/gcc.exe"
     ];

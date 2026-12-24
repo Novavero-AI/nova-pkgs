@@ -1,0 +1,1 @@
+- **A crate that compiles C including `<pthread.h>` or `<sched.h>` builds with `buildRustPackage`.** The builder linked winpthreads' library and gave no compiler its headers, which the MinGW of Rust's own Windows GNU toolchain has, so crates such as `aws-lc-sys` include them.
