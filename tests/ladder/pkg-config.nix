@@ -103,6 +103,7 @@ let
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
     [ "glfw3" pkgs.glfw.version pkgs.glfw ]
+    [ "raylib" "${pkgs.raylib.version}.0" pkgs.raylib ]
   ];
 
   names = builtins.fromJSON (builtins.readFile ../../pkgs/library-names.json);

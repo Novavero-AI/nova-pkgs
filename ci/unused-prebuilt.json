@@ -252,5 +252,16 @@
       "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/libdummy_library_elf_32.so",
       "Vulkan-Loader-vulkan-sdk-1.4.370.0/tests/framework/data/binaries/libdummy_library_elf_64.so"
     ]
+  },
+  {
+    "archive": "raylib-6.2.tar.gz",
+    "why": "The icon and version resources of raylib's DLL, of a program and of two tools, compiled for the project's makefiles, and the GLFW its standalone examples link. The CMake build reads none of them.",
+    "paths": [
+      "raylib-6.2/examples/others/external/lib/libglfw3.a",
+      "raylib-6.2/src/raylib.dll.rc.data",
+      "raylib-6.2/src/raylib.rc.data",
+      "raylib-6.2/tools/rexm/rexm.rc.data",
+      "raylib-6.2/tools/rlparser/rlparser.rc.data"
+    ]
   }
 ]

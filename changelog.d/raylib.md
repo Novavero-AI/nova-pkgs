@@ -1,0 +1,1 @@
+- **`raylib` is raylib 6.2 built from source with CMake, as `libraylib.dll`, on the set's `glfw`.** It reads every image, font and sound format raylib has code for, as nixpkgs' does, where raylib's own build leaves out JPEG and FLAC among others. `glfw` is a propagated input.
