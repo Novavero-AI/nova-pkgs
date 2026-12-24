@@ -763,6 +763,12 @@ crate it names, at the checksum the lock records, into one directory source.
 `buildRustPackage` runs `cargo build --release --frozen` against it, and
 refuses a crate from anywhere but crates.io.
 
+It runs cargo through `cargo auditable`, which links into each program a list of
+the crates it depends on, unless the package says `auditable = false`. The
+[guide](guides/rust-on-windows.md#build-and-run) says what the list can miss.
+The set builds `cargo-auditable` from source, with the list off for its own
+build.
+
 cargo builds the crates where they are in the store. A program may hold the
 path of a crate's directory, as one with `env!("CARGO_MANIFEST_DIR")` in a
 crate does. `buildRustPackage` overwrites the hash in that path, so the program
@@ -779,10 +785,10 @@ when a directory above the build's has either, naming the file.
 
 A crate's archive is in the package's `srcs`, so `sources.nix` lists it.
 [`ladder-sources.nix`][ladder-sources] is the same list without the Rust
-toolchain's archives. Only the Stdenv stage reads those, after its push to the
-handoff, so no handoff carries them. That stage also builds a Rust program with
-the toolchain the run's own rungs made, so a change to a rung under the native
-x86_64 GCC is shown to still link Rust.
+toolchain's archives and `cargo-auditable`'s sources. Only the Stdenv stage
+reads those, after its push to the handoff, so no handoff carries them. That
+stage also builds a Rust program with the toolchain the run's own rungs made, so
+a change to a rung under the native x86_64 GCC is shown to still link Rust.
 
 ## What is open
 

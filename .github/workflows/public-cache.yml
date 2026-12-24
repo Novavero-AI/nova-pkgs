@@ -59,7 +59,7 @@ env:
   # toolchain the ladder publishes.  Publish (public cache) builds and
   # publishes each and E2E (public cache) substitutes each, so a store's
   # first Rust build downloads its toolchain rather than building it.
-  RUST_TOOLCHAIN: rustPlatform.rustc rustPlatform.cargo rustPlatform.libgccEh mingw-w64-pthreads
+  RUST_TOOLCHAIN: rustPlatform.rustc rustPlatform.cargo rustPlatform.libgccEh mingw-w64-pthreads cargo-auditable
 
 jobs:
   # ---------------------------------------------------------------------------

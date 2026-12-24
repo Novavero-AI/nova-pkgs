@@ -296,6 +296,11 @@ Patch files under pkgs/
   and are credited above, but the patches are under the licenses named here,
   not the MIT License.
 
+pkgs/by-name/ca/cargo-auditable/Cargo.lock
+  The lock file of cargo-auditable 0.7.8
+  (https://github.com/rust-secure-code/cargo-auditable), copyright its
+  authors, under the MIT License or the Apache License 2.0.
+
 pkgs/ladder/busybox-w32/compat/aclapi.h, shellapi.h, winnt.h,
 windows.h and ws2ipdef.h
   Declarations transcribed from the headers of mingw-w64

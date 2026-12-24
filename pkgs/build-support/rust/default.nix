@@ -23,6 +23,7 @@
   binutils-native-x86_64,
   gcc-native-x86_64,
   mingw-w64-pthreads,
+  cargo-auditable,
 }:
 let
   version = "1.100.1";
@@ -60,6 +61,7 @@ let
       binutils-native-x86_64
       gcc-native-x86_64
       mingw-w64-pthreads
+      cargo-auditable
       ;
   };
 in

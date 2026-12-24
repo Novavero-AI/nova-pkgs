@@ -19,7 +19,7 @@
 # a time.  No `result` link is made: nothing reads it, and nova-nix does not
 # replace one that an earlier build with another --store left.
 # ci/sources.nix is every source the package set fetches, and
-# ci/ladder-sources.nix leaves out the Rust toolchain's archives,
+# ci/ladder-sources.nix leaves out what only Rust builds fetch,
 # so that the stores the ladder's stages hand on do not carry them.
 # ci/packages.nix is a list of packages rather than of sources, which the
 # public cache's workflow realises the same way: one the cache lacks is built.
