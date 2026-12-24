@@ -172,7 +172,8 @@ only of tools built from the seed:
   why), and a compiler and linker behind wrappers. The wrappers give every build
   the flags the bootstrap stdenv's do, but are programs and not scripts, made by
   [`makeBinaryWrapper`][make-binary-wrapper], so cmake
-  and ninja can start them. It builds for
+  and ninja can start them. binutils' other programs, such as `ar` and `ranlib`,
+  are on PATH beside them. It builds for
   `x86_64-windows`, and the packages of the set, GNU Hello among them, build
   with it.
 

@@ -1,7 +1,9 @@
 #include <stdio.h>
 
+extern const char build[];
+
 int main(void) {
   puts("hello from a build run by the stdenv's phases");
-  puts("configured for " BUILD);
+  printf("configured for %s\n", build);
   return 0;
 }

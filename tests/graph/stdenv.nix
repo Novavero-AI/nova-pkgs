@@ -339,13 +339,14 @@ runTests (
       ];
     };
 
-    "the stdenv's wrappers are made by bash with makeBinaryWrapper, from the same drivers, linker, resource compiler and specs as the bootstrap stdenv's" = {
+    "the stdenv's wrappers are made by bash with makeBinaryWrapper, from the same drivers, linker, resource compiler and specs as the bootstrap stdenv's, and from binutils-native-x86_64's other programs" = {
       expr = [
         wrappers.builder
         (argumentNames wrappers)
         (g.variable "applets" wrappers)
         (g.variable "makeBinaryWrapper" wrappers)
         (map (name: g.variable name wrappers) toolchainVariables)
+        (g.variable "binutils" wrappers)
       ];
       expected = [
         shellProgram
@@ -356,6 +357,7 @@ runTests (
         (g.outputOf appletsRoot)
         makeWrapper.env.out
         (map (name: g.variable name bootstrapWrappers) toolchainVariables)
+        "${g.outputOf binutilsNativeRoot}/bin"
       ];
     };
 
