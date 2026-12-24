@@ -1,1 +1,0 @@
-- **`pkgs/library-names.json` gives the package of each library name a CMake project can use.** It has what `find_package` takes, pkg-config's modules and the names the linker's `-l` takes, for every library in the set, so that a recipe's inputs can be read off a project's `CMakeLists.txt`. A `find_package` name that CMake finds with the toolchain alone is `null`.

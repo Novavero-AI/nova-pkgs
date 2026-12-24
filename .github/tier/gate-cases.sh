@@ -15,7 +15,7 @@ checked=0
 failures=0
 
 # Every job CI passed needs, as gate.sh judges them.
-readonly JOBS="ascii actionlint shell-cases changelog tier nova-nix eval-linux parity stage0-windows e2e-hello e2e-tinycc rust-windows"
+readonly JOBS="ascii actionlint shell-cases tier nova-nix eval-linux parity stage0-windows e2e-hello e2e-tinycc rust-windows"
 
 # The needs object in which every job succeeded, Tier among them, without the
 # Tier job's output: needs TIER adds it.
@@ -83,7 +83,6 @@ expect pass light rust-windows=skipped
 expect fail light ascii=skipped
 expect fail light actionlint=skipped
 expect fail light shell-cases=skipped
-expect fail light changelog=skipped
 expect fail light nova-nix=skipped ascii=skipped
 expect fail light tier=skipped ascii=skipped
 
@@ -110,7 +109,7 @@ expect fail light e2e-hello=cancelled
 expect fail light actionlint=failure
 expect fail full shell-cases=cancelled
 expect fail none rust-windows=cancelled
-expect fail full changelog=timed_out
+expect fail full shell-cases=timed_out
 expect fail full eval-linux=unknown
 expect fail light parity=failure
 

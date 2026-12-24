@@ -1,1 +1,0 @@
-- **`lz4` is LZ4 1.10.0 built from source with CMake, as nixpkgs builds it: the `lz4` program and `liblz4.dll`.** It carries the fix for CVE-2025-62813 that nixpkgs applies, and the license texts of the library and of the program, which differ.

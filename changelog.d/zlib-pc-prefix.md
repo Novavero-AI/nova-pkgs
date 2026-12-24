@@ -1,1 +1,0 @@
-- **zlib's `zlib.pc` gives zlib's store path as its prefix, where it gave `/usr/local`.** zlib's makefile writes its own prefix into the file, which the install did not set, so a build that asked pkg-config for zlib's prefix got a directory that is not there.

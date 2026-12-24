@@ -1,1 +1,0 @@
-- **`buildRustPackage` also installs each program's list of crates as a file, `share/cargo-auditable/NAME.dep-v0`.** It holds the bytes of the `.dep-v0` section of `NAME.exe`, so a tool can read the list without the program.

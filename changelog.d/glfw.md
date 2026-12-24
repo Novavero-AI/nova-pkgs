@@ -1,1 +1,0 @@
-- **`glfw` is GLFW 3.5.1 built from source with CMake, as `glfw3.dll`.** A program that opens a window, draws with OpenGL or Vulkan in it and reads the keyboard, mouse or a controller finds it as `glfw3`, with `find_package` or pkg-config.

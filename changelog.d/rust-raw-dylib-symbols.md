@@ -1,1 +1,0 @@
-- **`buildRustPackage` removes the two symbols that made a Rust program with a `raw-dylib` import differ from one build to the next.** `rustc` makes the import library in a temporary directory with a random name, and `dlltool` puts that path into the symbols' names.

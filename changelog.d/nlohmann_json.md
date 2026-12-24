@@ -1,1 +1,0 @@
-- **`nlohmann_json` is JSON for Modern C++ 3.12.0, a library of headers, with its CMake package and `.pc` file.**

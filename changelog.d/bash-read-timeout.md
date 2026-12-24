@@ -1,1 +1,0 @@
-- **bash's `read -t` on Windows stops waiting for a pipe when its time is up.** It waited until the pipe's writer wrote or ended, and `read -t 0` said there was nothing to read where a line was waiting.

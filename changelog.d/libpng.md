@@ -1,1 +1,0 @@
-- **`libpng` is libpng 1.6.59 built from source with CMake, as a DLL and a static library.** zlib is a propagated input, since `libpng.pc` requires it, and its check phase runs the project's tests.

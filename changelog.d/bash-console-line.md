@@ -1,1 +1,0 @@
-- **bash's `read` on Windows gives a line typed on a console without a CR.** Every answer to a prompt and every command typed into an interactive bash ended in one, so `yes` was not equal to `yes`.

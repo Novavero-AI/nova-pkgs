@@ -1,1 +1,0 @@
-- **`brotli` is Brotli 1.2.1 built from source with CMake, as nixpkgs builds it: the `brotli` program and the encoder, decoder and common libraries as DLLs.** It takes `cmake` alone, whose setup hook configures it, and its check phase runs the project's tests.

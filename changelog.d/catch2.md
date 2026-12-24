@@ -1,1 +1,0 @@
-- **`catch2` is Catch2 3.16.1 built from source with CMake, as nixpkgs builds it, as a static library.** A test program links `Catch2::Catch2WithMain` and needs no `main` of its own.

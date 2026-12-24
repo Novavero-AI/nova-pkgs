@@ -1,1 +1,0 @@
-- **`pugixml` is pugixml 1.16 built from source with CMake, as nixpkgs builds it, as a static library with `long long` support.** Its check phase runs the project's tests.

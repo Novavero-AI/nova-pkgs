@@ -223,32 +223,6 @@ jobs:
           done < <(git grep -l -F 'Portable to bash 3.2' -- '*-cases.sh')
           exit "$status"
 
-  # A fragment goes into the release notes as it is written, so a malformed
-  # one would otherwise be noticed only while cutting a release.
-  changelog:
-    name: Changelog fragments
-    # Skipped on a push by the merge queue and on a draft (the comment above
-    # ASCII source).
-    if: ${{ !(github.event_name == 'push' && github.actor == 'github-merge-queue[bot]') && !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Fragments are well-formed
-        run: |
-          status=0
-          for fragment in changelog.d/*.md; do
-            [ -e "$fragment" ] || continue
-            if ! head -n1 "$fragment" | grep -q '^- \*\*'; then
-              echo "$fragment: must open with a bold lead, '- **...**'" >&2
-              status=1
-            fi
-            if [ ! -s "$fragment" ]; then
-              echo "$fragment: is empty" >&2
-              status=1
-            fi
-          done
-          exit $status
-
   # The tier of a pull request's change: light when it changes at least one
   # file and every file it changes is a light path
   # (.github/tier/light-paths.txt), full otherwise.  A light pull request
@@ -817,7 +791,7 @@ jobs:
   # The merge queue's verdict is no need of it: it runs on a push alone.
   ci-passed:
     name: CI passed
-    needs: [ascii, actionlint, shell-cases, changelog, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, rust-windows]
+    needs: [ascii, actionlint, shell-cases, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, rust-windows]
     # Skipped with the jobs on a push by the merge queue, where always()
     # would otherwise run it and fail it on jobs that never ran.  Not skipped
     # on a draft (the comment above ASCII source), where a required check
