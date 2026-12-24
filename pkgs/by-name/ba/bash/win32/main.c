@@ -14,6 +14,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "port.h"
 
@@ -77,12 +78,36 @@ shell_entry (const struct start *start)
   exit (run_shell (start));
 }
 
+/* Windows ignores the case of a variable's name and calls its search path
+   Path, so that is what the shell finds where cmd.exe or a service starts
+   it.  The shell reads PATH alone: name it so in ENVP, unless both are
+   there. */
+static void
+name_search_path (char **envp)
+{
+  static const char name[] = "PATH=";
+  const size_t length = sizeof (name) - 1;
+  char *path;
+
+  path = 0;
+  for (; *envp; envp++)
+    {
+      if (strncmp (*envp, name, length) == 0)
+	return;
+      if (_strnicmp (*envp, name, length) == 0)
+	path = *envp;
+    }
+  if (path)
+    memcpy (path, name, length);
+}
+
 int
 main (int argc, char **argv, char **envp)
 {
   struct start start;
 
   w32_fork_child ();
+  name_search_path (envp);
 
   start.argc = argc;
   start.argv = argv;

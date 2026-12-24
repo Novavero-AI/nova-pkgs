@@ -1,0 +1,1 @@
+- **bash on Windows finds programs where its search path is named `Path`.** Windows ignores the case of a variable's name and cmd.exe passes the search path on as `Path`, which bash did not read, so a bash started from there found no program.
