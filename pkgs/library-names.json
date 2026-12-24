@@ -1,6 +1,7 @@
 {
   "cmake": {
     "CURL": "curl",
+    "Catch2": "catch2",
     "ODBC": null,
     "OpenGL": null,
     "PNG": "libpng",
@@ -19,6 +20,8 @@
     "raylib": "raylib"
   },
   "link": {
+    "Catch2": "catch2",
+    "Catch2Main": "catch2",
     "SDL2": "SDL2",
     "SDL2_test": "SDL2",
     "SDL2main": "SDL2",
@@ -42,6 +45,8 @@
     "z": "zlib"
   },
   "pkg-config": {
+    "catch2": "catch2",
+    "catch2-with-main": "catch2",
     "glfw3": "glfw",
     "libbrotlicommon": "brotli",
     "libbrotlidec": "brotli",

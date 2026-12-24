@@ -22,6 +22,7 @@ let
     };
 
   names = [
+    "catch2"
     "glfw"
     "glm"
     "raylib"

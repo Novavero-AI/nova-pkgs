@@ -1,7 +1,11 @@
 cmake_minimum_required(VERSION 3.22)
 project(find-package-check C CXX)
 
-if(PROGRAM STREQUAL "glfw")
+if(PROGRAM STREQUAL "catch2")
+  find_package(Catch2 3 REQUIRED)
+  add_executable(check catch2.cc)
+  target_link_libraries(check PRIVATE Catch2::Catch2WithMain)
+elseif(PROGRAM STREQUAL "glfw")
   find_package(glfw3 REQUIRED)
   add_executable(check glfw.c)
   target_link_libraries(check PRIVATE glfw)

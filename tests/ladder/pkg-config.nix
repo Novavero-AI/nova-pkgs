@@ -104,6 +104,8 @@ let
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
     [ "glfw3" pkgs.glfw.version pkgs.glfw ]
     [ "raylib" "${pkgs.raylib.version}.0" pkgs.raylib ]
+    [ "catch2" pkgs.catch2.version pkgs.catch2 ]
+    [ "catch2-with-main" pkgs.catch2.version pkgs.catch2 ]
   ];
 
   names = builtins.fromJSON (builtins.readFile ../../pkgs/library-names.json);
