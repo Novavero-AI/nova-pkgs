@@ -282,6 +282,70 @@ else
   echo "the shell did not wait for a program after a background job"
 fi
 
+# wait gives the exit status of a background job that ended long ago, so
+# Windows may give the job's pid to no other process before: the program that
+# had it would take the job's place.  The shell keeps the pid for as long as it
+# remembers the status, which a wait for every job ends for all but the one $!
+# names.  kill -0 finds no ended job, kept or not, so a script that polls a job
+# with it goes on.  The shell reaps both jobs after the first program that ends
+# later than they do.
+yes_or_no () { if "$@"; then echo yes; else echo no; fi; }
+# Another program that watches processes can hold an ended one for a moment.
+kept_for_good () {
+  local tries
+  for ((tries = 0; tries < 1000; tries++)); do
+    probe ended "$1" || return 1
+  done
+}
+{ exit 7; } &
+first=$!
+{ exit 5; } &
+second=$!
+for ((tries = 0; tries < 1000; tries++)); do
+  kill -0 "$first" 2> kill.err || kill -0 "$second" 2> kill.err || break
+  probe args 0
+done
+probe args 0
+echo "ended jobs: kill -0 finds the first: $(yes_or_no kill -0 "$first" 2> kill.err)"
+echo "ended jobs: the shell keeps the first's pid: $(yes_or_no probe ended "$first")"
+status=0
+wait "$first" || status=$?
+echo "ended jobs: wait gave $status for the first"
+wait
+echo "ended jobs: the shell keeps the first's pid after a wait for all: $(yes_or_no kept_for_good "$first")"
+echo "ended jobs: the shell keeps the pid \$! names: $(yes_or_no probe ended "$second")"
+status=0
+wait "$second" || status=$?
+echo "ended jobs: wait gave $status for the second"
+
+# A loop has the shell forget the jobs wait has reaped, but not the one $!
+# names.
+{ exit 6; } &
+wait "$!" || :
+for round in 1 2; do : "$round"; done
+status=0
+wait "$!" || status=$?
+echo "ended jobs: after a loop, a second wait for \$! gave $status"
+
+# A command substitution is no job, in a background shell either, so the
+# shell does not keep its pid.
+{
+  substitution=$(give "$BASHPID")
+  echo "a background shell keeps the pid of a substitution: $(yes_or_no kept_for_good "$substitution")"
+} &
+wait "$!"
+
+# A copy of the shell knows its parent's jobs but cannot wait for them.
+{ exit 3; } &
+status=0
+(wait "$!") 2> wait.err || status=$?
+if [[ $(< wait.err) == *"wait: pid $! is not a child of this shell" ]]; then
+  echo "wait in a copy for the shell's job gave $status, and said why"
+fi
+status=0
+wait "$!" || status=$?
+echo "wait in the shell gave $status for it"
+
 # $$ is the shell's in a copy, and BASHPID is the copy's own.
 copy_ids=$(printf '%s %s' "$$" "$BASHPID")
 if [[ ${copy_ids% *} == "$$" && ${copy_ids#* } != "$$" && $BASHPID == "$$" ]]; then

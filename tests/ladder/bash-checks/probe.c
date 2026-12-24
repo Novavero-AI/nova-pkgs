@@ -9,7 +9,11 @@
    `probe image FILE' reads the headers of the PE file FILE and writes
    whether its relocations are stripped or kept, whether its base is
    dynamic, as address randomisation makes it, or fixed, and whether it
-   has a base relocation table. */
+   has a base relocation table.
+
+   `probe ended PID' succeeds if PID is that of a process that has ended.
+   Windows finds one only while a handle to it is open, and gives its pid to
+   no new process while one is. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -80,6 +84,20 @@ image (const char *name)
 	  ? "present" : "absent");
   return 0;
 }
+
+static int
+ended (const char *pid)
+{
+  HANDLE process;
+  DWORD waited;
+
+  process = OpenProcess (SYNCHRONIZE, FALSE, strtoul (pid, 0, 10));
+  if (process == 0)
+    return 1;
+  waited = WaitForSingleObject (process, 0);
+  CloseHandle (process);
+  return waited != WAIT_OBJECT_0;
+}
 #endif
 
 int
@@ -100,11 +118,13 @@ main (int argc, char **argv)
 #if defined (_WIN32)
   if (argc == 3 && strcmp (argv[1], "image") == 0)
     return image (argv[2]);
+  if (argc == 3 && strcmp (argv[1], "ended") == 0)
+    return ended (argv[2]);
 #endif
   if (argc < 3 || strcmp (argv[1], "args") != 0)
     {
       fprintf (stderr, "usage: probe args STATUS ARG... | probe cat"
-	       " | probe image FILE\n");
+	       " | probe image FILE | probe ended PID\n");
       return 2;
     }
   for (i = 3; i < argc; i++)

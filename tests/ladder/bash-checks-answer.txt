@@ -47,6 +47,16 @@ coproc doubled 21 to 42
 background job: wait gave 7
 background job: $! was the pid the job saw as BASHPID
 a program given the pid of an ended background job is waited for
+ended jobs: kill -0 finds the first: no
+ended jobs: the shell keeps the first's pid: yes
+ended jobs: wait gave 7 for the first
+ended jobs: the shell keeps the first's pid after a wait for all: no
+ended jobs: the shell keeps the pid $! names: yes
+ended jobs: wait gave 5 for the second
+ended jobs: after a loop, a second wait for $! gave 6
+a background shell keeps the pid of a substitution: no
+wait in a copy for the shell's job gave 127, and said why
+wait in the shell gave 3 for it
 $$ is the shell's in a copy and BASHPID is the copy's own
 trap -p in a copy: trap -- 'echo parent trap' ERR
 subshell body

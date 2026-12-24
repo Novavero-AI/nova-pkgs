@@ -281,11 +281,14 @@ strsignal (int sig)
 }
 
 /* The shell's own pid gets the signal at once.  Another process can only
-   be asked whether it exists, with signal 0. */
+   be asked whether it exists, with signal 0.  One that has ended does not,
+   though Windows still opens it while someone has a handle to it, as
+   w32_keep_pid has. */
 int
 kill (pid_t pid, int sig)
 {
   HANDLE process;
+  DWORD waited;
 
   if (sig != 0 && !valid_signal (sig))
     {
@@ -309,7 +312,13 @@ kill (pid_t pid, int sig)
       errno = ESRCH;
       return -1;
     }
+  waited = WaitForSingleObject (process, 0);
   CloseHandle (process);
+  if (waited == WAIT_OBJECT_0)
+    {
+      errno = ESRCH;
+      return -1;
+    }
   return 0;
 }
 
