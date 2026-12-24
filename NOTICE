@@ -4,139 +4,56 @@ Copyright 2026 Novavero AI Inc. and contributors
 nova-pkgs is licensed under the MIT License (see LICENSE), except for the
 files and patches named below as under another license.
 
-It includes material from other projects, under their own licenses. The texts
-of the licenses that are not given in full below are in LICENSES:
+It includes material from other projects, under their own licenses, whose
+texts are in LICENSES.
+
+nixpkgs (https://github.com/NixOS/nixpkgs) is under the MIT License (see
+LICENSES/nixpkgs.txt). The copyright line in that file is the one nixpkgs'
+COPYING has at the commits named below, except where an entry gives an
+earlier last year: at those commits it reads "Copyright (c) 2003-2024" or
+"Copyright (c) 2003-2025" in place of "Copyright (c) 2003-2026".
 
 pkgs/build-support/fetchurl/mirrors.nix
-  Sets copied from pkgs/build-support/fetchurl/mirrors.nix in nixpkgs
-  (https://github.com/NixOS/nixpkgs) at commit
-  50ab793786d9de88ee30ec4e4c24fb4236fc2674. Licensed under the MIT
-  License:
-
-  Copyright (c) 2003-2024 Eelco Dolstra and the Nixpkgs/NixOS contributors
-
-  Permission is hereby granted, free of charge, to any person obtaining
-  a copy of this software and associated documentation files (the
-  "Software"), to deal in the Software without restriction, including
-  without limitation the rights to use, copy, modify, merge, publish,
-  distribute, sublicense, and/or sell copies of the Software, and to
-  permit persons to whom the Software is furnished to do so, subject to
-  the following conditions:
-
-  The above copyright notice and this permission notice shall be
-  included in all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  Sets copied from pkgs/build-support/fetchurl/mirrors.nix in nixpkgs at
+  commit 50ab793786d9de88ee30ec4e4c24fb4236fc2674 (2003-2024), under the MIT
+  License.
 
 pkgs/by-name/cm/cmake/setup-hook.sh
-  Adapted from pkgs/by-name/cm/cmake/setup-hook.sh in nixpkgs
-  (https://github.com/NixOS/nixpkgs) at commit
-  f1193203e18cbf69f67a713881790cab46b12147, under the MIT License given
-  for pkgs/build-support/fetchurl/mirrors.nix above.
+  Adapted from pkgs/by-name/cm/cmake/setup-hook.sh in nixpkgs at commit
+  f1193203e18cbf69f67a713881790cab46b12147 (2003-2025), under the MIT
+  License.
 
 pkgs/by-name/ni/ninja/setup-hook.sh
-  Adapted from pkgs/by-name/ni/ninja/setup-hook.sh in nixpkgs
-  (https://github.com/NixOS/nixpkgs) at commit
-  1efcffa700a0650bfab2beb40b6e538d2bfb4bfc, under the MIT License given
-  for pkgs/build-support/fetchurl/mirrors.nix above.
+  Adapted from pkgs/by-name/ni/ninja/setup-hook.sh in nixpkgs at commit
+  1efcffa700a0650bfab2beb40b6e538d2bfb4bfc (2003-2024), under the MIT
+  License.
 
 pkgs/ladder/mes/package.nix, libc.nix and nyacc.nix
   Adapted from pkgs/os-specific/linux/minimal-bootstrap/mes/default.nix,
-  libc.nix and nyacc.nix in nixpkgs (https://github.com/NixOS/nixpkgs) at
-  commit 1d060086d60cb76a40cf37109f979d88a5bd6396. These files are under the
-  GNU General Public License, version 3 or later (see the entry for the Mes
-  and TinyCC recipes below); the nixpkgs material in them is under the MIT
-  License:
-
-  Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors
-
-  Permission is hereby granted, free of charge, to any person obtaining
-  a copy of this software and associated documentation files (the
-  "Software"), to deal in the Software without restriction, including
-  without limitation the rights to use, copy, modify, merge, publish,
-  distribute, sublicense, and/or sell copies of the Software, and to
-  permit persons to whom the Software is furnished to do so, subject to
-  the following conditions:
-
-  The above copyright notice and this permission notice shall be
-  included in all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  libc.nix and nyacc.nix in nixpkgs at commit
+  1d060086d60cb76a40cf37109f979d88a5bd6396. These files are under the GNU
+  General Public License, version 3 or later (see the entry for the Mes and
+  TinyCC recipes below); the nixpkgs material in them is under the MIT
+  License.
 
 pkgs/ladder/binutils/fix-tinycc-attribute.patch
-  Copied from pkgs/os-specific/linux/minimal-bootstrap/binutils in nixpkgs
-  (https://github.com/NixOS/nixpkgs) at commit
-  3cd60b6a1b2be2e4ce51b1ae3e58e0946be42368. The patch changes
+  Copied from pkgs/os-specific/linux/minimal-bootstrap/binutils in nixpkgs at
+  commit 3cd60b6a1b2be2e4ce51b1ae3e58e0946be42368. The patch changes
   include/ansidecl.h of GNU Binutils, so it is under that file's license, the
   GNU General Public License, version 2 or later (see "Patch files under
-  pkgs/" below); nixpkgs' copy is under the MIT License:
-
-  Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors
-
-  Permission is hereby granted, free of charge, to any person obtaining
-  a copy of this software and associated documentation files (the
-  "Software"), to deal in the Software without restriction, including
-  without limitation the rights to use, copy, modify, merge, publish,
-  distribute, sublicense, and/or sell copies of the Software, and to
-  permit persons to whom the Software is furnished to do so, subject to
-  the following conditions:
-
-  The above copyright notice and this permission notice shall be
-  included in all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  pkgs/" below); nixpkgs' copy is under the MIT License.
 
 pkgs/stdenv/windows/source-stdenv.sh and default-builder.sh
   Copied from pkgs/stdenv/generic/source-stdenv.sh and default-builder.sh in
-  nixpkgs (https://github.com/NixOS/nixpkgs) at commit
-  5eb598da22ce76bc18ec85ecc1de66ca838b3514. Licensed under the MIT
-  License:
-
-  Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors
-
-  Permission is hereby granted, free of charge, to any person obtaining
-  a copy of this software and associated documentation files (the
-  "Software"), to deal in the Software without restriction, including
-  without limitation the rights to use, copy, modify, merge, publish,
-  distribute, sublicense, and/or sell copies of the Software, and to
-  permit persons to whom the Software is furnished to do so, subject to
-  the following conditions:
-
-  The above copyright notice and this permission notice shall be
-  included in all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+  nixpkgs at commit 5eb598da22ce76bc18ec85ecc1de66ca838b3514, under the MIT
+  License.
 
 lib/default.nix, tests/lib/run-tests.nix,
 pkgs/stdenv/windows/stdenv-builder.sh,
 pkgs/stdenv/windows/setup-hooks/unpack.sh and configure.sh and
 pkgs/stdenv/windows/seed/setup.sh
-  Adapted from nixpkgs (https://github.com/NixOS/nixpkgs) at commit
-  5eb598da22ce76bc18ec85ecc1de66ca838b3514:
+  Adapted from nixpkgs at commit 5eb598da22ce76bc18ec85ecc1de66ca838b3514,
+  under the MIT License:
   - lib/default.nix: fix, extends, makeOverridable, callPackageWith,
     escapeShellArg and the extensible mkDerivation, from lib and
     pkgs/stdenv/generic/make-derivation.nix.
@@ -145,41 +62,16 @@ pkgs/stdenv/windows/seed/setup.sh
   - unpack.sh, configure.sh and seed/setup.sh: the unpack commands and their
     messages, the configure script lookup and the NIX_BUILD_CORES default of
     pkgs/stdenv/generic/setup.sh.
-  Licensed under the MIT License:
-
-  Copyright (c) 2003-2026 Eelco Dolstra and the Nixpkgs/NixOS contributors
-
-  Permission is hereby granted, free of charge, to any person obtaining
-  a copy of this software and associated documentation files (the
-  "Software"), to deal in the Software without restriction, including
-  without limitation the rights to use, copy, modify, merge, publish,
-  distribute, sublicense, and/or sell copies of the Software, and to
-  permit persons to whom the Software is furnished to do so, subject to
-  the following conditions:
-
-  The above copyright notice and this permission notice shall be
-  included in all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
-  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
-  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
-  LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
-  OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
-  WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 pkgs/ladder/tinycc/common.nix,
 pkgs/ladder/gcc-core/fix-tinycc-attribute.patch and
 pkgs/ladder/gcc-native-x86_64/no-local-include-dir.patch
-  Material from nixpkgs (https://github.com/NixOS/nixpkgs), whose license is
-  the MIT License above, in files that are under another license:
+  Material from nixpkgs in files that are under another license:
   - tinycc/common.nix adapts pkgs/os-specific/linux/minimal-bootstrap/tinycc/
-    common.nix at commit 60cbef83e025a167470f66fae093dc9f261cb8fc. The file
-    is under the GNU General Public License, version 3 or later, with the
-    recipes below. The nixpkgs material in it is under the MIT License, the
-    text above with the copyright line nixpkgs' COPYING has at that commit:
-    "Copyright (c) 2003-2025 Eelco Dolstra and the Nixpkgs/NixOS
-    contributors".
+    common.nix at commit 60cbef83e025a167470f66fae093dc9f261cb8fc
+    (2003-2025). The file is under the GNU General Public License, version 3
+    or later, with the recipes below. The nixpkgs material in it is under the
+    MIT License.
   - gcc-core/fix-tinycc-attribute.patch makes the edit that
     pkgs/os-specific/linux/minimal-bootstrap/binutils/fix-tinycc-attribute.patch
     makes, to GCC's copy of include/ansidecl.h, and
@@ -191,8 +83,8 @@ pkgs/ladder/gcc-native-x86_64/no-local-include-dir.patch
 
 pkgs/ladder/tinycc/package.nix and pkgs/ladder/tinycc-mes/package.nix
   Adapted from pkgs/os-specific/linux/minimal-bootstrap/tinycc/
-  bootstrappable.nix and mes.nix in nixpkgs (https://github.com/NixOS/nixpkgs)
-  at commit 60cbef83e025a167470f66fae093dc9f261cb8fc. Each of those files
+  bootstrappable.nix and mes.nix in nixpkgs at commit
+  60cbef83e025a167470f66fae093dc9f261cb8fc. Each of those files
   carries the notices "SPDX-FileCopyrightText: 2021-22 fosslinux
   <fosslinux@aussies.space>" and "SPDX-License-Identifier:
   GPL-3.0-or-later", and these two files carry both notices and are under
