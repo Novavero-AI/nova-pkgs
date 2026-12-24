@@ -130,6 +130,7 @@ show_start () {
 }
 printf '\1\0\2' > no-program
 printf '#!/no/such/interpreter\necho started\n' > no-interpreter
+printf '#!/no/such/interpreter\r\necho started\r\n' > crlf-interpreter
 printf -v long_name '%0300d' 0
 printf -v long_argument '%02000000d' 0
 show_start "a missing file" ./no-such-program
@@ -140,6 +141,9 @@ while IFS= read -r line; do
   echo "the error: ${line#*: }"
   break
 done < start.err
+show_start "a script whose #! line ends in CR LF" ./crlf-interpreter
+IFS= read -r line < start.err
+echo "the error: ${line#*: }"
 show_start "a name too long" "./$long_name"
 show_start "an argument too long" probe args 0 "$long_argument"
 show_start "a command there is none of" no-such-command

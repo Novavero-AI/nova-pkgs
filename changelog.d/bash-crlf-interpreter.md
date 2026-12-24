@@ -1,0 +1,1 @@
+- **bash on Windows shows the CR of a `#!` line that ends in CR LF.** The "bad interpreter" message had the CR itself, which a terminal does not show, and now has `^M` as elsewhere.
