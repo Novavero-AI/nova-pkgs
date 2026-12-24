@@ -44,38 +44,10 @@
 # Needs bash 4 or later, which Git for Windows has.
 set -euo pipefail
 
-nova_nix=$(cygpath -u "${1:?the nova-nix executable}")
-: "${CACHE_URL:?}" "${CACHE_PUBLIC_KEY:?}" "${RUNNER_TEMP:?}"
-
-# A substituter, the caller's or nova-nix's default, would let the builds
-# substitute what they check and stay green.  A plain assignment replaces
-# both, and a --substituter flag still adds to the empty list.
-export NIX_CONFIG='substituters ='
-
-# The builds run from the repository's root, so a relative path to the
-# executable, which cygpath has made a bash path, is made absolute here.  A bare
-# name is found on PATH.
-case $nova_nix in
-  /*) ;;
-  */*) nova_nix=$PWD/$nova_nix ;;
-esac
-
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-cd "$(dirname "$here")" || exit 1
-
-scratch=$(mktemp -d "$(cygpath -u "$RUNNER_TEMP")/stage0.XXXXXX")
-
-# Runs on every exit and leaves the exit status as it was: scratch that cannot
-# be removed is a warning, not a failure.  Errexit is off so that it finishes.
-finish() {
-  local status=$?
-  set +e
-  if ! rm -rf "$scratch"; then
-    echo "::warning::could not remove $scratch"
-  fi
-  exit "$status"
-}
-trap finish EXIT
+# Sets nova_nix, scratch, NO_SUBSTITUTER and NIX_CONFIG, defines step,
+# take_sources and name_the_public_cache, and moves to the repository's root.
+# shellcheck source=tests/lib/windows-check.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/windows-check.sh"
 
 # The SHA-256 of each link as stage0-pe32's CI prints it for bf8befe, the
 # commit pkgs/ladder/stage0-pe32/sources.nix pins.  hex0's is the seed's
@@ -91,34 +63,6 @@ M2 0fd3d46dfd593ce9aa8d208ee60cb3882f0103c16217037afd1f382af4c71572
 M1 2c35a864f68ab3aa5dcaabbf6b1eb3793d6ab47f13b40202219ab5dbd3dba69b
 hex2-new f45a19d6b8f7fd0622d672e32f89da0e61b7ca72d94fe9ebc6ca59a7211df299
 kaem-unwrapped 68946d15bd6d7e7ad6410568ac667504c7f4ccd7cdcd9789b0bc07e2fea44720'
-
-# step TITLE COMMAND...: runs the command as a group of the log, and stops the
-# script with the title in an annotation if the command fails.  Errexit is off
-# around the command so that its status is read here, and a command that needs
-# it sets it again, as the subshells below do.  Step is never called in a
-# condition (`if step`, `step || ...`): bash ignores errexit inside whatever a
-# condition runs, and a command's `set -e` does not bring it back.
-step() {
-  local title=$1 status
-  shift
-  echo "::group::$title"
-  set +e
-  "$@"
-  status=$?
-  set -e
-  echo "::endgroup::"
-  if [ "$status" -ne 0 ]; then
-    echo "::error::$title failed with exit status $status"
-    exit 1
-  fi
-}
-
-# Every source the package set fetches but Rust's, from the public cache where
-# it holds it, so the builds below fetch none.  They name no substituter, and
-# the NIX_CONFIG above names none.
-take_sources() (
-  bash .github/cache/realise-sources.sh "$nova_nix" ci/ladder-sources.nix
-)
 
 # build prints the out path as its last stdout line.  Building a link builds
 # the links below it, so each later build finds them valid.

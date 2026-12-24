@@ -53,79 +53,10 @@
 # Needs bash 4 or later, which Git for Windows has.
 set -euo pipefail
 
-nova_nix=$(cygpath -u "${1:?the nova-nix executable}")
-: "${CACHE_URL:?}" "${CACHE_PUBLIC_KEY:?}" "${RUNNER_TEMP:?}"
-
-# A substituter, the caller's or nova-nix's default, would apply to the steps
-# before the script names the public cache, and would let the TinyCC stage be
-# substituted.  A plain assignment replaces both, and a --substituter flag
-# still adds to the empty list.
-readonly NO_SUBSTITUTER='substituters ='
-export NIX_CONFIG=$NO_SUBSTITUTER
-
-# The builds run from the repository's root, so a relative path to the
-# executable, which cygpath has made a bash path, is made absolute here.  A bare
-# name is found on PATH.
-case $nova_nix in
-  /*) ;;
-  */*) nova_nix=$PWD/$nova_nix ;;
-esac
-
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
-cd "$(dirname "$here")" || exit 1
-
-scratch=$(mktemp -d "$(cygpath -u "$RUNNER_TEMP")/tinycc.XXXXXX")
-
-# Runs on every exit and leaves the exit status as it was: scratch that cannot
-# be removed is a warning, not a failure.  Errexit is off so that it finishes.
-finish() {
-  local status=$?
-  set +e
-  if ! rm -rf "$scratch"; then
-    echo "::warning::could not remove $scratch"
-  fi
-  exit "$status"
-}
-trap finish EXIT
-
-# step TITLE COMMAND...: runs the command as a group of the log, and stops the
-# script with the title in an annotation if the command fails.  Errexit is off
-# around the command so that its status is read here, and a command that needs
-# it sets it again, as the subshells below do.  Step is never called in a
-# condition (`if step`, `step || ...`): bash ignores errexit inside whatever a
-# condition runs, and a command's `set -e` does not bring it back.
-step() {
-  local title=$1 status
-  shift
-  echo "::group::$title"
-  set +e
-  "$@"
-  status=$?
-  set -e
-  echo "::endgroup::"
-  if [ "$status" -ne 0 ]; then
-    echo "::error::$title failed with exit status $status"
-    exit 1
-  fi
-}
-
-# Every source the ladder and the package set's other packages fetch, from the
-# public cache where it holds it, so the builds below fetch none.  Rust's,
-# which no build here uses, are left out.
-take_sources() (
-  bash .github/cache/realise-sources.sh "$nova_nix" ci/ladder-sources.nix
-)
-
-# The public cache as the substituter, while the stages under TinyCC are
-# taken.  The text is what .github/cache/name-substituters.sh writes for the
-# later steps of a job, which this script's own builds are not.  It runs in
-# the script's own shell, so that the variable stays set.
-name_the_public_cache() {
-  NIX_CONFIG="substituters = $CACHE_URL
-trusted-public-keys = $CACHE_PUBLIC_KEY"
-  export NIX_CONFIG
-  echo "substituters = $CACHE_URL"
-}
+# Sets nova_nix, scratch, NO_SUBSTITUTER and NIX_CONFIG, defines step,
+# take_sources and name_the_public_cache, and moves to the repository's root.
+# shellcheck source=tests/lib/windows-check.sh
+source "$(dirname "${BASH_SOURCE[0]}")/lib/windows-check.sh"
 
 # substitute-rungs.sh, asked to defer, says whether the cache holds the whole
 # Mes stage, stage0-pe32's tools among its rungs, in the `held` it

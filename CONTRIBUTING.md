@@ -90,6 +90,7 @@ arguments in its header.
 nova-nix's CI runs these scripts, except `tests/tinycc-windows.sh`, at the
 nova-pkgs commit it pins, so a change to a script's arguments, environment or
 exit status needs a matching change in nova-nix's workflows.
+`tests/lib/windows-check.sh` is part of each Windows check.
 
 ## Documentation
 
