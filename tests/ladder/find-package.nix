@@ -26,6 +26,7 @@ let
     "glfw"
     "glm"
     "nlohmann_json"
+    "openssl"
     "raylib"
     "SDL3"
   ];
