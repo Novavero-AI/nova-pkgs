@@ -1,7 +1,9 @@
 /* names files DIRECTORY prints the directory's file names, and names words
    WORD... its words, as Windows holds them: the hexadecimal UTF-16 units of
    each, one name or word a line.  It reads them through Windows' wide
-   interfaces, so no code page is involved. */
+   interfaces, so no code page is involved.  names long paths prints 1 where
+   the machine's LongPathsEnabled setting is on, which lets a program that
+   asks for it open a long path, and 0 where it is off or not set. */
 #include <fcntl.h>
 #include <io.h>
 #include <stdio.h>
@@ -30,6 +32,14 @@ main (void)
     {
       for (i = 2; i < count; i++)
         print_units (words[i]);
+      return 0;
+    }
+  if (words[1][0] == L'l')
+    {
+      DWORD enabled = 0, size = sizeof enabled;
+
+      RegGetValueW (HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\FileSystem", L"LongPathsEnabled", RRF_RT_REG_DWORD, NULL, &enabled, &size);
+      printf ("%d\n", enabled == 1);
       return 0;
     }
 

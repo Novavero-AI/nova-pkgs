@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # The builder of default.nix's tools: bash, busybox-w32's applets and make in
-# one directory, each with utf-8.manifest beside it, under the program's name
-# and .manifest.  Run by bash.
+# one directory, each with a manifest beside it, under the program's name and
+# .manifest.  Run by bash.
 #
 # The three read file names, arguments and the environment through Windows'
 # byte interfaces, which give them in the system's code page, 1252 on most
@@ -13,7 +13,17 @@
 # in another hands it.  Windows looks for the manifest beside the name a
 # program is started by, so each link to busybox.exe needs its own.
 #
-# The builder's environment sets out, applets, bash, make and manifest.
+# The manifest of bash and the applets, utf-8-long-paths.manifest, also lets
+# them open long paths, a directory's of 248 characters or more and a file's
+# of 260 or more, which Windows allows a program that asks for it where the
+# machine's LongPathsEnabled setting is on.  make's does not, since make
+# crashes at such a path once Windows allows it, and otherwise reports the
+# file as missing.  busybox lists a directory only where the path it is given
+# is at most 257 characters long, and no setting lets a program be started in
+# a directory whose path has 259 or more.
+#
+# The builder's environment sets out, applets, bash, make, manifest and
+# longPathsManifest.
 # shellcheck disable=SC2154
 export PATH=$applets/bin
 
@@ -32,5 +42,6 @@ cp "$bash/bin/bash.exe" "$out/bin/bash.exe"
 cp "$make/bin/make.exe" "$out/bin/make.exe"
 
 for program in "$out"/bin/*.exe; do
-  cp "$manifest" "$program.manifest"
+  cp "$longPathsManifest" "$program.manifest"
 done
+cp "$manifest" "$out/bin/make.exe.manifest"

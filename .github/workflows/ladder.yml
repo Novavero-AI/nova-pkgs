@@ -2339,11 +2339,21 @@ jobs:
       # tests/ladder/stdenv.nix's names has bash run stdenv-names/check.sh,
       # which gives the stdenv's tar, cp, chmod, bash and make file names and
       # arguments that are not ASCII and compares them with what Windows
-      # holds.  A check that fails fails the build.
-      - name: The stdenv's tools read names that are not ASCII
+      # holds, and gives them a long path, which it leaves out where the
+      # machine allows none.  GitHub's images allow them, so the last check of
+      # a long path has to be there.  A check that fails fails the build.
+      - name: The stdenv's tools read names that are not ASCII and long paths
         shell: bash
         run: |
-          "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A names
+          set -euo pipefail
+          if ! out=$("$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A names | tail -n 1); then
+            echo "::error::names did not build"
+            exit 1
+          fi
+          if ! grep -Fx 'ok    rm -rf removes a long path' "$(cygpath -u "$out")"; then
+            echo "::error::the checks of a long path were left out"
+            exit 1
+          fi
 
       # tests/ladder/stdenv.nix's phases: a package that setup.sh runs through
       # its phases, whose build is a configure script and a makefile.  Each

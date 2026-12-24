@@ -95,7 +95,8 @@ let
   inherit (builtins.parseDrvName gcc-native-x86_64.name) version;
 
   # The tools a build starts with, bash, the applets and make, which read file
-  # names and arguments as UTF-8 (tools.sh says how).
+  # names and arguments as UTF-8, and the first two take long paths (tools.sh
+  # says how).
   tools = derivation {
     name = "stdenv-windows-tools";
     inherit system;
@@ -107,6 +108,7 @@ let
     inherit applets bash;
     make = gnumake-native;
     manifest = ./utf-8.manifest;
+    longPathsManifest = ./utf-8-long-paths.manifest;
   };
 
   # The bash that runs every build.  .exe, since a program that Windows

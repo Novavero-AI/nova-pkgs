@@ -169,6 +169,7 @@ runTests (
       "stdenv-wrappers"
       "tools.sh"
       "unpack.sh"
+      "utf-8-long-paths.manifest"
       "utf-8.manifest"
       "wrap-cc.sh"
     ];
@@ -265,7 +266,7 @@ runTests (
       ];
     };
 
-    "its tools are bash, the seed stdenv's applets and gnumake-native, which bash puts in one directory with the UTF-8 manifest" = {
+    "its tools are bash, the seed stdenv's applets and gnumake-native, which bash puts in one directory with their manifests" = {
       expr = [
         tools.builder
         (argumentNames tools)
@@ -275,6 +276,7 @@ runTests (
           "make"
         ])
         (nameOfPath (g.variable "manifest" tools))
+        (nameOfPath (g.variable "longPathsManifest" tools))
       ];
       expected = [
         bashProgram
@@ -288,6 +290,7 @@ runTests (
           (g.outputOf nativeMakeRoot)
         ]
         "utf-8.manifest"
+        "utf-8-long-paths.manifest"
       ];
     };
 
