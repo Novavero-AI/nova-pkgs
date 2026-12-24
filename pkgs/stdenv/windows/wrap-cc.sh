@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 # The builder of default.nix's cc: makes the stdenv's compiler, linker and
-# resource compiler wrappers in $out/bin with makeWrapper, each an .exe.
+# resource compiler wrappers in $out/bin with makeWrapper, each an .exe, and
+# beside them one of each other program of binutils a build runs by name.
 #
 # Run by bash as the builder, which passes:
 #   $applets             busybox-w32's applets, for mkdir
@@ -8,6 +9,7 @@
 #   $compilers           gcc-native-x86_64's bin directory
 #   $linker              binutils-native-x86_64's ld.exe
 #   $windres             binutils-native-x86_64's windres.exe
+#   $binutils            binutils-native-x86_64's bin directory
 #   $specs               link.specs
 #   $dllpathSpecs        dllpath.specs
 #
@@ -32,7 +34,7 @@ source "$makeBinaryWrapper/nix-support/setup-hook"
 
 # Forward slashes, which every Windows API takes, and in which the wrappers
 # name a compiler that GCC writes into what it builds.
-for variable in out compilers linker windres specs dllpathSpecs; do
+for variable in out compilers linker windres binutils specs dllpathSpecs; do
   printf -v "$variable" '%s' "${!variable//\\//}"
 done
 
@@ -57,3 +59,10 @@ makeWrapper "$windres" "$out/bin/windres.exe" "${unsetSearchPaths[@]}" \
   --add-flag --use-temp-file \
   --add-flag "--preprocessor=$compilers/gcc.exe" \
   --add-flags "--preprocessor-arg=-E --preprocessor-arg=-xc --preprocessor-arg=-DRC_INVOKED"
+
+# The programs nixpkgs' bintools wrapper links beside its ld, and strip.  They
+# take no flags.  Each is started by its own path and not through a link, so
+# that dlltool finds the as beside it.
+for name in addr2line ar as c++filt dlltool dllwrap elfedit gprof nm objcopy objdump ranlib readelf size strings strip windmc; do
+  makeWrapper "$binutils/$name.exe" "$out/bin/$name.exe"
+done

@@ -69,16 +69,17 @@
 # everything it builds is x86_64.  A build reaches them through cc,
 # nixpkgs' stdenv.cc: gcc, cc, g++, c++, ld and windres, programs that run
 # the toolchain's with the flags every build gets (wrap-cc.sh says which), as
-# the bootstrap stdenv's scripts do.  They are programs and not scripts so
-# that anything can start them, cmake and ninja as well as bash and make:
-# Windows starts an .exe, and reads no #! line.  Neither toolchain's bin
-# directory is on PATH, where a program of the same name could be found
-# before a wrapper.  CC, CXX and LD name the wrappers, as the
-# setup hooks of nixpkgs' cc and bintools wrappers name theirs, and AR
-# binutils' archiver by its path, since a command named ar is busybox's
-# applet.  OBJDUMP, RANLIB and STRIP name binutils' programs of those names by
-# their paths, as nixpkgs' bintools wrapper names them for a build, WINDRES
-# names cc's windres, and a build runs binutils' others by their paths.
+# the bootstrap stdenv's scripts do, and binutils' others under their own
+# names, ar and ranlib among them, as nixpkgs' bintools wrapper has them.
+# They are programs and not scripts so that anything can start them, cmake and
+# ninja as well as bash and make: Windows starts an .exe, and reads no #!
+# line.  Neither toolchain's bin directory is on PATH, where a program of the
+# same name could be found before a wrapper.  cc comes before the tools on
+# PATH, so ar and strings are binutils' and not busybox's applets, whose ar
+# writes no symbol index.  CC, CXX, LD and WINDRES name cc's programs, as the
+# setup hooks of nixpkgs' cc and bintools wrappers name theirs, and AR,
+# OBJDUMP, RANLIB and STRIP name binutils' by their paths, which cmake takes
+# as they are.
 {
   lib,
   bash,
@@ -138,6 +139,7 @@ let
     compilers = "${gcc-native-x86_64}/bin";
     linker = "${binutils-native-x86_64}/bin/ld.exe";
     windres = "${binutils-native-x86_64}/bin/windres.exe";
+    binutils = "${binutils-native-x86_64}/bin";
     specs = ./link.specs;
     dllpathSpecs = ./dllpath.specs;
   };

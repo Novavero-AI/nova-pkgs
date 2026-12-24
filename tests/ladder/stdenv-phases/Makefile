@@ -4,8 +4,15 @@
 
 include config.mk
 
-hello.exe: hello.c
-	$(CC) $(CFLAGS) -DBUILD='"$(build)"' -o hello.exe hello.c
+hello.exe: hello.c libbuild.a
+	$(CC) $(CFLAGS) -o hello.exe hello.c -L. -lbuild
+
+# A static library, by the names of the archiver and of ranlib, as a makefile
+# written by hand has them.
+libbuild.a: build.c
+	$(CC) $(CFLAGS) -DBUILD='"$(build)"' -c build.c
+	ar rc libbuild.a build.o
+	ranlib libbuild.a
 
 # A redirection and && are shell syntax, so make runs this line through its
 # SHELL, which the stdenv's phases give as bash.  The program is named by a
@@ -13,8 +20,11 @@ hello.exe: hello.c
 # would lose its backslashes.  The flags configure was given hold the
 # backslash a package wrote on purpose, and a prefix with none, since the
 # stdenv spells the paths it hands over with forward slashes.
+#
+# The ar on PATH is binutils', not busybox's applet of that name.
 check: hello.exe
 	./hello.exe > check.out && grep -q 'hello from' check.out
+	ar --version | grep -q '^GNU ar '
 	grep -qxF -- '--program-prefix=a\b' config.flags
 	grep -q '^--prefix=[^\\]*$$' config.flags
 

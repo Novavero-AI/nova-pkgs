@@ -117,16 +117,12 @@ let
     export CXXFLAGS_x86_64_pc_windows_gnu="''${CPPFLAGS-}"
   '';
 
-  # What nativeBuildInputs adds to the build phase: what a cmake that a build
-  # script runs needs, which cmake's setup hook gives the stdenv's own builds
-  # as flags.  The cmake crate, given no generator, asks for MSYS Makefiles,
-  # which spell a path /C/..., as only MSYS's programs read it.  cmake takes
-  # an archiver from no variable of the environment, and the ar it finds on
-  # PATH is busybox's, so a toolchain file names binutils'.
+  # What nativeBuildInputs adds to the build phase: the generator of a cmake
+  # that a build script runs, which cmake's setup hook gives the stdenv's own
+  # builds as a flag.  The cmake crate, given none, asks for MSYS Makefiles,
+  # which spell a path /C/..., as only MSYS's programs read it.
   toolEnvironment = if nativeBuildInputs == [ ] then "" else ''
     export CMAKE_GENERATOR="Unix Makefiles"
-    export CMAKE_TOOLCHAIN_FILE="$NIX_BUILD_TOP/toolchain.cmake"
-    printf 'set(%s "%s" CACHE FILEPATH "")\n' CMAKE_AR "$AR" CMAKE_RANLIB "$RANLIB" > "$CMAKE_TOOLCHAIN_FILE"
   '';
 
   # rustdoc links each documentation test itself, and takes its flags from
