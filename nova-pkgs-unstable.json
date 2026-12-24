@@ -1,5 +1,9 @@
 {
   "channel": "nova-pkgs-unstable",
+  "compilers": {
+    "gcc": "16.2.0",
+    "rustc": "1.100.1"
+  },
   "packages": {
     "SDL2": {
       "description": "Cross-platform development library",
@@ -103,7 +107,7 @@
       "version": "1.3.2"
     }
   },
-  "revision": "73f90e0457b9fd5932ba459a938767d086e18fac",
-  "sha256": "sha256-mYz2hkiugTn0oDyh02aRssZLcqwVaWjNafBMKn2VGWk=",
+  "revision": "14f1d3c080fce10ed6eb33b6711ae7f54128c581",
+  "sha256": "sha256-l8+aeYf5U/a2givL/E26RL4Oax/fU5JeF2ANg4ixqX0=",
   "version": 1
 }
