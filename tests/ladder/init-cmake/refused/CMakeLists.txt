@@ -11,4 +11,5 @@ FetchContent_MakeAvailable(link linked git inner words)
 file(DOWNLOAD https://raw.githubusercontent.com/lz4/lz4/v1.10.0/lib/lz4.h
   "${words_SOURCE_DIR}/lz4.h"
   EXPECTED_HASH SHA256=26b82efc53d1570f3b54eef02e9c4764c1ad374ff03cac04e2ced5ea4d4c552f)
-find_package(NovaAbsent REQUIRED)
+file(GLOB needs "*.cmake")
+include("${needs}")
