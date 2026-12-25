@@ -208,6 +208,13 @@
       "homepage": "https://github.com/KhronosGroup/SPIRV-Tools",
       "version": "1.4.370.0"
     },
+    "sqlite": {
+      "description": "Self-contained, serverless, transactional SQL database engine",
+      "group": "Libraries",
+      "homepage": "https://www.sqlite.org/",
+      "mainProgram": "sqlite3",
+      "version": "3.55.0"
+    },
     "vulkan-headers": {
       "description": "Vulkan header files and API registry",
       "group": "Games and graphics",
@@ -227,7 +234,7 @@
       "version": "1.3.2"
     }
   },
-  "revision": "5d2ce33d673a46926ce60992bb1e6b47a49d8263",
-  "sha256": "sha256-oH15tWkcTBethOO9hmYIe89FE/RUqghFVzJ8m55rHyk=",
+  "revision": "2cc5208a922115131a4ae1a328d0ebaf519d932b",
+  "sha256": "sha256-ZHgyiF0SDzeKqblXJZxVvgFt+O3noey9ffjGrgPSRUQ=",
   "version": 1
 }
