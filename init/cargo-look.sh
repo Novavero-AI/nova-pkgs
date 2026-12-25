@@ -13,8 +13,8 @@
 #   asked    the names that a crate needs and the build does not have, a line
 #            each: the crate, its version, the kind of the name, which is
 #            pkg-config, link or program, and the name, a tab between each two
-#   stopped  what the build scripts say that stop, or what cargo says where it
-#            stops before them
+#   stopped  what the build scripts say that stop, each below the line in which
+#            cargo names its crate, or what cargo says where it fails and none does
 #
 # A script that asks pkg-config for a library in vain may go on without it, or
 # build a copy of its own.  So a crate needs what its script asks for where the
@@ -136,9 +136,13 @@ cargo() {
     said == "stderr" || sub(/^  cargo::?(warning|error)=/, "  ") { print }
     END { for (title in errors) if (!(title in stopped)) printf "%s\n%s", title, errors[title] }
   ' > "$kept/stopped"
-  # An error in the code of the project is for its build to say.
-  if ((status)) && [[ ! -s $kept/stopped ]] && ! grep -q '^error: could not compile' "$look/log"; then
-    tr -d '\r' < "$look/log" | sed -n '/^error/,$p' > "$kept/stopped"
+  # A cargo that fails with no script that stops has not run them all, so that
+  # nothing is asked for says nothing.
+  if ((status)) && [[ ! -s $kept/stopped ]]; then
+    {
+      echo "cargo check fails with exit status $status"
+      tr -d '\r' < "$look/log" | sed -n '/^error/,$p'
+    } > "$kept/stopped"
   fi
   cat "$look/log"
   set -e
