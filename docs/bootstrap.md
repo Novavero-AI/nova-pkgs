@@ -528,7 +528,9 @@ machine, the user or the time. Each such dependence is removed at its source:
   GNU Hello, names the store or its build directory
   ([`no-build-path.sh`][no-build-path]).
 - ld stamps a PE image with the time unless told not to, so the GCC rungs and
-  the stdenv link with `--no-insert-timestamp`. CI checks the stamp in the
+  the stdenv link with `--no-insert-timestamp`. binutils-native-x86_64's ld
+  carries [`implib-timestamp.patch`][implib-patch], with which the flag holds for
+  a DLL's import library too. CI checks the stamp in the
   compilers and binutils of the stages from GCC 4.6.4 C++ to Native x86_64, and
   in programs the stdenv's compilers link. tcc writes none.
 - The GMP in GCC 4.6.4's tree writes a table of digits per bit at build time
@@ -856,6 +858,7 @@ a change to a rung under the native x86_64 GCC is shown to still link Rust.
 [graph-stage0]: ../tests/graph/stage0-pe32.nix
 [graph-tests]: ../tests/graph
 [handoff]: ../.github/cache/handoff-serve.sh
+[implib-patch]: ../pkgs/ladder/binutils-native-x86_64/implib-timestamp.patch
 [job]: https://github.com/Novavero-AI/nova-nix/blob/main/src/Nix/Builder/Job.hs
 [ladder]: ../.github/workflows/ladder.yml
 [ladder-mode]: ../.github/cache/ladder-mode.sh

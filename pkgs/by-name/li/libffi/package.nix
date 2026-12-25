@@ -37,11 +37,6 @@ stdenv.mkDerivation {
   ];
   enableParallelBuilding = true;
 
-  # ld writes the time into the import library, which objcopy -D takes out.
-  postInstall = ''
-    objcopy -D "$prefix/lib/libffi.dll.a"
-  '';
-
   meta = {
     homepage = "https://sourceware.org/libffi/";
     description = "Portable foreign function interface library";
