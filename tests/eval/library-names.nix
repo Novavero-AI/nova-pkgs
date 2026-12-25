@@ -1,7 +1,7 @@
-# pkgs/library-names.json, the package of each library name a CMake project
-# uses: the name it gives find_package (cmake), the module it gives pkg-config,
-# the name it gives the linker's -l (link), and that of a program's file, which
-# it gives find_program (program).  tests/ladder/pkg-config.nix
+# pkgs/library-names.json, the package of each library name a CMake or a Cargo
+# project uses: the name it gives find_package (cmake), the module it gives
+# pkg-config, the name it gives the linker's -l (link), and that of a program's
+# file, which it runs or gives find_program (program).  tests/ladder/pkg-config.nix
 # writes the file where the packages are built.  find-module-names.nix has the
 # cmake names that no package installs, null for one that needs no package.
 let

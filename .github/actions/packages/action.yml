@@ -1,9 +1,9 @@
 name: Packages
 description: >-
   Build the packages ci/packages.nix lists and check them.  Each build runs
-  the checks its package states, pkg-config.sh, vulkan.sh, find-package.sh
-  and init-cmake.sh build and run programs with cmake, ninja and the
-  libraries, and the last step runs what none of these covers.  It needs
+  the checks its package states, pkg-config.sh, vulkan.sh, find-package.sh,
+  init-cmake.sh and init-cargo.sh build and run programs with cmake, ninja,
+  cargo and the libraries, and the last step runs what none of these covers.  It needs
   nova-nix in the runner's temp directory, as the nova-nix action leaves it,
   the public cache named as a substituter, and a store that holds the stdenv.
 runs:
@@ -29,8 +29,12 @@ runs:
       shell: bash
       run: bash tests/ladder/init-cmake.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
+    - name: init/cargo-look.nix says what Cargo projects need
+      shell: bash
+      run: bash tests/ladder/init-cargo.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
     # The two CMake test programs, and lz4's, which no check of a package
-    # and nothing in the four scripts above runs.
+    # and nothing in the five scripts above runs.
     - name: The CMake test programs and lz4 run
       shell: bash
       env:

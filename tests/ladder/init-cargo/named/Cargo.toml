@@ -1,0 +1,7 @@
+[package]
+name = "named"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+pq-sys = { version = "0.7", default-features = false }
