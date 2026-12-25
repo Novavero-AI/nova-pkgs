@@ -106,6 +106,7 @@ let
     [ "openssl" pkgs.openssl.version pkgs.openssl ]
     [ "libssl" pkgs.openssl.version pkgs.openssl ]
     [ "libcrypto" pkgs.openssl.version pkgs.openssl ]
+    [ "libffi" pkgs.libffi.version pkgs.libffi ]
     [ "liblz4" pkgs.lz4.version pkgs.lz4 ]
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
