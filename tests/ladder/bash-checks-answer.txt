@@ -125,6 +125,13 @@ subshell body
 EXIT trap ran in the subshell
 inherit_errexit: the copy stopped at false, output []
 umask in a copy: 0200
+with no locale in the environment, byte 0xE9 is: other
+LC_ALL=POSIX: byte 0xE9 is other, exited 0
+LANG=POSIX: byte 0xE9 is other, exited 0
+LC_ALL=C.UTF-8: warning: setlocale: LC_ALL: cannot change locale (C.UTF-8), byte 0xE9 is other, exited 0
+LANG=C.UTF-8: byte 0xE9 is other, exited 0
+LC_ALL=no-such-locale: warning: setlocale: LC_ALL: cannot change locale (no-such-locale), byte 0xE9 is other, exited 0
+LANG=no-such-locale: byte 0xE9 is other, exited 0
 command_not_found_handle: ran in a copy with [no-such-command one two words]
 command_not_found_handle: the command exited 127
 nested subshells: outermost>1>2>3>4>5 at level 5

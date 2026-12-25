@@ -680,6 +680,9 @@ How this bash behaves:
 - `[[ string =~ regex ]]` and `BASH_REMATCH` work, with the POSIX extended regex
   of glibc that busybox-w32 carries, which matches bytes.
 - A `#!` line is read as a Windows path, and `#!/bin/sh` names no file there.
+- The locale is the one `LC_ALL`, `LC_*` or `LANG` names, and C where none does,
+  as on Linux. The region in Windows' settings has no part in it. `POSIX` is C,
+  and so is a name that the C library does not know, `C.UTF-8` among them.
 
 ## Import paths
 
