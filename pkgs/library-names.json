@@ -6,6 +6,7 @@
     "PNG": "libpng",
     "SDL2": "SDL2",
     "SDL3": "SDL3",
+    "SPIRV-Headers": "spirv-headers",
     "VulkanHeaders": "vulkan-headers",
     "VulkanLoader": "vulkan-loader",
     "cJSON": "cjson",
@@ -50,6 +51,7 @@
     "z": "zlib"
   },
   "pkg-config": {
+    "SPIRV-Headers": "spirv-headers",
     "catch2": "catch2",
     "catch2-with-main": "catch2",
     "glfw3": "glfw",

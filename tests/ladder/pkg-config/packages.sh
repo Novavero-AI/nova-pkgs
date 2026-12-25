@@ -23,9 +23,10 @@ for line in "${lines[@]}"; do
   got=$(pkg-config --modversion "$module")
   [[ $got == "$version" ]] || fail "$module: version $got, not $version"
 
-  # cJSON's file has no prefix, which pkg-config prints nothing for.
+  # The files of cJSON and SPIRV-Headers have no prefix, which pkg-config prints
+  # nothing for.
   prefix=$(pkg-config --variable=prefix "$module")
-  [[ $prefix == "$package" || ($module == libcjson && -z $prefix) ]] ||
+  [[ $prefix == "$package" || ($module == @(libcjson|SPIRV-Headers) && -z $prefix) ]] ||
     fail "$module: prefix $prefix, not $package"
 
   # Each directory it names is there, and one is the package's own.
