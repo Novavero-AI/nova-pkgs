@@ -163,12 +163,15 @@ let
         " --features=${lib.escapeShellArg (builtins.concatStringsSep "," buildFeatures)}"
     );
 
-  # What nativeBuildInputs adds to the build phase: the generator of a cmake
-  # that a build script runs, which cmake's setup hook gives the stdenv's own
-  # builds as a flag.  The cmake crate, given none, asks for MSYS Makefiles,
-  # which spell a path /C/..., as only MSYS's programs read it.
+  # What nativeBuildInputs adds to the build phase.  The generator is that of a
+  # cmake that a build script runs, which cmake's setup hook gives the stdenv's
+  # own builds as a flag.  The cmake crate, given none, asks for MSYS Makefiles,
+  # which spell a path /C/..., as only MSYS's programs read it.  The openssl-src
+  # crate, with which openssl-sys builds OpenSSL for its vendored feature, spells
+  # paths so too, and needs MSYS's perl.  With OPENSSL_NO_VENDOR, openssl-sys
+  # looks for the set's openssl whatever its features.
   toolEnvironment = if nativeBuildInputs == [ ] then "" else ''
-    export CMAKE_GENERATOR="Unix Makefiles"
+    export CMAKE_GENERATOR="Unix Makefiles" OPENSSL_NO_VENDOR=1
   '';
 
   # rustdoc links each documentation test itself, and takes its flags from
