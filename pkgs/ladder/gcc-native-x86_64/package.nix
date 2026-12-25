@@ -31,7 +31,7 @@
   gcc-latest,
   gcc-x86_64,
   mingw-w64-crt-x86_64,
-  mingw-w64-headers-latest,
+  mingw-w64-headers-x86_64,
 }:
 let
   pname = "gcc";
@@ -76,7 +76,7 @@ seedStdenv.mkDerivation {
     # MinGW-w64's only if the build finds one there.  GCC joins the two paths,
     # and the store path has to come first: / joined to it would begin /C:,
     # which no program opens.  The installed compiler reads neither.
-    "--with-build-sysroot=${mingw-w64-headers-latest}"
+    "--with-build-sysroot=${mingw-w64-headers-x86_64}"
     "--with-native-system-header-dir=/include"
     "--with-as=${binutils-native-x86_64}/bin/as.exe"
     "--with-ld=${binutils-native-x86_64}/bin/ld.exe"
@@ -139,7 +139,7 @@ seedStdenv.mkDerivation {
     rm "$out/lib/libstdc++.a-gdb.py"
     rmdir "$out/share/gcc-${version}" "$out/share"
     mkdir -p "$out/${target}/include" "$out/${target}/lib"
-    cp -r "${mingw-w64-headers-latest}/include/." "$out/${target}/include"
+    cp -r "${mingw-w64-headers-x86_64}/include/." "$out/${target}/include"
     cp -r "${mingw-w64-crt-x86_64}/lib/." "$out/${target}/lib"
   '';
 }

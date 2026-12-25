@@ -31,7 +31,7 @@ stamp() {
 }
 
 # ran NAME PROGRAM: NAME, what PROGRAM, a build of std.c, prints without
-# the carriage return msvcrt's text-mode stdout ends a line with, and
+# the carriage return the C library's text-mode stdout ends a line with, and
 # PROGRAM's time stamp.
 ran() {
   printed=$(./"$2" | tr -d '\r') && line "$1: $printed, time stamp $(stamp "$2")"

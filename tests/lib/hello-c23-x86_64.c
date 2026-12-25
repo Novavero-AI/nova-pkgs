@@ -27,7 +27,7 @@ main (void)
   unsigned _BitInt(256) product = left * right;
 
   printf ("hello from gcc %d.%d.%d, C %ld\n", __GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__, __STDC_VERSION__);
-  printf ("MinGW-w64 %s for msvcrt.dll 0x%x\n", __MINGW64_VERSION_STR, __MSVCRT_VERSION__);
+  printf ("MinGW-w64 %s for the C library 0x%x\n", __MINGW64_VERSION_STR, __MSVCRT_VERSION__);
   printf ("constexpr %d, typeof %d, twice %d, nullptr %d, bool %d, enum %d of size %d\n", answer, copy, twice (copy), nothing == NULL, yes, narrow, (int) sizeof (enum width));
   printf ("pointer %d, long %d, long long %d, long double %d bytes\n", (int) sizeof (void *), (int) sizeof (long), (int) sizeof (long long), (int) sizeof (long double));
   printf ("%" PRId64 " remainder %" PRId64 "\n", (int64_t) (n / d), (int64_t) (n % d));

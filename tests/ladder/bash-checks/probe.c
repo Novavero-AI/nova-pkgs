@@ -2,7 +2,7 @@
    writes each ARG between brackets on a line of its own, as the C runtime
    parsed the command line bash built, and exits with STATUS; `probe cat'
    copies its standard input to its standard output.  Both streams carry
-   bytes as they are: msvcrt opens them in text mode, which writes each
+   bytes as they are: the C library opens them in text mode, which writes each
    newline as CR LF and reads CR LF as a newline, and the checks compare
    the bytes bash reads back.
 

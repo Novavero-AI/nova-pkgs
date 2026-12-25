@@ -1,10 +1,10 @@
-/* w32compat.h -- the POSIX interfaces bash needs and MinGW-w64 on msvcrt
+/* w32compat.h -- the POSIX interfaces bash needs and MinGW-w64 on the UCRT
    lacks, implemented in this directory's C files over the Windows API.
 
    The replacement headers beside this one (signal.h, unistd.h, fcntl.h,
    sys/stat.h, ...) include the MinGW header of the same name and then this
    one, so bash, and configure's tests of it, see one POSIX-shaped system.
-   Functions msvcrt has under the POSIX name but with other behaviour are
+   Functions the UCRT has under the POSIX name but with other behaviour are
    renamed to their replacements by function-like macros, which leave
    `struct stat' and the like alone. */
 
@@ -22,7 +22,9 @@ extern "C" {
    this one, so a file's owner permission bits are the ones that apply. */
 #define W32_ID 4095
 
-/* The descriptors msvcrt can hold: 64 blocks of 32. */
+/* The descriptors the shell can use.  The UCRT holds 8192, more than a new
+   process can be told of: STARTUPINFO gives the size of its table of them, 9
+   bytes for each, in 16 bits. */
 #define W32_MAX_FDS 2048
 
 /* Descriptors and files. */

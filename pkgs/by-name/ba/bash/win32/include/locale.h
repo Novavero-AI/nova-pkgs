@@ -1,4 +1,4 @@
-/* locale.h -- msvcrt's, with setlocale renamed to w32_setlocale, which
+/* locale.h -- the UCRT's, with setlocale renamed to w32_setlocale, which
    records the locale that results, so that a copy of the shell that fork
    makes can set it (fork.c says how). */
 

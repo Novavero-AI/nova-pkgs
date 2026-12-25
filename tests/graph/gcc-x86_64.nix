@@ -33,7 +33,7 @@ let
   ];
   gccRoot = "pkgs.gcc-x86_64";
   gccLatestRoot = "pkgs.gcc-latest";
-  headersRoot = "pkgs.mingw-w64-headers-latest";
+  headersRoot = "pkgs.mingw-w64-headers-x86_64";
   crtRoot = "pkgs.mingw-w64-crt-x86_64";
   binutilsRoot = "pkgs.binutils";
   binutilsX8664Root = "pkgs.binutils-x86_64";

@@ -1,5 +1,5 @@
 # CPython, built with its configure script and make as MSYS2 builds it with gcc,
-# against msvcrt.dll:
+# against the UCRT:
 #
 #   { stdenv, python3 }:
 #   stdenv.mkDerivation { name = "foo"; src = ...; nativeBuildInputs = [ python3 ]; }
@@ -8,22 +8,15 @@
 # changes in this release for gcc, and configure.patch what autoconf then makes of
 # configure.ac.  Such a Python has the directories of one on Unix, bin and
 # lib/python3.14, and sys.platform is win32.  Its modules in C end in
-# .cp314-mingw_x86_64_msvcrt_gnu.pyd, or .pyd, and it loads none that are made for
+# .cp314-mingw_x86_64_ucrt_gnu.pyd, or .pyd, and it loads none that are made for
 # python.org's.
 #
 # It finds its library from the directory python3.exe is in, and reads nothing of
 # the registry to start.
 #
-# A script may find these different from python.org's Python for Windows:
-#
-# - strftime raises ValueError for a directive that msvcrt.dll does not have, which
-#   is each one newer than C89, such as %F and %T, and for the %y of a year before
-#   1900.  time.strftime does so for %z too, which datetime's strftime has.
-# - math.fma, powers, sines and cosines are mingw-w64's, and can be off in the last
-#   places.  The sine and cosine of a huge number are far off.
-#
-# As there, mimetypes and urllib's search for a proxy read the registry when they are
-# called, and ssl.create_default_context() trusts Windows' own certificate stores.
+# As in python.org's Python for Windows, mimetypes and urllib's search for a proxy
+# read the registry when they are called, and ssl.create_default_context() trusts
+# Windows' own certificate stores.
 #
 # The build needs no Python: it makes one with no modules in C first
 # (_bootstrap_python), which writes the frozen modules for the one it installs.
@@ -57,30 +50,6 @@ let
     "test_venv"
   ];
   skippedTests = [
-    # Ask for directives that msvcrt.dll's strftime does not have, among them %C, %F,
-    # %G, %u and %V, or for the %y of a year before 1900.  Each is a ValueError.
-    "*.test_strftime_y2k"
-    "*.test_strftime_y2k_c99"
-    "*.TestTime*.test_strftime_special"
-    "test.test_strftime.Y1900Tests.test_y_before_1900"
-    "test.test_strptime.CalculationTests.test_week_of_year_and_day_of_week_calculation"
-    "test.test_strptime.StrptimeTests.test_weekday"
-    "test.test_strptime.TimeRETests.test_compile"
-
-    # Its setlocale takes no encoding by a long name.
-    "test.test_locale.TestRealLocales.test_setlocale_long_encoding"
-
-    # mingw-w64's fma rounds more than once, so its last digit is often another, and
-    # overflows where the sum would not.  Its acosh is less exact near 1 than the
-    # tests ask, and its erfc says that the answer for a large negative number, 2, is
-    # too large.
-    "test.test_math.FMATests.test_fma_infinities"
-    "test.test_math.FMATests.test_fma_overflow"
-    "test.test_math.FMATests.test_fma_zero_result"
-    "test.test_math.FMATests.test_random"
-    "test.test_math.MathTests.test_mtestfile"
-    "test.test_math.MathTests.test_testfile"
-
     # Expect the slashes, or the directories, of python.org's Python for Windows.
     # The two on links name the program's own directory as PYTHONHOME.
     "test.test_cmd_line.CmdLineTest.test_dump_path_config"
@@ -134,9 +103,8 @@ let
     # no-msystem.patch: MSYS2's Python has / for os.sep where MSYSTEM is set, as
     # Git for Windows' bash sets it.  This one has \ wherever it is started from.
     #
-    # strftime.patch: msvcrt.dll's strftime gives no text at all for a format with a
-    # directive it does not have, and the name of the time zone for %z.  Both are an
-    # error, as an unknown directive is where Visual C++ builds Python.
+    # strftime.patch: the UCRT's strftime gives no text at all for a format with a
+    # directive it does not have, which is an error where Visual C++ builds Python.
     patches = [
       ./mingw.patch
       ./configure.patch

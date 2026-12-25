@@ -1,5 +1,5 @@
-/* sys/stat.h -- msvcrt's, with stat answering as POSIX does for a file a
-   program can run.  msvcrt marks a file executable by its extension alone;
+/* sys/stat.h -- the UCRT's, with stat answering as POSIX does for a file a
+   program can run.  The UCRT marks a file executable by its extension alone;
    w32_stat also marks a regular file that begins with #! or MZ, and gives
    every file the process's id as its owner, so its owner bits are the ones
    that apply (io.c says how).  There are no symbolic links, so lstat is
@@ -12,7 +12,7 @@
 #ifndef BASH_W32_SYS_STAT_H
 #define BASH_W32_SYS_STAT_H
 
-/* msvcrt declares its one-argument mkdir here, before the macro below
+/* The UCRT declares its one-argument mkdir here, before the macro below
    names the two-argument one. */
 #include <io.h>
 #include <direct.h>

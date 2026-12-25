@@ -1,0 +1,27 @@
+headers: take printf and scanf from MinGW-w64 with the UCRT too
+
+The UCRT's printf and scanf read and write a long double as Visual C++ has
+it, a double.  GCC's has 80 bits, so printf ("%Lf") prints another number and
+scanf ("%Lf") stores one, with no error.  The headers give C99 and C++11
+programs MinGW-w64's own printf and scanf, which take GCC's long double, where
+the C library is msvcrt.dll, and with this patch where it is the UCRT.  A
+program that defines __USE_MINGW_ANSI_STDIO as 0 gets the C library's.
+
+--- a/mingw-w64-headers/crt/_mingw.h.in
++++ b/mingw-w64-headers/crt/_mingw.h.in
+@@ -440,11 +440,12 @@
+ #endif
+ 
+ /* We are activating __USE_MINGW_ANSI_STDIO for various define indicators.
+- * printf ll modifier (unsupported by msvcrt.dll) is required by C99 and C++11 standards. */
++ * printf ll modifier (unsupported by msvcrt.dll) is required by C99 and C++11 standards.
++ * The UCRT has it, and takes long double to be double, which GCC's is not. */
+ #if (defined (_POSIX) || defined (_POSIX_SOURCE) || defined (_POSIX_C_SOURCE) \
+      || defined (_ISOC99_SOURCE) \
+-     || (defined (__STDC_VERSION__) && __STDC_VERSION__ >= 199901L && __MSVCRT_VERSION__ < 0xE00) \
+-     || (defined (__cplusplus) && __cplusplus >= 201103L && __MSVCRT_VERSION__ < 0xE00) \
++     || (defined (__STDC_VERSION__) && __STDC_VERSION__ >= 199901L) \
++     || (defined (__cplusplus) && __cplusplus >= 201103L) \
+      || defined (_XOPEN_SOURCE) || defined (_XOPEN_SOURCE_EXTENDED) \
+      || defined (_GNU_SOURCE) \
+      || defined (_SVID_SOURCE)) \

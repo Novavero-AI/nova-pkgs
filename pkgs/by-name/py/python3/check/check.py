@@ -88,11 +88,11 @@ def main():
     got = file_version(os.path.join(sys.prefix, "bin", "libpython3.14.dll"))
     check(f"the DLL has the version {got}", got == (*sys.version_info[:2], third, sys.api_version))
 
-    # A directive that msvcrt.dll does not have is an error, and never an empty text.
+    # A directive that C does not have is an error, and never an empty text.
     then = (2024, 2, 3, 16, 5, 6, 5, 34, 0)
-    for text in ("log-%F.txt", "%T", "%z", "%#z", "%Y %", "%#"):
+    for text in ("log-%Q.txt", "%Y %", "%#"):
         check(f"strftime takes {text}", raises(ValueError, time.strftime, text, then))
-    check("strftime loses %%z", time.strftime("%%z %Y", then) == "%z 2024")
+    check("strftime writes %F %T wrongly", time.strftime("%F %T", then) == "2024-02-03 16:05:06")
     check("strptime reads %r wrongly", time.strptime("04:05:06 PM", "%r")[3:6] == (16, 5, 6))
     text, zone = "2024-02-03 16:05 +0230", datetime.timezone(datetime.timedelta(minutes=150))
     read = datetime.datetime.strptime(text, "%Y-%m-%d %H:%M %z")

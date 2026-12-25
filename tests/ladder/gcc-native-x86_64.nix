@@ -1,7 +1,7 @@
 # The package set's gcc-native-x86_64, as the native x86_64 (Windows) CI jobs
 # build it.  Each check has busybox's sh run a script that writes lines to
-# its output, without the carriage returns msvcrt's text-mode files end a
-# line with, which CI compares with the file of this directory named for
+# its output, without the carriage returns the C library's text-mode files end
+# a line with, which CI compares with the file of this directory named for
 # it.  A step that fails leaves its lines out.
 #
 # hello-c and hello-cxx are tests/ladder/gcc-x86_64.nix's, which says what
@@ -18,12 +18,16 @@
 # each of the driver and the compiler proper, gcc.exe and cc1.exe for C
 # and g++.exe and cc1plus.exe for C++, the machine and optional header
 # magic of its PE header, 0x8664 and 0x20b, an x86_64 PE32+ image, where
-# gcc-x86_64's are i386 PE32; KERNEL32.dll and msvcrt.dll, which every
-# MinGW-w64 program imports, among the DLLs it imports, so that the count
-# after them is known to read its import table; and how many of those
-# DLLs are GCC's runtime libraries, winpthreads or mcfgthreads, which is
-# none, since gcc-x86_64, which links them, has static libraries and the
-# win32 thread model.
+# gcc-x86_64's are i386 PE32; KERNEL32.dll and the UCRT's API set for a
+# program's start, which every MinGW-w64 program imports, among the DLLs it
+# imports, so that the count after them is known to read its import table;
+# and how many of those DLLs are msvcrt.dll, GCC's runtime libraries,
+# winpthreads or mcfgthreads, which is none, since gcc-x86_64, which links
+# them, has the UCRT, static libraries and the win32 thread model.
+#
+# c-library has gcc compile gcc-native-x86_64/c-library.c, which asks the C
+# library for what msvcrt.dll answers wrongly and says of each answer whether
+# it is right.
 #
 # stamps lists every program and DLL gcc-native-x86_64 installs with the
 # TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
@@ -53,14 +57,14 @@ let
   # For each of two programs of the compiler's, by their paths under its
   # output: its machine and optional header magic, the DLLs of Windows' own
   # every MinGW-w64 program imports among those it imports, and how many of
-  # them are GCC's runtime libraries, winpthreads or mcfgthreads.
+  # them are msvcrt.dll, GCC's runtime libraries, winpthreads or mcfgthreads.
   ownPrograms = ''
     own_programs() {
       for program in "$1" "$2"; do
         (cd "$compiler" && pe_header "$program")
         imports=$(cd "$compiler" && "''${prefix}objdump.exe" -p "$program" | tr -d '\r' | grep "DLL Name")
-        printf '%s\n' "$imports" | grep -i -e "kernel32.dll$" -e "msvcrt.dll$" | sort -u
-        echo "$program imports of GCC's runtime, winpthreads or mcfgthreads: $(printf '%s\n' "$imports" | grep -c -i -e libgcc -e libstdc -e libssp -e libatomic -e libgomp -e libquadmath -e libwinpthread -e libmcfgthread)"
+        printf '%s\n' "$imports" | grep -i -e "kernel32.dll$" -e "api-ms-win-crt-runtime-l1-1-0.dll$" | sort -u
+        echo "$program imports of msvcrt.dll, GCC's runtime, winpthreads or mcfgthreads: $(printf '%s\n' "$imports" | grep -c -i -e msvcrt.dll -e libgcc -e libstdc -e libssp -e libatomic -e libgomp -e libquadmath -e libwinpthread -e libmcfgthread)"
       done
     }
   '';
@@ -117,6 +121,20 @@ let
     } | tr -d '\r' > "$out"
   '';
 
+  cLibraryScript = writeText "c-library.sh" ''
+    out=$1
+    gcc=$2/bin/gcc.exe
+    cat > c-library.c <<'EOF'
+    ${builtins.readFile ./gcc-native-x86_64/c-library.c}EOF
+    "$gcc" -O2 -o c-library.exe c-library.c
+    status=0
+    ./c-library.exe > run.txt || status=$?
+    {
+      cat run.txt
+      echo "c-library.exe exits $status"
+    } | tr -d '\r' > "$out"
+  '';
+
   stampsScript = import ../lib/stamps.nix writeText;
 in
 {
@@ -126,6 +144,10 @@ in
 
   hello-cxx = kaem.runCommand "gcc-native-x86_64-hello-cxx" { } ''
     ${busybox-w32}/bin/busybox.exe sh ${helloCxxScript} ''${out} ${gcc-native-x86_64} ${binutils-native-x86_64}
+  '';
+
+  c-library = kaem.runCommand "gcc-native-x86_64-c-library" { } ''
+    ${busybox-w32}/bin/busybox.exe sh ${cLibraryScript} ''${out} ${gcc-native-x86_64}
   '';
 
   stamps = kaem.runCommand "gcc-native-x86_64-stamps" { } ''

@@ -1297,7 +1297,7 @@ w32_bash_main (int argc, char **argv, char **envp)
 
   (void) envp;
   /* Each line ends in a line feed alone, as the answer file's do, where
-     msvcrt's text mode would end it in a carriage return too. */
+     the C library's text mode would end it in a carriage return too. */
   _setmode (_fileno (stdout), _O_BINARY);
   parent_pid = (pid_t) getpid ();
   if (argc >= 2 && strcmp (argv[1], "base") == 0)

@@ -63,7 +63,7 @@ let
   gccNativeRoot = "pkgs.gcc-native-x86_64";
   gccX8664Root = "pkgs.gcc-x86_64";
   gccLatestRoot = "pkgs.gcc-latest";
-  headersRoot = "pkgs.mingw-w64-headers-latest";
+  headersRoot = "pkgs.mingw-w64-headers-x86_64";
   crtRoot = "pkgs.mingw-w64-crt-x86_64";
   binutilsRoot = "pkgs.binutils";
   binutilsX8664Root = "pkgs.binutils-x86_64";
@@ -84,6 +84,7 @@ let
   ];
   roots = builtBefore ++ [
     gccNativeRoot
+    "gcc-native-x86_64.c-library"
     "gcc-native-x86_64.hello-c"
     "gcc-native-x86_64.hello-cxx"
     "gcc-native-x86_64.stamps"
@@ -111,6 +112,7 @@ runTests (
     };
     names =
       [
+        "c-library.sh"
         "gcc-${version}"
         "hello-c.sh"
         "hello-cxx.sh"
@@ -122,6 +124,7 @@ runTests (
           "${name}-builder"
         ])
         [
+          "gcc-native-x86_64-c-library"
           "gcc-native-x86_64-hello-c"
           "gcc-native-x86_64-hello-cxx"
           "gcc-native-x86_64-stamps"

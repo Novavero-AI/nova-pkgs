@@ -1,6 +1,6 @@
-/* io.c -- descriptors and files for bash on MinGW-w64 and msvcrt.
+/* io.c -- descriptors and files for bash on MinGW-w64 and the UCRT.
 
-   msvcrt keeps a descriptor's open flags and its Windows handle, but not
+   The UCRT keeps a descriptor's open flags and its Windows handle, but not
    the two things POSIX adds that a spawned program depends on: whether the
    descriptor closes on exec, and whether writes append.  The table here
    keeps both for every descriptor bash opens or duplicates, so that
@@ -12,13 +12,13 @@
    text mode, since a line typed there ends in CR LF, and NUL with it, which
    _isatty takes for one and which has nothing to convert.  Every file also
    opens with the sharing POSIX gives, which includes deleting and renaming
-   it while a descriptor holds it open.  msvcrt's open leaves that out, and
+   it while a descriptor holds it open.  The UCRT's open leaves that out, and
    bash unlinks the file of a here-document or a ${ command; } while it
    holds the file open.
 
    bash asks for a stdout and a stderr that send out each line as it ends,
    and counts on it where it puts a redirection back without flushing
-   stderr.  msvcrt buffers a stream in full when asked for that, and writes
+   stderr.  The UCRT buffers a stream in full when asked for that, and writes
    a stream with no buffer, as it starts stderr, one character at a time.
    So the calls that write to a stream go through w32_end_line, which sends
    out a line in one write. */
@@ -57,7 +57,7 @@
 #undef fstat
 #undef mkdir
 
-/* The size msvcrt gives a pipe's buffer when bash makes one. */
+/* The size the UCRT gives a pipe's buffer when bash makes one. */
 #define PIPE_BUFFER_BYTES 65536
 
 /* What stderr holds of a line that has not ended, which bash's own buffer
@@ -84,7 +84,7 @@
    bound stops a directory that answers EEXIST for every name. */
 #define TEMP_NAME_TRIES 100
 
-/* A descriptor's flags beyond msvcrt's own. */
+/* A descriptor's flags beyond the UCRT's own. */
 #define FD_FLAG_CLOEXEC 0x1
 #define FD_FLAG_APPEND 0x2
 
@@ -94,6 +94,24 @@ static int
 valid_fd (int fd)
 {
   return fd >= 0 && fd < W32_MAX_FDS;
+}
+
+/* FD, a descriptor the UCRT has just made, with FLAGS in the table, or -1
+   where the UCRT made none.  One the table has no room for is closed, with
+   errno EMFILE: no program and no copy of the shell would be given it. */
+static int
+new_fd (int fd, int flags)
+{
+  if (fd < 0)
+    return -1;
+  if (!valid_fd (fd))
+    {
+      _close (fd);
+      errno = EMFILE;
+      return -1;
+    }
+  fd_flags[fd] = flags;
+  return fd;
 }
 
 /* Whether FD closes when a program is spawned. */
@@ -146,7 +164,7 @@ device_fd (const char *path)
   return (int) n;
 }
 
-/* The mask msvcrt applies to the mode of a file it creates, as w32_umask
+/* The mask the UCRT applies to the mode of a file it creates, as w32_umask
    set it. */
 static int
 current_umask (void)
@@ -195,10 +213,10 @@ w32_errno_from_error (DWORD error)
     }
 }
 
-/* Open PATH as msvcrt's _open does for FLAGS, with ATTRIBUTES for a file it
-   creates, but with OPEN_SHARE_MODE: no other open, delete or rename of the
-   file fails for this descriptor.  The descriptor is binary, is not
-   inherited by a program msvcrt starts, and appends where FLAGS says and
+/* Open PATH as the UCRT's _open does for FLAGS, with ATTRIBUTES for a file
+   it creates, but with OPEN_SHARE_MODE: no other open, delete or rename of
+   the file fails for this descriptor.  The descriptor is binary, is not
+   inherited by a program the UCRT starts, and appends where FLAGS says and
    the file is on a disk, as _open has it.  FLAGS beyond the access mode,
    O_CREAT, O_EXCL, O_TRUNC and O_APPEND, O_NONBLOCK among them, have no
    effect.  Returns the descriptor, or -1 with errno set. */
@@ -250,13 +268,11 @@ open_shared (const char *path, int flags, DWORD attributes)
       CloseHandle (handle);
       return -1;
     }
-  if (valid_fd (fd))
-    fd_flags[fd] = (flags & O_APPEND) ? FD_FLAG_APPEND : 0;
-  return fd;
+  return new_fd (fd, (flags & O_APPEND) ? FD_FLAG_APPEND : 0);
 }
 
 /* A file open creates is read-only where its mode, less the mask, gives the
-   owner no write, as msvcrt makes it. */
+   owner no write, as the UCRT makes it. */
 static DWORD
 created_attributes (int flags, int mode)
 {
@@ -349,24 +365,24 @@ w32_close (int fd)
 int
 w32_dup (int fd)
 {
-  int nfd;
-
-  nfd = _dup (fd);
-  if (nfd >= 0 && valid_fd (nfd))
-    fd_flags[nfd] = w32_append (fd) ? FD_FLAG_APPEND : 0;
-  return nfd;
+  return new_fd (_dup (fd), w32_append (fd) ? FD_FLAG_APPEND : 0);
 }
 
-/* msvcrt's _dup2 answers 0, where POSIX's answers the new descriptor. */
+/* The UCRT's _dup2 answers 0, where POSIX's answers the new descriptor, and
+   takes a descriptor the table has no room for. */
 int
 w32_dup2 (int from, int to)
 {
+  if (!valid_fd (to))
+    {
+      errno = EBADF;
+      return -1;
+    }
   if (from == to)
     return (_get_osfhandle (from) == -1) ? -1 : to;
   if (_dup2 (from, to) != 0)
     return -1;
-  if (valid_fd (to))
-    fd_flags[to] = w32_append (from) ? FD_FLAG_APPEND : 0;
+  fd_flags[to] = w32_append (from) ? FD_FLAG_APPEND : 0;
   return to;
 }
 
@@ -375,16 +391,23 @@ w32_pipe (int fds[2])
 {
   if (_pipe (fds, PIPE_BUFFER_BYTES, O_BINARY | O_NOINHERIT) != 0)
     return -1;
-  if (valid_fd (fds[0]))
-    fd_flags[fds[0]] = 0;
-  if (valid_fd (fds[1]))
-    fd_flags[fds[1]] = 0;
+  if (new_fd (fds[0], 0) < 0)
+    {
+      _close (fds[1]);
+      return -1;
+    }
+  if (new_fd (fds[1], 0) < 0)
+    {
+      w32_close (fds[0]);
+      errno = EMFILE;
+      return -1;
+    }
   return 0;
 }
 
 /* A pipe has no position, which bash finds out with lseek before it reads:
    from a pipe it takes a byte at a time, and leaves what follows a command
-   or a line for the next reader.  msvcrt's lseek succeeds on one. */
+   or a line for the next reader.  The UCRT's lseek succeeds on one. */
 off_t
 w32_lseek (int fd, off_t offset, int whence)
 {
@@ -549,7 +572,7 @@ starts_as_program (const char *path)
     && ((magic[0] == '#' && magic[1] == '!') || (magic[0] == 'M' && magic[1] == 'Z'));
 }
 
-/* msvcrt's answer, owned by the process's id, with the owner's bits
+/* The UCRT's answer, owned by the process's id, with the owner's bits
    copied to the group's and others', and a program's execute bits. */
 static void
 fix_stat (const char *path, struct stat *st)
@@ -598,7 +621,7 @@ w32_mkdir (const char *path, mode_t mode)
   return _mkdir (path);
 }
 
-/* F_OK, R_OK and W_OK as msvcrt answers them; X_OK as w32_stat does. */
+/* F_OK, R_OK and W_OK as the UCRT answers them; X_OK as w32_stat does. */
 int
 w32_access (const char *path, int mode)
 {
@@ -675,6 +698,21 @@ tcsetattr (int fd, int when, const struct termios *t)
   return -1;
 }
 
+/* The UCRT's own way to a stream's buffer, whose fields a FILE does not
+   show: where the buffer starts, where its next byte goes and how many it
+   has room for.  MinGW-w64 has it in its import library and in no header. */
+extern errno_t __cdecl _get_stream_buffer_pointers (FILE *, char ***, char ***, int **);
+
+/* Whether the last byte STREAM's buffer holds ends a line. */
+static int
+holds_ended_line (FILE *stream)
+{
+  char **start, **next;
+
+  return _get_stream_buffer_pointers (stream, &start, &next, 0) == 0
+    && *next > *start && (*next)[-1] == '\n';
+}
+
 /* The end of each call of bash's that writes to STREAM (externs.h).  RESULT
    is the call's own.  A line that the shell cannot write to a pipe whose
    reader has gone raises SIGPIPE at once. */
@@ -682,7 +720,7 @@ int
 w32_end_line (FILE *stream, int result)
 {
   if ((stream == stdout || stream == stderr)
-      && stream->_ptr > stream->_base && stream->_ptr[-1] == '\n'
+      && holds_ended_line (stream)
       && fflush (stream) != 0)
     w32_check_broken_pipe (fileno (stream));
   return result;

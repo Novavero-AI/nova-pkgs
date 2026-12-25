@@ -1,5 +1,5 @@
 /* misc.c -- the rest of what bash calls by its POSIX or BSD name and
-   MinGW-w64 on msvcrt lacks. */
+   MinGW-w64 on the UCRT lacks. */
 
 #include <errno.h>
 #include <io.h>

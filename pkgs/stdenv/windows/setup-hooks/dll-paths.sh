@@ -16,7 +16,10 @@
 # itself, then in the bin and lib directories of each dependency the build
 # runs on its host, without regard to case:
 #
-#   - a DLL of Windows (isSystemDll, bundle-dlls.sh) keeps its name
+#   - msvcrt.dll fails the build: the stdenv links the UCRT, and a program with
+#     both has two heaps and two tables of open files, so what it allocates or
+#     opens with one library, the other cannot free, read or write
+#   - any other DLL of Windows (isSystemDll, bundle-dlls.sh) keeps its name
 #   - a DLL found once is imported by its path
 #   - a DLL found nowhere, or in more than one place, fails the build,
 #     naming the file, the DLL and where it was found
@@ -172,6 +175,10 @@ dllPaths() {
       IFS=$'\t' read -r kind slot linked current <<< "$line"
       [[ $kind == static || $kind == delayed ]] || continue
       [[ $slot == slot ]] || continue
+      [[ ${linked,,} != msvcrt.dll ]] || {
+        echo "fixup: $name imports msvcrt.dll, a C library beside the stdenv's, which is the UCRT" >&2
+        exit 1
+      }
       [[ $current != [A-Za-z]:[\\/]* ]] || continue
       ! isSystemDll "$linked" || continue
       [[ -z ${written["${linked,,}"]-} ]] || continue

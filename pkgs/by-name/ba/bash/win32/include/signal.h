@@ -1,10 +1,10 @@
-/* signal.h -- msvcrt's, with the rest of the POSIX signal interface.
+/* signal.h -- the UCRT's, with the rest of the POSIX signal interface.
 
-   msvcrt raises SIGINT, SIGILL, SIGFPE, SIGSEGV, SIGTERM, SIGBREAK and
+   The UCRT raises SIGINT, SIGILL, SIGFPE, SIGSEGV, SIGTERM, SIGBREAK and
    SIGABRT.  The signals added here are numbered as Linux numbers them
    wherever that number is free, are delivered only by the shell itself
    (kill and raise of its own pid), and so let bash's tables name them.
-   msvcrt already uses 21 and 22, Linux's SIGTTIN and SIGTTOU, so the job
+   The UCRT already uses 21 and 22, Linux's SIGTTIN and SIGTTOU, so the job
    control signals are left undefined, as bash expects on a system without
    job control. */
 

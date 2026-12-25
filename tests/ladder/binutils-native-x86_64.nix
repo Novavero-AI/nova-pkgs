@@ -1,6 +1,6 @@
 # The package set's binutils-native-x86_64, as the native x86_64 (Windows) CI
 # jobs build it.  Each check has busybox's sh run a script that writes
-# lines to its output, without the carriage returns msvcrt's text-mode
+# lines to its output, without the carriage returns the C library's text-mode
 # files end a line with, which CI compares with the file of this directory
 # named for it.  A step that fails leaves its lines out.
 #
@@ -14,12 +14,12 @@
 # target are the same, and then what makes these tools the native ones,
 # for each of as.exe and ld.exe: the machine and optional header magic of
 # its PE header, 0x8664 and 0x20b, an x86_64 PE32+ image, where
-# binutils-x86_64's are i386 PE32; KERNEL32.dll and msvcrt.dll, which
-# every MinGW-w64 program imports, among the DLLs it imports, so that the
-# count after them is known to read its import table; and how many of
-# those DLLs are GCC's runtime libraries, winpthreads or mcfgthreads,
-# which is none, since gcc-x86_64's libgcc and these tools' libraries are
-# static.
+# binutils-x86_64's are i386 PE32; KERNEL32.dll and the UCRT's API
+# set for a program's start, which every MinGW-w64 program imports, among the
+# DLLs it imports, so that the count after them is known to read its import
+# table; and how many of those DLLs are msvcrt.dll, GCC's runtime libraries,
+# winpthreads or mcfgthreads, which is none, since gcc-x86_64 links the UCRT
+# and its libgcc and these tools' libraries are static.
 #
 # stamps lists every program and DLL binutils-native-x86_64 installs with
 # the TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
@@ -85,8 +85,8 @@ let
       for program in bin/as.exe bin/ld.exe; do
         (cd "$2" && pe_header "$program")
         imports=$(cd "$2" && "$bin/objdump.exe" -p "$program" | tr -d '\r' | grep "DLL Name")
-        printf '%s\n' "$imports" | grep -i -e "kernel32.dll$" -e "msvcrt.dll$" | sort -u
-        echo "$program imports of GCC's runtime, winpthreads or mcfgthreads: $(printf '%s\n' "$imports" | grep -c -i -e libgcc -e libstdc -e libssp -e libatomic -e libgomp -e libquadmath -e libwinpthread -e libmcfgthread)"
+        printf '%s\n' "$imports" | grep -i -e "kernel32.dll$" -e "api-ms-win-crt-runtime-l1-1-0.dll$" | sort -u
+        echo "$program imports of msvcrt.dll, GCC's runtime, winpthreads or mcfgthreads: $(printf '%s\n' "$imports" | grep -c -i -e msvcrt.dll -e libgcc -e libstdc -e libssp -e libatomic -e libgomp -e libquadmath -e libwinpthread -e libmcfgthread)"
       done
     } | tr -d '\r' > "$out"
   '';

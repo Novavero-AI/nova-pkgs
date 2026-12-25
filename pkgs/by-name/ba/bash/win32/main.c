@@ -46,7 +46,7 @@ struct start
    the bounds the thread now holds, so a handler registered by main's
    own caller is never found and the exception would end the process
    with its raw status.  The scope is _gnu_exception_handler, mingw's
-   filter, which runs the handler msvcrt's signal holds for SIGSEGV,
+   filter, which runs the handler the UCRT's signal holds for SIGSEGV,
    SIGILL and SIGFPE and resumes the shell, or answers that it has none,
    and then the exception ends the process as before.  The two assembly
    statements put the scope's labels around the call and register the

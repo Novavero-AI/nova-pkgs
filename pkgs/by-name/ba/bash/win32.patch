@@ -484,7 +484,7 @@
  #endif
  
 +#if defined (_WIN32)
-+/* msvcrt buffers no stream by lines, so each call that writes to a stream
++/* The UCRT buffers no stream by lines, so each call that writes to a stream
 +   ends with w32_end_line, which sends out a line of stdout or stderr that
 +   the call has ended (win32/io.c). */
 +#include <stdio.h>
@@ -767,7 +767,7 @@
 +#elif defined (_WIN32)
 +      /* The drive, its colon and the separator after them are the root.
 +	 Without that the colon is a path element, and the check that each
-+	 element exists stats a bare `X:', which msvcrt does not find.  A
++	 element exists stats a bare `X:', which the UCRT does not find.  A
 +	 bare `X:' or `X:name' is relative to the drive's working directory
 +	 on Windows, so it is no root, and cd's fallback to chdir handles it
 +	 in default mode.  After `X:', result[2] is at worst the NUL. */
