@@ -52,11 +52,12 @@ list to update, and `nova-nix build . -A <name>` builds one.
 [Write your first package](docs/get-started/first-package.md) walks through
 one, and [Bootstrap](docs/bootstrap.md) describes the toolchain underneath.
 
-A library also has its names in `pkgs/library-names.json`, which gives the
+A package also has its names in `pkgs/library-names.json`, which gives the
 package of each name a CMake project can use: under `cmake` what `find_package`
-takes, under `pkg-config` its modules, and under `link` what the linker's `-l`
-takes. The file is made from what the packages install. With a new library,
-make it again, on Windows:
+takes, under `pkg-config` its modules, under `link` what the linker's `-l`
+takes, and under `program` what `find_program` looks for. The file is made from
+what the packages install. With a new library or program, make it again, on
+Windows:
 
 ```console
 $ cp "$(nova-nix build tests/ladder/pkg-config.nix -A names --no-out-link)" pkgs/library-names.json

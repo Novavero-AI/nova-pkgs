@@ -11,7 +11,8 @@
 #   refusal  why there is none, or
 #   names    the package of each name that a project gives a library, in the
 #            sets cmake, pkg-config and link, or null where CMake finds the
-#            library with the toolchain alone, and
+#            library with the toolchain alone, and of each program, in the set
+#            program, and
 #   files    the text of each file that cmake-look.sh writes, by its path
 #
 # A released nova-nix asks for the version that it reads.  This set answers
