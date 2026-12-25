@@ -2,10 +2,16 @@
 #
 # The plan that makes a Windows PC what the settings ask for, for the user who
 # is signed in: plain data, which `nova-nix pc` compares with the PC and
-# applies.  It names no package and builds nothing.
+# applies.
 #
 # settings is a set, or the path of a file that gives one:
 #
+#   packages                     a list of packages, whose programs the user's
+#                                Path finds: nova-nix builds or fetches them
+#                                before it changes anything, and adds the folder
+#                                bin of each at the end of the user's Path, as it
+#                                does those of environment.path.  It takes
+#                                nova-nix 0.23.0.0 or later
 #   files."PATH"                 a file in the user's profile folder, PATH being
 #                                below it: a path such as ./gitconfig, whose
 #                                file it is a copy of, or { text = "..."; }.
@@ -18,7 +24,8 @@
 #                                Windows replaces another that is named between
 #                                percent signs, such as %USERPROFILE%
 #   environment.path             a list of folders, added at the end of the
-#                                user's Path, which keeps the entries it has
+#                                user's Path, behind the entries it has, those of
+#                                an earlier switch among them
 #   registry."KEY"."NAME"        a value below HKEY_CURRENT_USER: a number is a
 #                                DWORD, a string a REG_SZ, a list of strings a
 #                                REG_MULTI_SZ, and for another type
@@ -50,6 +57,7 @@ let
     ;
   read = import ./read-settings.nix;
   inherit (read.types)
+    listOfPackages
     listOfStrings
     one
     setOf
@@ -73,6 +81,7 @@ let
   chosen = read {
     inherit settings;
     known = {
+      packages = listOfPackages;
       files = setOf file;
       environment = {
         variables = setOf string;
@@ -157,6 +166,13 @@ let
     inherit entry;
   }) chosen.environment.path;
 
+  packages = map (package: {
+    kind = "package";
+    path = package.outPath;
+    inherit (package) drvPath;
+    output = package.outputName;
+  }) chosen.packages;
+
   registryValues = concatLists (
     each (
       key:
@@ -199,5 +215,5 @@ in
 {
   # The form of the plan, which nova-nix reads by this name.
   form = "pc-1";
-  changes = files ++ variables ++ pathEntries ++ registryValues ++ namedValues;
+  changes = files ++ variables ++ pathEntries ++ packages ++ registryValues ++ namedValues;
 }

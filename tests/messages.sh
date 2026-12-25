@@ -200,6 +200,10 @@ pc "a list with something else than strings in it" \
   'environment.path = [ "C:\\a" ./folder ];' \
   "pkgs.pc: environment.path takes a list of strings, not a list with a path and a string in it"
 
+pc "a name of a package where the package goes" \
+  'packages = [ "hello" ];' \
+  "pkgs.pc: packages takes a list of packages, not a list with a string in it"
+
 pc "a package where a file goes" \
   'files."hello.exe" = (import ./default.nix { }).hello;' \
   'pkgs.pc: files."hello.exe" takes a path such as ./gitconfig or { text = "..."; }, not a package'

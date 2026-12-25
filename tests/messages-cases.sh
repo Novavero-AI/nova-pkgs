@@ -45,7 +45,7 @@ expect() {
   fi
 }
 
-expect 0 "all 33 cases passed" \
+expect 0 "all 34 cases passed" \
   "a nova-nix that refuses each case with its message passes" \
   1 "$(cat "$work/messages")"
 
@@ -57,7 +57,7 @@ expect 1 "FAIL  fetchzip refuses no URL: exited 1, and printed no line holding f
   "a nova-nix that refuses with another message fails the case" \
   1 "error: something else"
 
-expect 1 "33 of 33 cases failed" \
+expect 1 "34 of 34 cases failed" \
   "every case fails when nova-nix exits and says nothing of it" \
   1 ""
 
