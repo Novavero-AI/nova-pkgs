@@ -54,8 +54,8 @@ same() {
 }
 
 # run PROGRAM: what it prints from an empty directory, with only Windows' own
-# directories on PATH, which msvcrt's text mode ends each line of with a
-# carriage return.
+# directories on PATH, which the C library's text mode ends each line of with
+# a carriage return.
 run() {
   (cd "$work/empty" && PATH=$(cygpath -u "$SYSTEMROOT")/System32 "$1" 2>&1 || echo "exit $?") | tr -d '\r'
 }
@@ -71,7 +71,7 @@ dllpath=${program%/*}/${dllpath##*/}/bin/dllpath.exe
 # imports FILE: each import that is not Windows' own, as KIND NAME PATH with
 # the store directory and the hash left out, and the section's line.
 imports() {
-  "$dllpath" --list "$1" | tr '\\\t' '/ ' | grep -v -i -E '^static slot (kernel32|msvcrt|api-ms-win-[a-z0-9-]*)\.dll ' |
+  "$dllpath" --list "$1" | tr '\\\t' '/ ' | grep -v -i -E '^static slot (kernel32|api-ms-win-[a-z0-9-]*)\.dll ' |
     sed -E 's| [A-Za-z]:/[^ ]*/[0-9a-z]{32}-| |' | sort
 }
 

@@ -1,5 +1,5 @@
 hello from g++ 16.2.0, C++ 202002
-MinGW-w64 14.0.0 for msvcrt.dll 0x600
+MinGW-w64 14.0.0 for the C library 0x600
 rectangle 12
 square 25
 even squares 16 36, middle of sorted 4 5 6

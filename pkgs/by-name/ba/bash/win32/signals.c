@@ -1,9 +1,9 @@
-/* signals.c -- POSIX signal handling for bash on MinGW-w64 and msvcrt.
+/* signals.c -- POSIX signal handling for bash on MinGW-w64 and the UCRT.
 
-   msvcrt delivers its own signals (Ctrl+C as SIGINT, and SIGTERM, SIGBREAK,
+   The UCRT delivers its own signals (Ctrl+C as SIGINT, and SIGTERM, SIGBREAK,
    SIGABRT, SIGFPE, SIGILL and SIGSEGV) to one handler each, and resets it
    to the default before it calls it.  The handlers bash installs are kept
-   here, msvcrt calls a trampoline that reinstalls itself and runs them,
+   here, the UCRT calls a trampoline that reinstalls itself and runs them,
    and the process's mask holds back what bash blocks until it unblocks it.
    The other signals reach the shell only from itself, by kill or raise of
    its own pid, and SIGPIPE where a write fails because the pipe's reader
@@ -13,7 +13,7 @@
 
    A copy of the shell that fork.c starts takes the table of handlers and
    the mask, as a forked child does, and registers the handlers with its own
-   msvcrt, which has none.  What is pending is the process's own, and the
+   UCRT, which has none.  What is pending is the process's own, and the
    copy starts with none. */
 
 #include <errno.h>
@@ -64,7 +64,7 @@ bit (int sig)
   return (sigset_t) 1 << sig;
 }
 
-/* Whether msvcrt raises SIG itself. */
+/* Whether the UCRT raises SIG itself. */
 static int
 crt_signal (int sig)
 {
@@ -114,8 +114,8 @@ trampoline (int sig)
   deliver (sig);
 }
 
-/* Register SIG's handler with msvcrt, which raises the signals crt_signal
-   names: the trampoline for a handler of bash's, and msvcrt's own
+/* Register SIG's handler with the UCRT, which raises the signals crt_signal
+   names: the trampoline for a handler of bash's, and the UCRT's own
    treatment of the two actions it has. */
 static void
 register_with_crt (int sig)
@@ -200,7 +200,7 @@ sigprocmask (int how, const sigset_t *set, sigset_t *old)
 }
 
 /* The mask is MASK while what is pending under it is delivered.  No
-   signal from outside the shell but msvcrt's arrives while it waits, so it
+   signal from outside the shell but the UCRT's arrives while it waits, so it
    waits no longer than that. */
 int
 sigsuspend (const sigset_t *mask)
@@ -343,10 +343,10 @@ kill (pid_t pid, int sig)
    pipe whose reader has gone, with SIGPIPE, and where the process ignores
    or blocks the signal the write fails with EPIPE.  Windows sends no
    signal, so the shell delivers it to itself where the failure was a pipe
-   with no reader, which msvcrt records in _doserrno as ERROR_NO_DATA or
+   with no reader, which the UCRT records in _doserrno as ERROR_NO_DATA or
    ERROR_BROKEN_PIPE, and sets errno to EPIPE for a process that goes on.
-   The call has to follow the write, before another msvcrt call replaces
-   _doserrno. */
+   The call has to follow the write, before another call of the UCRT's
+   replaces _doserrno. */
 void
 w32_check_broken_pipe (int fd)
 {

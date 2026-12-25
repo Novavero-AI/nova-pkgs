@@ -1,5 +1,5 @@
 hello from gcc 16.2.0, C 202311
-MinGW-w64 14.0.0 for msvcrt.dll 0x600
+MinGW-w64 14.0.0 for the C library 0x600
 constexpr 42, typeof 42, twice 84, nullptr 1, bool 1, enum 200 of size 1
 1234567890123 / -1000 = -1234567890 remainder 123
 0xffffffffffffffff0000

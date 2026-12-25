@@ -1707,6 +1707,16 @@ jobs:
         shell: bash
         run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" binutils-x86_64 link stamps
 
+      # MinGW-w64 v14.0.0's headers for x86_64-w64-mingw32, configured for the
+      # UCRT and installed in the seed stdenv, timed.
+      - name: Build mingw-w64-headers-x86_64
+        shell: bash
+        run: |
+          set -euo pipefail
+          start=$SECONDS
+          "$RUNNER_TEMP/bin/nova-nix.exe" build . -A mingw-w64-headers-x86_64
+          echo "== mingw-w64-headers-x86_64 built in $((SECONDS - start)) s"
+
       # GCC 16.2.0's C compiler and libgcc for x86_64-w64-mingw32, with GMP,
       # MPFR and MPC built in its tree, configured, compiled and installed
       # in the seed stdenv by gcc-latest, with libgcc compiled by the
@@ -1916,10 +1926,10 @@ jobs:
       # check writes, then the machine and optional header magic od reads
       # from as.exe's and ld.exe's own PE headers, the Windows DLLs every
       # MinGW-w64 program imports among those the two import, and how many
-      # they import of GCC's or winpthreads'; stamps writes every program
-      # and DLL the rung installs with the time stamp its PE header
-      # carries.  The lines are compared with the file of tests/ladder named
-      # for the check, which is what the formats and the configuration
+      # they import of msvcrt.dll, GCC's or winpthreads'; stamps writes
+      # every program and DLL the rung installs with the time stamp its PE
+      # header carries.  The lines are compared with the file of tests/ladder
+      # named for the check, which is what the formats and the configuration
       # define them to be, each time stamp 0, for the reason gcc46-cxx's
       # are.
       - name: binutils-native-x86_64 links an x86_64 and an i386 program that run
@@ -1939,22 +1949,24 @@ jobs:
           "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gcc-native-x86_64
           echo "== gcc-native-x86_64 built in $((SECONDS - start)) s"
 
-      # busybox's sh runs tests/ladder/gcc-native-x86_64.nix's three scripts.
+      # busybox's sh runs tests/ladder/gcc-native-x86_64.nix's four scripts.
       # The two hello scripts have gcc and g++ by their own names compile
       # and link gcc-x86_64's checks' C and C++ programs, each with no flag
       # naming a directory, and run them, and each writes what that check
       # writes, then the machine and optional header magic od reads from the
       # driver's and the compiler proper's own PE headers, the Windows DLLs
       # every MinGW-w64 program imports among those the two import, and how
-      # many they import of GCC's or winpthreads'.  stamps writes every
+      # many they import of msvcrt.dll, GCC's or winpthreads'.  c-library has
+      # a program ask the C library for what msvcrt.dll answers wrongly, and
+      # writes whether each answer is right.  stamps writes every
       # program and DLL the rung installs with the time stamp its PE header
       # carries.  The lines are compared with the file of tests/ladder named
       # for the check, which is what the C and C++ standards, the formats
       # and the configuration define them to be, each time stamp 0, for the
       # reason gcc46-cxx's are.
-      - name: gcc-native-x86_64 links a C and a C++ program that run
+      - name: gcc-native-x86_64 links a C and a C++ program that run, against the UCRT
         shell: bash
-        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-native-x86_64 hello-c hello-cxx stamps
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-native-x86_64 hello-c hello-cxx c-library stamps
 
       - *hand-over-store
       - *record-nar-hashes
@@ -2171,12 +2183,12 @@ jobs:
       - *take-unchanged-rungs
 
       # The stdenv's builds run in a time zone west of UTC from here on.
-      # There msvcrt gives -1 as the time of each file in the store, which
+      # There the UCRT gives -1 as the time of each file in the store, which
       # the stdenv's GNU make has to take as the oldest time, not the
       # newest; on the runner's own UTC the store's times read as they are,
       # and a make that misread -1 would pass here unseen.
       # .github/bootstrap/epoch-time.ps1, run in a process started after the
-      # zone is set, shows msvcrt giving -1, so the check on Hello's build
+      # zone is set, shows the UCRT giving -1, so the check on Hello's build
       # below is one that can fail.
       - name: Run the stdenv's builds west of UTC
         shell: pwsh
@@ -2184,7 +2196,7 @@ jobs:
           tzutil /s "Eastern Standard Time"
           if ($LASTEXITCODE -ne 0) { throw "tzutil could not set the time zone" }
           pwsh -NoProfile -File .github/bootstrap/epoch-time.ps1
-          if ($LASTEXITCODE -ne 0) { throw "msvcrt does not give -1 for the store's time in this zone" }
+          if ($LASTEXITCODE -ne 0) { throw "the UCRT does not give -1 for the store's time in this zone" }
 
       # makeBinaryWrapper, the wrappers it makes for the stdenv, the stdenv,
       # and GNU Hello built with it:
@@ -2214,7 +2226,7 @@ jobs:
           fi
 
       # hello prints its greeting, or the one --greeting gives it, and its
-      # version, each line ending in a carriage return, as msvcrt's
+      # version, each line ending in a carriage return, as the C library's
       # text-mode stdout writes it.  Each greeting is checked against bytes
       # the runner's own printf writes, and the first line of --version
       # with its carriage return removed.
@@ -2403,11 +2415,11 @@ jobs:
       # What each package is for: sed substitutes and names its version;
       # zlib installs its DLL, import library, static library and header,
       # and libgreet its library and header; greeter prints libgreet's
-      # greeting.  A program's lines end in a carriage return, as msvcrt's
-      # text-mode stdout writes them, which is removed before a line is
-      # compared.  Each check reads its program's output through a pipe into
-      # the step's own shell (lastpipe), so a failure reaches the step's exit
-      # status.
+      # greeting.  A program's lines end in a carriage return, as the C
+      # library's text-mode stdout writes them, which is removed before a line
+      # is compared.  Each check reads its program's output through a pipe
+      # into the step's own shell (lastpipe), so a failure reaches the step's
+      # exit status.
       - name: The four packages built with the stdenv work
         shell: bash
         run: |
@@ -2468,7 +2480,8 @@ jobs:
       # import it, so that a source that stops doing so does not leave the
       # check passing on nothing, without regard to case because MinGW-w64's
       # import library spells the name bcryptPrimitives.dll, and its line
-      # ends in a carriage return, as msvcrt's text-mode stdout writes it.
+      # ends in a carriage return, as the C library's text-mode stdout writes
+      # it.
       - name: A program importing bcryptprimitives.dll builds with the stdenv and runs
         shell: bash
         run: |

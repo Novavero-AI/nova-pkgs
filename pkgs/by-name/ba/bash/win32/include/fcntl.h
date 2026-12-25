@@ -1,4 +1,4 @@
-/* fcntl.h -- msvcrt's, with fcntl and the POSIX names of /dev.  open is
+/* fcntl.h -- the UCRT's, with fcntl and the POSIX names of /dev.  open is
    renamed to w32_open, which opens every file in binary mode, shared for
    deleting, and maps /dev/null, /dev/tty and /dev/fd/N (io.c says how). */
 
@@ -18,7 +18,7 @@
 
 #define FD_CLOEXEC	1
 
-/* A bit msvcrt's open does not use.  No descriptor here is non-blocking;
+/* A bit the UCRT's open does not use.  No descriptor here is non-blocking;
    w32_open drops the bit, and F_SETFL accepts and ignores it. */
 #define O_NONBLOCK	0x100000
 #define O_NDELAY	O_NONBLOCK

@@ -1,8 +1,8 @@
 # MinGW-w64's headers at v14.0.0, the C library's and the Windows API's
-# declarations: mingw-w64-crt-latest and mingw-w64-crt-x86_64 are compiled
-# against them, and the compilers after gcc10 are given them, for i686 and
-# x86_64 alike.  They are built as mingw-w64-headers is, which says why gcc10
-# and the compilers before it have an older release.
+# declarations: mingw-w64-crt-latest is compiled against them, and gcc-latest
+# is given them.  mingw-w64-headers-x86_64 is their build for the x86_64
+# compilers.  They are built as mingw-w64-headers is, which says why gcc10 and
+# the compilers before it have an older release.
 #
 # _WIN32_WINNT is configure's default, 0xa00, Windows 10.
 {
@@ -24,6 +24,6 @@ seedStdenv.mkDerivation {
 
   preConfigure = "cd mingw-w64-headers";
 
-  # The C library every rung links.  The default is the UCRT.
+  # The C library every i686 rung links.  The default is the UCRT.
   configureFlags = [ "--with-default-msvcrt=msvcrt" ];
 }

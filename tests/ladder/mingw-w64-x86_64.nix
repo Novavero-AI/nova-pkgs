@@ -1,7 +1,7 @@
 # The package set's mingw-w64-crt-x86_64, as the x86_64 (Windows) CI jobs
 # build it.  Each check has busybox's sh run a script that writes lines to
-# its output, without the carriage returns msvcrt's text-mode files end a
-# line with, which CI compares with the file of this directory named for
+# its output, without the carriage returns the C library's text-mode files end
+# a line with, which CI compares with the file of this directory named for
 # it.  A step that fails leaves its lines out.
 #
 # crt pins what the runtime installs, as tests/ladder/mingw-w64-latest.nix's
@@ -16,14 +16,14 @@
 # hello has gcc-core-x86_64's driver compile hello.c and link it against
 # this runtime, given its directories as tests/ladder/mingw-w64-latest.nix's
 # hello gives gcc10 the i686 runtime's, and run it.  The program is that
-# check's, for x86_64: it prints the release and the msvcrt.dll version the
-# headers name, and calls gettimeofday, _recalloc and _byteswap_ushort,
-# each compiled into the runtime's libraries.  The script writes what the
-# program prints and its exit status, the DLLs it imports, which are
-# msvcrt.dll and kernel32.dll alone, the three functions in its symbol
-# table, each with no underscore before it, how many debugging sections it
-# has, which is none, and the machine and optional header magic of its PE
-# header, which od reads from the file and not binutils.  The answer,
+# check's, for x86_64: it prints the release and the C library's version the
+# headers name, 0xe00 for the UCRT, and calls gettimeofday, _recalloc and
+# _byteswap_ushort, each compiled into the runtime's libraries.  The script
+# writes what the program prints and its exit status, the DLLs it imports,
+# which are kernel32.dll and the UCRT's API sets alone, the three functions in
+# its symbol table, each with no underscore before it, how many debugging
+# sections it has, which is none, and the machine and optional header magic of
+# its PE header, which od reads from the file and not binutils.  The answer,
 # tests/ladder/mingw-w64-x86_64-hello-answer.txt, is derived: the program's
 # lines are what MinGW-w64's headers and sources define it to print, the
 # DLLs, symbols and sections follow from the configuration, and 0x8664
@@ -34,7 +34,7 @@ let
     busybox-w32
     binutils-x86_64
     gcc-core-x86_64
-    mingw-w64-headers-latest
+    mingw-w64-headers-x86_64
     mingw-w64-crt-x86_64
     ;
   inherit (stage0-pe32) writeText;
@@ -78,7 +78,7 @@ let
       int *numbers = calloc (2, sizeof *numbers);
       int *grown;
 
-      printf ("hello from MinGW-w64 %s for msvcrt.dll 0x%x\n", __MINGW64_VERSION_STR, __MSVCRT_VERSION__);
+      printf ("hello from MinGW-w64 %s for the C library 0x%x\n", __MINGW64_VERSION_STR, __MSVCRT_VERSION__);
       printf ("gettimeofday returns %d, within a second of time: %d\n", got, then - now.tv_sec <= 1 && now.tv_sec - then <= 1);
       numbers[0] = 1;
       numbers[1] = 2;
@@ -109,6 +109,6 @@ in
   '';
 
   hello = kaem.runCommand "mingw-w64-x86_64-hello" { } ''
-    ${busybox-w32}/bin/busybox.exe sh ${helloScript} ''${out} ${gcc-core-x86_64} ${mingw-w64-headers-latest} ${mingw-w64-crt-x86_64} ${binutils-x86_64}
+    ${busybox-w32}/bin/busybox.exe sh ${helloScript} ''${out} ${gcc-core-x86_64} ${mingw-w64-headers-x86_64} ${mingw-w64-crt-x86_64} ${binutils-x86_64}
   '';
 }

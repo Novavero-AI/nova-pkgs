@@ -90,7 +90,7 @@ int
 main ()
 {
   std::cout << std::format ("{} {}.{}.{}, C++ {}", greeting, __GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__, __cplusplus) << std::endl;
-  std::cout << std::format ("MinGW-w64 {} for msvcrt.dll {:#x}", __MINGW64_VERSION_STR, __MSVCRT_VERSION__) << std::endl;
+  std::cout << std::format ("MinGW-w64 {} for the C library {:#x}", __MINGW64_VERSION_STR, __MSVCRT_VERSION__) << std::endl;
 
   std::vector<std::unique_ptr<Shape>> shapes;
   shapes.push_back (std::make_unique<Rectangle> (3, 4));

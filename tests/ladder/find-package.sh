@@ -21,8 +21,8 @@ mkdir "$work/empty"
 status=0
 
 # run ATTR PATTERN: builds ATTR, whose bin is to hold its program alone, and
-# runs that, whose output, less the carriage return msvcrt ends a line with, is
-# to match the extended regular expression PATTERN whole.
+# runs that, whose output, less the carriage return the C library ends a line
+# with, is to match the extended regular expression PATTERN whole.
 run() {
   local out held got
   if ! out=$("$nova_nix" build "$nix" -A "$1" 2> "$work/log" | tail -n 1); then

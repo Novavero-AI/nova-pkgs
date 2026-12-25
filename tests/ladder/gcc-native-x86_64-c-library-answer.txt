@@ -1,0 +1,14 @@
+strtod nan: right
+strtod inf: right
+strtod 0x1p3: right
+strftime %F %T: right
+strftime %G-W%V-%u: right
+strftime %z: right
+pow (1.0001, 10000): right
+pow (10, k): 0 of 616 off by more than one unit
+sin (1e22): right
+cos (1e22): right
+fma: right
+printf %Lf: right
+scanf %Lf: right
+c-library.exe exits 0

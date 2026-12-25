@@ -1,15 +1,15 @@
 # The package set's gcc-x86_64, as the GCC 16 x86_64 (Windows) CI jobs build
 # it.  Each check has busybox's sh run a script that writes lines to its
-# output, without the carriage returns msvcrt's text-mode files end a line
-# with, which CI compares with the file of this directory named for it.  A
-# step that fails leaves its lines out.
+# output, without the carriage returns the C library's text-mode files end a
+# line with, which CI compares with the file of this directory named for it.
+# A step that fails leaves its lines out.
 #
 # hello-c has the C driver compile hello.c and link it, with no flag
 # naming a directory, into a program that runs, and writes the
 # configuration gcc -v prints, in brackets, and its thread model.  The
 # program is tests/ladder/gcc-latest.nix's, for x86_64: it prints the
-# compiler's version and default C standard, the release and msvcrt.dll
-# version of the MinGW-w64 headers the compiler reads, C23's constexpr,
+# compiler's version and default C standard, the release of the MinGW-w64
+# headers the compiler reads and the C library's version, C23's constexpr,
 # nullptr, bool, typeof and an enumeration with a fixed underlying type,
 # the sizes of a pointer, a long, a long long and a long double, which
 # x86_64 Windows makes 8, 4, 8 and 16 bytes, a 128-bit division and
@@ -24,8 +24,8 @@
 # one unwound through four frames, which on x86_64 unwind through SEH.
 #
 # Each script writes what its program prints and its exit status, the
-# DLLs the program imports, which are msvcrt.dll and kernel32.dll alone
-# since libgcc and libstdc++ are static, functions of libgcc's (and for
+# DLLs the program imports, which are kernel32.dll and the UCRT's API sets
+# alone since libgcc and libstdc++ are static, functions of libgcc's (and for
 # C++ libsupc++'s and libstdc++'s) in its symbol table, each with no
 # underscore before it, how many CodeView entries its debug directory
 # holds, which is none with no build ID, how many debugging sections it

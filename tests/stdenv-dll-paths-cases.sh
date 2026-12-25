@@ -193,10 +193,20 @@ section="section 3 301"
 
 new_case
 pe "$out/bin/a.exe" "$section" "static slot Foo.dll" "static slot KERNEL32.dll"
-pe "$case_dir/foo/bin/foo.dll" "$section" "static slot msvcrt.dll"
+pe "$case_dir/foo/bin/foo.dll" "$section" "static slot api-ms-win-crt-stdio-l1-1-0.dll"
 inputs=("$case_dir/foo")
 passes "an import is written with its path, found without regard to case, and Windows' own is not" bin/a.exe \
   "section 3 301" "static slot Foo.dll foo/bin/foo.dll" "static slot KERNEL32.dll KERNEL32.dll"
+
+new_case
+pe "$out/bin/a.exe" "$section" "static slot KERNEL32.dll" "static slot MSVCRT.dll"
+fails "a second C library fails" \
+  "bin/a.exe imports msvcrt.dll, a C library beside the stdenv's, which is the UCRT"
+
+new_case
+pe "$out/bin/a.exe" "section none" "static none msvcrt.dll"
+passes "but not in a file linked without the section, such as a prebuilt program" bin/a.exe \
+  "section none" "static none msvcrt.dll msvcrt.dll"
 
 new_case
 pe "$out/bin/a.exe" "$section" "static slot foo.dll" "static slot bar.dll"

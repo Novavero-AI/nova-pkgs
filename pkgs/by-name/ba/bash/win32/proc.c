@@ -1,11 +1,11 @@
-/* proc.c -- processes for bash on MinGW-w64 and msvcrt.
+/* proc.c -- processes for bash on MinGW-w64 and the UCRT.
 
    Windows has no fork.  A program bash runs is started with
    CreateProcess by w32_spawnve, from the shell itself once it has made
    the program's pipes and redirections its own descriptors, and the
    program inherits exactly the descriptors it would on POSIX: those that
    do not close on exec and that the caller does not exclude.  They reach
-   it as msvcrt passes descriptors to a child, in STARTUPINFO's
+   it as the UCRT passes descriptors to a child, in STARTUPINFO's
    lpReserved2, and as its standard handles, so a program built on any C
    runtime finds its standard input and output.  The handles it inherits
    are listed, so no other handle of the shell's reaches it.  A copy of the
@@ -37,7 +37,7 @@
 
 extern int w32_append (int);
 
-/* msvcrt's descriptor flags in lpReserved2. */
+/* The UCRT's descriptor flags in lpReserved2. */
 #define CRT_FOPEN 0x01
 #define CRT_FAPPEND 0x20
 #define CRT_FPIPE 0x08
@@ -312,7 +312,7 @@ close_handles (HANDLE *handles, int n)
 
 /* The descriptors of a process as it is told of them, and the handles it
    inherits.  Each open descriptor that KIND passes is duplicated as an
-   inheritable handle, which goes in lpReserved2 with the flags msvcrt
+   inheritable handle, which goes in lpReserved2 with the flags the UCRT
    reads, and in the list of handles the process inherits, so that no other
    handle of the shell's reaches it.  EXTRA holds NEXTRA more inheritable
    handles for that list.  Returns 0, or -1 with errno set and nothing made. */

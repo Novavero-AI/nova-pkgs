@@ -13,7 +13,8 @@ toolchain, no Cygwin or MSYS2 runtime, and no WSL or Wine. Two things stay
 trusted:
 
 - Windows itself: its kernel and its own DLLs, which the rungs import, such as
-  `ntdll.dll`, `kernel32.dll`, `msvcrt.dll`, `user32.dll` and `advapi32.dll`.
+  `ntdll.dll`, `kernel32.dll`, `msvcrt.dll`, `ucrtbase.dll`, `user32.dll` and
+  `advapi32.dll`.
 - The nova-nix executable, which evaluates the recipes, starts every builder,
   and runs two builders itself: `builtin:fetchurl`, which downloads a source,
   and `builtin:unpack`, which unpacks the first archives.
@@ -459,7 +460,7 @@ wrappers, and what the stdenv builds, are `x86_64-windows`.
 
 `x86_64-w64-mingw32` is MinGW-w64's own triple, the one its build guide
 configures binutils and GCC for, and the one nixpkgs'
-`mingw-msvcrt-x86_64` platform uses. GCC's configuration selects MinGW-w64's
+`mingw-ucrt-x86_64` platform uses. GCC's configuration selects MinGW-w64's
 features by the `w64` vendor, and takes a `mingw32` target with any other
 vendor for the older mingw.org runtime.
 
@@ -472,7 +473,27 @@ on.
 MinGW-w64 provides what GCC needs to write Windows programs: the C library's
 and the Windows API's headers, startup objects, and import libraries for
 Windows' own DLLs. A program it links imports those DLLs directly,
-`msvcrt.dll` for its C library and `kernel32.dll` among them.
+`kernel32.dll` and its C library's among them.
+
+Windows has two C libraries, and MinGW-w64 is configured for one of them:
+
+- The i686 rungs, from tinycc-native to GCC 16, link `msvcrt.dll`. So do
+  `gcc-core-x86_64` and `gcc-x86_64`, which are i686 programs that write x86_64
+  ones.
+- Every x86_64 program links the UCRT, `ucrtbase.dll`, which is part of Windows
+  10 and later: `binutils-native-x86_64`, `gcc-native-x86_64`, the Bash stage
+  and all that the stdenv builds. The UCRT has C99's functions, and
+  `msvcrt.dll` stops at C89's.
+
+A program imports the UCRT by the names of its API sets, such as
+`api-ms-win-crt-runtime-l1-1-0.dll`, which Windows resolves to `ucrtbase.dll`.
+
+Nothing the set builds links both, since each has its own heap, `FILE` and
+`errno`. The fixup fails a package whose program or DLL the stdenv linked to
+`msvcrt.dll`. `rustc` and `cargo` are upstream's prebuilt programs and run on
+`msvcrt.dll`, and the Rust programs they link are the UCRT's. A procedural macro
+is a DLL that `rustc` loads, so its process has both libraries. The macro and
+`rustc` pass each other nothing that belongs to either.
 
 The ladder builds MinGW-w64 from source, in two versions. v8.0.3 is the newest
 whose runtime GCC 4.6.4 can compile. GCC 10 compiles v14.0.0's i686 runtime, and
@@ -649,7 +670,7 @@ seed rather than name the cache.
 The seed stdenv and the bootstrap stdenv run busybox-w32's `sh`, which is not
 bash, and nixpkgs' `setup.sh` needs bash 5. The Bash stage builds GNU Bash 5.3
 for x86_64 Windows with the bootstrap stdenv ([`bash`][bash]), and the stdenv
-runs every build with it. It runs on msvcrt.
+runs every build with it. It runs on the UCRT.
 
 The stage also builds `gnumake-native`, which is the stdenv's make. `gnumake`,
 compiled by TinyCC, runs a recipe that needs a shell by writing it to a batch
@@ -683,6 +704,9 @@ How this bash behaves:
 - The locale is the one `LC_ALL`, `LC_*` or `LANG` names, and C where none does,
   as on Linux. The region in Windows' settings has no part in it. `POSIX` is C,
   and so is a name that the C library does not know, `C.UTF-8` among them.
+- In a UTF-8 locale, such as the `LANG=en_US.UTF-8` that Git Bash sets, bash
+  lists file names in UTF-8 but opens them, and reads its arguments, in Windows'
+  ANSI code page, so a name outside ASCII that a pattern finds does not open.
 
 ## Import paths
 

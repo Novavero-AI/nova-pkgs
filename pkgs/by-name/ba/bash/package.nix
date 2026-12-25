@@ -1,7 +1,7 @@
 # GNU Bash 5.3 with GNU's official patches, for x86_64 Windows, built by
 # the package set's bootstrap stdenv, whose builder is busybox-w32's sh,
-# since the package set's stdenv is bash's, and running on msvcrt alone, with
-# no Cygwin or MSYS2 runtime.
+# since the package set's stdenv is bash's, and running on the UCRT alone,
+# with no Cygwin or MSYS2 runtime.
 #
 # The port is the C files and replacement headers under win32/, which give
 # bash the POSIX interfaces MinGW-w64 lacks over the Windows API, and
@@ -46,7 +46,7 @@
 # holds the file open, as on POSIX.
 #
 # `[[ string =~ regex ]]' and BASH_REMATCH need regcomp and regexec, which
-# msvcrt and MinGW-w64 lack, and bash built without them makes `=~' a syntax
+# the UCRT and MinGW-w64 lack, and bash built without them makes `=~' a syntax
 # error.  The regex is glibc's POSIX regex as busybox-w32 carries it, taken
 # from the release archive busybox-w32 is built from: a derivation extracts
 # regex.c, which includes regcomp.c, regexec.c and regex_internal.c, and the
@@ -63,9 +63,9 @@
 # takes its memory from the heap of the region win32/fork.c reserves.  The
 # cache answers are what the port provides and configure cannot test here:
 # /dev/fd and /dev/stdin as w32_open maps them, getcwd allocating as
-# w32_getcwd does, and getenv left to msvcrt, whose declaration differs
+# w32_getcwd does, and getenv left to the UCRT, whose declaration differs
 # from the one bash would redefine.  strdup and wcsdup are bash's own:
-# msvcrt's allocate from msvcrt's heap, and bash frees what they return
+# the UCRT's allocate from the UCRT's heap, and bash frees what they return
 # with its own malloc's free.  A #! line is bash's to read: Windows starts
 # no #! script, and configure's check that the system does passes only
 # because busybox-w32's sh, which runs configure, reads the line itself.
@@ -187,7 +187,7 @@ stdenv.mkDerivation {
   # config.h, and the library is compiled with it, so the two agree on what
   # struct stat is; the build phase stops if config.h says otherwise.  The
   # library holds the regex too, compiled with -DNDEBUG as busybox-w32
-  # compiles it, which leaves out the asserts that would call msvcrt's
+  # compiles it, which leaves out the asserts that would call the UCRT's
   # _assert.  regex.h alone goes to win32/include, where configure and bash
   # find it, and the library is compiled against the same copy.
   #

@@ -15,7 +15,7 @@
   binutils,
   binutils-x86_64,
   gcc-latest,
-  mingw-w64-headers-latest,
+  mingw-w64-headers-x86_64,
 }:
 let
   pname = "gcc-core";
@@ -48,8 +48,7 @@ seedStdenv.mkDerivation {
 
   configureFlags = [
     "--target=${target}"
-    # The same headers serve either target.
-    "--with-headers=${mingw-w64-headers-latest}/include"
+    "--with-headers=${mingw-w64-headers-x86_64}/include"
     "--with-as=${binutils-x86_64}/bin/${target}-as.exe"
     "--with-ld=${binutils-x86_64}/bin/${target}-ld.exe"
     "--with-gnu-as"

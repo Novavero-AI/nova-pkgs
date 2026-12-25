@@ -92,7 +92,7 @@ let
       unsigned _BitInt(128) product = left * right;
 
       printf ("hello from gcc %d.%d.%d, C %ld\n", __GNUC__, __GNUC_MINOR__, __GNUC_PATCHLEVEL__, __STDC_VERSION__);
-      printf ("MinGW-w64 %s for msvcrt.dll 0x%x\n", __MINGW64_VERSION_STR, __MSVCRT_VERSION__);
+      printf ("MinGW-w64 %s for the C library 0x%x\n", __MINGW64_VERSION_STR, __MSVCRT_VERSION__);
       printf ("constexpr %d, typeof %d, twice %d, nullptr %d, bool %d, enum %d of size %d\n", answer, copy, twice (copy), nothing == NULL, yes, narrow, (int) sizeof (enum width));
       printf ("%" PRId64 " / %" PRId64 " = %" PRId64 " remainder %" PRId64 "\n", (int64_t) n, (int64_t) d, (int64_t) (n / d), (int64_t) (n % d));
       printf ("0x%" PRIx64 "%016" PRIx64 "\n", (uint64_t) (product >> 64), (uint64_t) product);

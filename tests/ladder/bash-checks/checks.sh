@@ -242,6 +242,8 @@ for ((count = 0; count < 20; count++)); do probe args 0 {descriptor}> number.txt
 exec {first_free}> number.txt
 exec {first_free}>&-
 echo "after 20 programs with a {descriptor}, the first free one is $first_free"
+# One past the last descriptor that a copy or a program can be given is refused.
+show_script "the last descriptor" 'exec 2047> last.txt; (echo "a copy has 2047" >&2047); echo "$(< last.txt)"; exec 2048> past.txt || echo "2048 is refused"'
 # shellcheck disable=SC2034 # the redirections read these
 name=named list=(first second)
 set -- parameter
@@ -585,7 +587,7 @@ trap - ERR
 # the shell goes on.
 echo "inherit_errexit: the copy stopped at false, output [$(false; echo "not reached")]"
 
-# The mask 0200 is one msvcrt keeps.  The mask is set to 0 at once after,
+# The mask 0200 is one the C library keeps.  The mask is set to 0 at once after,
 # so that the files the checks write stay writable.
 umask 0200
 copied_mask=$(umask)
@@ -598,6 +600,11 @@ echo "umask in a copy: $copied_mask"
 byte=$'\xe9'
 if [[ $byte == [[:alpha:]] ]]; then kind=letter; else kind=other; fi
 echo "with no locale in the environment, byte 0xE9 is: $kind"
+accented=$'\xc3\xa9'
+bytes=${#accented}
+LC_ALL=en_US.UTF-8
+echo "an e with an accent has length $bytes, in en_US.UTF-8 ${#accented}, and in a copy $(echo "${#accented}")"
+unset LC_ALL
 
 # A shell starts whatever name the environment has.  POSIX is C, and so is a name
 # the C library does not know, of which bash warns where LC_ALL has it.
