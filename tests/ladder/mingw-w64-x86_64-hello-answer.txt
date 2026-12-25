@@ -1,11 +1,21 @@
-hello from MinGW-w64 14.0.0 for msvcrt.dll 0x600
+hello from MinGW-w64 14.0.0 for the C library 0xe00
 gettimeofday returns 0, within a second of time: 1
 _recalloc keeps 1 2 and zeroes 0 0
 _recalloc of an overflowing size returns NULL: 1
 0x1234 swapped is 0x3412
 hello.exe exits 0
 	DLL Name: KERNEL32.dll
-	DLL Name: msvcrt.dll
+	DLL Name: api-ms-win-crt-convert-l1-1-0.dll
+	DLL Name: api-ms-win-crt-environment-l1-1-0.dll
+	DLL Name: api-ms-win-crt-filesystem-l1-1-0.dll
+	DLL Name: api-ms-win-crt-heap-l1-1-0.dll
+	DLL Name: api-ms-win-crt-locale-l1-1-0.dll
+	DLL Name: api-ms-win-crt-math-l1-1-0.dll
+	DLL Name: api-ms-win-crt-private-l1-1-0.dll
+	DLL Name: api-ms-win-crt-runtime-l1-1-0.dll
+	DLL Name: api-ms-win-crt-stdio-l1-1-0.dll
+	DLL Name: api-ms-win-crt-string-l1-1-0.dll
+	DLL Name: api-ms-win-crt-time-l1-1-0.dll
 T _byteswap_ushort
 T _recalloc
 T gettimeofday

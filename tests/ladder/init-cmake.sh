@@ -80,7 +80,7 @@ same() {
 
 # builds PROJECT NOTES HELD PROGRAM OUTPUT: the answer has these notes, and the
 # package these files in bin, of which PROGRAM prints OUTPUT, less the carriage
-# return msvcrt ends a line with.
+# return the C library ends a line with.
 builds() {
   local out got
   same "$1's notes" "$2" "$(answer "$1" 'builtins.concatStringsSep "\n" answer.notes')"

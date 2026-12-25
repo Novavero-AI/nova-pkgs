@@ -1,5 +1,5 @@
 /* unistd.h -- MinGW-w64's, with the process and descriptor functions bash
-   uses.  Those msvcrt has under the POSIX name but with other behaviour
+   uses.  Those the UCRT has under the POSIX name but with other behaviour
    (dup2's return value, close-on-exec, descriptors not handles kept apart,
    lseek on a pipe, backslashes in getcwd's answer) are renamed to the
    replacements in io.c. */

@@ -56,6 +56,7 @@ a pattern failglob refuses: went on after 1, exited 0
 an unset name in a function, with an EXIT trap: in f after 127, EXIT 0, exited 0
 a program's redirections left number=0 assigned=unset descriptor=unset
 after 20 programs with a {descriptor}, the first free one is 10
+the last descriptor: a copy has 2047, 2048 is refused, exited 0
 files named by variables: [1] [2] [3] [4] [5] [6]
 here-document: named, named, $name, parameter, 5, second
 probe args -1073741819: Segmentation fault, gave 139 and 139
@@ -126,6 +127,7 @@ EXIT trap ran in the subshell
 inherit_errexit: the copy stopped at false, output []
 umask in a copy: 0200
 with no locale in the environment, byte 0xE9 is: other
+an e with an accent has length 2, in en_US.UTF-8 1, and in a copy 1
 LC_ALL=POSIX: byte 0xE9 is other, exited 0
 LANG=POSIX: byte 0xE9 is other, exited 0
 LC_ALL=C.UTF-8: warning: setlocale: LC_ALL: cannot change locale (C.UTF-8), byte 0xE9 is other, exited 0

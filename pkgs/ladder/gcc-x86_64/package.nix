@@ -18,7 +18,7 @@
   binutils-x86_64,
   gcc-latest,
   mingw-w64-crt-x86_64,
-  mingw-w64-headers-latest,
+  mingw-w64-headers-x86_64,
 }:
 let
   pname = "gcc";
@@ -52,7 +52,7 @@ seedStdenv.mkDerivation {
 
   configureFlags = [
     "--target=${target}"
-    "--with-headers=${mingw-w64-headers-latest}/include"
+    "--with-headers=${mingw-w64-headers-x86_64}/include"
     "--with-libs=${mingw-w64-crt-x86_64}/lib"
     "--with-as=${binutils-x86_64}/bin/${target}-as.exe"
     "--with-ld=${binutils-x86_64}/bin/${target}-ld.exe"
@@ -63,7 +63,7 @@ seedStdenv.mkDerivation {
     "--enable-long-long"
     # The target's default, on the Windows API alone.  The posix and mcf
     # models each need a thread library first.  libstdc++ has std::thread
-    # under this one, since mingw-w64-headers-latest names Windows 10.
+    # under this one, since mingw-w64-headers-x86_64 names Windows 10.
     "--enable-threads=win32"
     "--disable-bootstrap"
     "--disable-dependency-tracking"

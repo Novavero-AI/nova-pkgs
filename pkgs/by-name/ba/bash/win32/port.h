@@ -97,7 +97,7 @@ enum launch_kind
 };
 
 /* What a process is created with so that it inherits descriptors the way
-   msvcrt passes them: a handle for each, listed in the process's startup
+   the UCRT passes them: a handle for each, listed in the process's startup
    information, and the flags that say how each opens. */
 struct launch
 {
@@ -137,8 +137,8 @@ extern void w32_child_add (DWORD pid, HANDLE process);
 /* Signals (signals.c)                                                    */
 /* ---------------------------------------------------------------------- */
 
-/* Register with msvcrt again the handlers that the shell's own table holds,
-   in a process whose msvcrt has registered none. */
+/* Register with the UCRT again the handlers that the shell's own table
+   holds, in a process whose UCRT has registered none. */
 extern void w32_signals_reregister (void);
 
 /* The event that is set once a handler has run after this call, for a wait

@@ -4,8 +4,8 @@
    arguments, waits for it and exits with its exit code.
 
    Unix's execv puts the program in place of the wrapper.  Windows has no
-   such call, and msvcrt's of that name starts the program and exits at once,
-   so the caller would go on before the program has finished.
+   such call, and the C library's of that name starts the program and exits at
+   once, so the caller would go on before the program has finished.
 
    The arguments the wrapper was started with are not taken apart.  Windows
    gives a program its command line as one string, which each program splits

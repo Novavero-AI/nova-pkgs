@@ -1,4 +1,4 @@
-/* fork.c -- fork for bash on MinGW-w64 and msvcrt.
+/* fork.c -- fork for bash on MinGW-w64 and the UCRT.
 
    Windows has no fork, so a copy of the shell is made by starting the
    shell's program again and having the new process take the parent's
@@ -21,12 +21,12 @@
    the copy reads.  It calls no malloc or free in between and keeps its own
    state, such as its table of children, in the no-copy section.
 
-   What msvcrt and Windows keep for a process is not memory the copy can
+   What the UCRT and Windows keep for a process is not memory the copy can
    read.  fork flushes the stdio buffers before the copy starts, passes the
    descriptors as w32_spawnve does, and records the locale and umask that
    bash sets so that the copy sets them again, as it does the signal
    handlers and the environment its C runtime holds.  Handles a program
-   holds that are not descriptors, and memory msvcrt allocates, such as a
+   holds that are not descriptors, and memory the UCRT allocates, such as a
    FILE from fopen, do not reach the copy. */
 
 #include <errno.h>
@@ -177,7 +177,7 @@ w32_shell_stack (char **low, char **high)
 }
 
 /* NT_TIB's StackBase and StackLimit are the bounds Windows holds a thread's
-   stack to: the exception dispatcher and RtlUnwindEx, which msvcrt's
+   stack to: the exception dispatcher and RtlUnwindEx, which the UCRT's
    longjmp runs, reject a frame outside them.  winnt.h declares them, and a
    thread that runs on a stack of its own, as a fiber does, sets them to
    that stack's.  The TEB's DeallocationStack, which no header declares, is
@@ -223,10 +223,10 @@ in_region (const void *p)
 }
 
 /* ---------------------------------------------------------------------- */
-/* What msvcrt keeps for the process                                      */
+/* What the UCRT keeps for the process                                    */
 /* ---------------------------------------------------------------------- */
 
-/* The longest string msvcrt's setlocale gives for the locale of all
+/* The longest string the UCRT's setlocale gives for the locale of all
    categories: five names, each with a language, a country and a code page. */
 #define LOCALE_NAME_BYTES 1024
 
@@ -249,8 +249,8 @@ environment_locale (void)
 }
 
 /* setlocale, which records the locale that results, so that a copy can set
-   it: msvcrt keeps it in its own memory, which a copy does not take.  An
-   empty name is the environment's locale, as POSIX has it.  msvcrt takes
+   it: the UCRT keeps it in its own memory, which a copy does not take.  An
+   empty name is the environment's locale, as POSIX has it.  The UCRT takes
    the user's region from Windows' settings instead, with which the decimal
    point and the characters of a script would differ between machines.  Where
    it does not know the name in the environment, the answer is C: bash reads
@@ -308,7 +308,7 @@ static struct fork_state
   char *stack_low;
   /* The address of the image the copy must find itself loaded at. */
   const void *image_base;
-  /* msvcrt's _environ when fork was called. */
+  /* The UCRT's _environ when fork was called. */
   char **environment;
 } fork_state;
 
@@ -744,8 +744,8 @@ w32_fork_child (void)
 }
 
 /* What the copy sets again that is not in the memory it read.  A variable
-   of msvcrt's that points into the shell region, as the environment bash
-   hands its programs does, points there again; msvcrt's own environment
+   of the UCRT's that points into the shell region, as the environment bash
+   hands its programs does, points there again; the UCRT's own environment
    serves otherwise. */
 static void
 after_fork_child (void)

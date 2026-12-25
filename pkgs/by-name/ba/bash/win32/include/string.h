@@ -1,4 +1,4 @@
-/* string.h -- msvcrt's, with strsignal, which signals.c answers with the
+/* string.h -- the UCRT's, with strsignal, which signals.c answers with the
    descriptions glibc gives. */
 
 #include_next <string.h>
