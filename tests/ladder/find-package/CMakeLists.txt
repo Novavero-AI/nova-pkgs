@@ -1,6 +1,17 @@
 cmake_minimum_required(VERSION 3.22)
 project(find-package-check C CXX)
 
+# What Windows' registry names is the machine's, so a build finds nothing through
+# it.  Every Windows has this value, and GitHub's machines have a Python too.
+set(windows "HKEY_LOCAL_MACHINE\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion")
+find_program(explorer explorer.exe PATHS "[${windows};SystemRoot]" NO_DEFAULT_PATH)
+get_filename_component(root "[${windows};SystemRoot]" ABSOLUTE)
+cmake_host_system_information(RESULT value QUERY WINDOWS_REGISTRY "${windows}" VALUE SystemRoot)
+find_package(Python3 QUIET)
+if(explorer OR IS_DIRECTORY "${root}" OR value OR Python3_FOUND)
+  message(FATAL_ERROR "found through the registry: ${explorer} ${root} ${value} ${Python3_EXECUTABLE}")
+endif()
+
 if(PROGRAM STREQUAL "catch2")
   find_package(Catch2 3 REQUIRED)
   add_executable(check catch2.cc)

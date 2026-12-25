@@ -1,0 +1,55 @@
+--- a/Source/cmSystemTools.cxx
++++ b/Source/cmSystemTools.cxx
+@@ -424,32 +424,6 @@
+ 
+ // replace replace with with as many times as it shows up in source.
+ // write the result into source.
+-#if defined(_WIN32) && !defined(__CYGWIN__)
+-void cmSystemTools::ExpandRegistryValues(std::string& source, KeyWOW64 view)
+-{
+-  // Regular expression to match anything inside [...] that begins in HKEY.
+-  // Note that there is a special rule for regular expressions to match a
+-  // close square-bracket inside a list delimited by square brackets.
+-  // The "[^]]" part of this expression will match any character except
+-  // a close square-bracket.  The ']' character must be the first in the
+-  // list of characters inside the [^...] block of the expression.
+-  cmsys::RegularExpression regEntry("\\[(HKEY[^]]*)\\]");
+-
+-  // check for black line or comment
+-  while (regEntry.find(source)) {
+-    // the arguments are the second match
+-    std::string key = regEntry.match(1);
+-    std::string val;
+-    if (ReadRegistryValue(key.c_str(), val, view)) {
+-      std::string reg = cmStrCat('[', key, ']');
+-      cmSystemTools::ReplaceString(source, reg.c_str(), val.c_str());
+-    } else {
+-      std::string reg = cmStrCat('[', key, ']');
+-      cmSystemTools::ReplaceString(source, reg.c_str(), "/registry");
+-    }
+-  }
+-}
+-#else
+ void cmSystemTools::ExpandRegistryValues(std::string& source,
+                                          KeyWOW64 /*unused*/)
+ {
+@@ -461,7 +435,6 @@
+     cmSystemTools::ReplaceString(source, reg.c_str(), "/registry");
+   }
+ }
+-#endif
+ 
+ std::string cmSystemTools::HelpFileName(cm::string_view str)
+ {
+--- a/Source/cmWindowsRegistry.cxx
++++ b/Source/cmWindowsRegistry.cxx
+@@ -139,6 +139,9 @@
+ KeyHandler KeyHandler::OpenKey(cm::string_view rootKey, cm::string_view subKey,
+                                View view)
+ {
++  // The registry is the machine's, and not one of a build's inputs.
++  throw registry_error("The registry is not read.");
++
+   if (view == View::Reg64 && !Is64BitWindows()) {
+     throw registry_error("No 64bit registry on Windows32.");
+   }
