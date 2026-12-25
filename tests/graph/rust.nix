@@ -330,11 +330,12 @@ runTests {
     expected = [ "cp -r \"$cargoDeps/.cargo\" \"$NIX_BUILD_TOP\"" ];
   };
 
-  "the C and the C++ compiler are given the flags that rewrite the build directory and the crates' store path, which has no backslash for a shell to drop" = {
+  "the C and the C++ compiler are given the flags that rewrite the build directory and the crates' store path, which has no backslash for a shell to drop, as their own paths and the archiver's have none" = {
     expr = builtins.filter (
       line:
       builtins.any (prefix: g.hasPrefix prefix line) [
         "cargoDeps="
+        "respellPaths "
         "prefixMaps="
         "export CFLAGS"
         "export CXXFLAGS"
@@ -342,6 +343,7 @@ runTests {
     ) (g.linesOf "buildPhase" checks);
     expected = [
       "cargoDeps=\${cargoDeps//\\\\//}"
+      "respellPaths CC_x86_64_pc_windows_gnu CXX_x86_64_pc_windows_gnu AR_x86_64_pc_windows_gnu"
       "prefixMaps=\"-ffile-prefix-map=$NIX_BUILD_TOP=/build -ffile-prefix-map=$cargoDeps=/build/vendor\""
       "export CFLAGS_x86_64_pc_windows_gnu+=\" $CPPFLAGS $prefixMaps\""
       "export CXXFLAGS_x86_64_pc_windows_gnu=\"$CPPFLAGS $prefixMaps\""

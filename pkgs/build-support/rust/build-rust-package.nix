@@ -241,6 +241,8 @@ let
       # takes for an escape: a configure script's, or the one make runs for a
       # crate that builds with cmake.
       cargoDeps=''${cargoDeps//\\//}
+      # The paths of the C compilers and the archiver are read by such a shell too.
+      respellPaths CC_x86_64_pc_windows_gnu CXX_x86_64_pc_windows_gnu AR_x86_64_pc_windows_gnu
       cp -r "$cargoDeps/.cargo" "$NIX_BUILD_TOP"
       cmp "$cargoDeps/Cargo.lock" Cargo.lock || {
         echo "the source's Cargo.lock is not the one cargoLock names" >&2
