@@ -1,0 +1,22 @@
+crt: set a thread-local key to NULL before its destructor runs
+
+A DLL's keys are destroyed before its atexit functions run.  One of those that
+uses thread-local storage, as the C++ library's does when it flushes cout,
+takes the value of the key, which the destructor has freed.  With the value
+NULL it makes the storage again.  POSIX has it so for pthread_key_create: the
+key's value is NULL when its destructor is called.
+
+--- a/mingw-w64-crt/crt/tlsthrd.c
++++ b/mingw-w64-crt/crt/tlsthrd.c
+@@ -110,7 +110,10 @@ __mingwthr_run_key_dtors (void)
+       if (GetLastError () == ERROR_SUCCESS)
+         {
+           if (value)
+-            (*keyp->dtor) (value);
++            {
++              TlsSetValue (keyp->key, NULL);
++              (*keyp->dtor) (value);
++            }
+         }
+       keyp = keyp->next;
+     }
