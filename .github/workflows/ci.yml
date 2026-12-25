@@ -47,7 +47,8 @@ concurrency:
 
 # The public cache's address and signing key: E2E (stdenv hello), E2E
 # (TinyCC) and the Stage0 and Rust legs take every source the package set
-# fetches, Rust's for the Rust legs alone, from it.  seed-ladder.yml and
+# fetches, Rust's for the Rust legs alone, from it, and Packages (Windows)
+# the packages.  seed-ladder.yml and
 # public-cache.yml spell the same two, so a cache move or a key rotation
 # edits all three.
 env:
@@ -534,6 +535,59 @@ jobs:
         run: bash tests/tinycc-windows.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
   # ---------------------------------------------------------------------------
+  # Packages (Windows): every package ci/packages.nix lists, built and checked
+  # as the public cache's workflow does before it publishes them
+  # (.github/actions/packages), so that a change that breaks one, or leaves
+  # pkgs/library-names.json behind what the packages install, fails here and
+  # not once it is merged.  A package the change leaves alone comes from the
+  # public cache.  Where a change alters the stdenv the cache lacks it, and
+  # every package with it, and the public cache's workflow builds them once
+  # the ladder has published it, so this job builds none.  The timeout is
+  # Publish packages (public cache)'s.
+  # ---------------------------------------------------------------------------
+
+  packages:
+    name: Packages (Windows)
+    needs: [nova-nix]
+    # Skipped as E2E (stdenv hello) is.
+    if: ${{ !cancelled() && needs.nova-nix.result == 'success' && !(github.event_name == 'push' && github.actor == 'github-merge-queue[bot]') && !github.event.pull_request.draft }}
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Into the temp root, so the executable is $RUNNER_TEMP/bin/nova-nix.exe
+      # with share/ beside bin/.
+      - name: Download nova-nix
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: pinned-nova-nix
+          path: ${{ runner.temp }}
+
+      # As in Rust (Windows).
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
+
+      - name: Name the public cache as a substituter
+        shell: bash
+        run: bash .github/cache/name-substituters.sh "$CACHE_URL" "$CACHE_PUBLIC_KEY"
+
+      - name: Take the stdenv from the public cache
+        id: stdenv
+        shell: bash
+        run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv defer
+
+      - name: Say that no package was built
+        if: steps.stdenv.outputs.held != 'true'
+        shell: bash
+        run: echo "::warning::the stdenv is not in the public cache, so this job built no package; the public cache's workflow builds them once the ladder has published it"
+
+      - name: Build the packages and check them
+        if: steps.stdenv.outputs.held == 'true'
+        uses: ./.github/actions/packages
+
+  # ---------------------------------------------------------------------------
   # Rust (Windows): the package set's rustPlatform, upstream's Rust 1.100.1 for
   # x86_64-pc-windows-gnu linked by the ladder's native GCC, builds a
   # workspace of three crates, tests/ladder/rust-checks, with the crates.io crates
@@ -791,7 +845,7 @@ jobs:
   # The merge queue's verdict is no need of it: it runs on a push alone.
   ci-passed:
     name: CI passed
-    needs: [ascii, actionlint, shell-cases, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, rust-windows]
+    needs: [ascii, actionlint, shell-cases, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, packages, rust-windows]
     # Skipped with the jobs on a push by the merge queue, where always()
     # would otherwise run it and fail it on jobs that never ran.  Not skipped
     # on a draft (the comment above ASCII source), where a required check
