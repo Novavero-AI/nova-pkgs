@@ -54,6 +54,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://www.nasm.us/";
     description = "80x86 and x86-64 assembler designed for portability and modularity";
+    group = "Build tools";
     mainProgram = "nasm";
   };
 }

@@ -20,6 +20,7 @@ rustPlatform.buildRustPackage {
 
   meta = {
     description = "Tool to make production Rust binaries auditable";
+    group = "Build tools";
     homepage = "https://github.com/rust-secure-code/cargo-auditable";
     mainProgram = "cargo-auditable";
   };

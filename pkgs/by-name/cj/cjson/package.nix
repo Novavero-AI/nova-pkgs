@@ -41,5 +41,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://github.com/DaveGamble/cJSON";
     description = "Ultralightweight JSON parser in ANSI C";
+    group = "Libraries";
   };
 }

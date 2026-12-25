@@ -31,5 +31,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://www.glfw.org/";
     description = "Multi-platform library for creating OpenGL contexts and managing input, including keyboard, mouse, joystick and time";
+    group = "Games and graphics";
   };
 }

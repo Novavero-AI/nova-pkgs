@@ -29,8 +29,9 @@ on the branch `channels`, says what `nova-pkgs-unstable` holds: `version`, the
 format's version, which is 1; `channel`; `revision`, the commit; `sha256`,
 which `builtins.fetchTarball` takes for that commit's archive; `compilers`, the
 version of `gcc` and of `rustc`; and `packages`, each attribute a project can
-add, with its `version`, `description` and, where it has them, `homepage` and
-`mainProgram`. The branch's history holds the file of each earlier commit.
+add, with its `version`, `description`, `group` and, where it has them,
+`homepage` and `mainProgram`. The branch's history holds the file of each
+earlier commit.
 
 ## Documentation
 

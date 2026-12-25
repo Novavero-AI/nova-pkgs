@@ -17,6 +17,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://www.gnu.org/software/sed/";
     description = "GNU stream editor";
+    group = "Build tools";
     mainProgram = "sed";
   };
 }

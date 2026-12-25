@@ -145,6 +145,10 @@ refuse "ci/channel.nix refuses a package with no description, naming it" \
   'builtins.toJSON (import ./ci/channel.nix { pkgs = import ./. { overlays = [ (final: prev: { brotli = prev.brotli // { meta = { }; }; }) ]; }; })' \
   "ci/channel.nix: brotli has no description to list it with"
 
+refuse "ci/channel.nix refuses a package of a group there is not, naming both" \
+  'builtins.toJSON (import ./ci/channel.nix { pkgs = import ./. { overlays = [ (final: prev: { brotli = prev.brotli // { meta = prev.brotli.meta // { group = "Library"; }; }; }) ]; }; })' \
+  "ci/channel.nix: brotli is of the group Library, which is none of Build tools, Games and graphics, Libraries, Programs"
+
 # pc LABEL SETTINGS MESSAGE: pkgs.pc called with the attributes SETTINGS,
 # whose plan is read.
 pc() {

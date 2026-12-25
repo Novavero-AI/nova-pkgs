@@ -37,5 +37,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "http://www.libpng.org/pub/png/libpng.html";
     description = "Official reference implementation for the PNG file format";
+    group = "Libraries";
   };
 }

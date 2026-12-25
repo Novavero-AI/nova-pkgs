@@ -46,6 +46,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://lz4.github.io/lz4/";
     description = "Extremely fast compression algorithm";
+    group = "Libraries";
     mainProgram = "lz4";
   };
 }

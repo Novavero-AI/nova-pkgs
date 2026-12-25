@@ -56,5 +56,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://www.libsdl.org/";
     description = "Cross-platform development library";
+    group = "Games and graphics";
   };
 }

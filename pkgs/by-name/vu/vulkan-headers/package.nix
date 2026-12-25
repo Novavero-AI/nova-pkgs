@@ -23,5 +23,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://github.com/KhronosGroup/Vulkan-Headers";
     description = "Vulkan header files and API registry";
+    group = "Games and graphics";
   };
 }
