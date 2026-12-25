@@ -12,13 +12,13 @@
 #   postbuild   installs a file that only its build makes, which stops the
 #               rules where init tries them
 #   downloaded  downloads a library by its git tag and one as an archive, has
-#               a folder of its own for a third, and archives of one file, of a
-#               folder and a .DS_Store, and of a folder and another file.  An
-#               old build, whose CMakeCache.txt is gone, has another library for
-#               the third
-#   refused     downloads a library that it patches, takes others from a junction,
-#               from behind it and from git's folder, and needs one the set does
-#               not have
+#               a folder of its own for a third, downloads a file into that, and
+#               has archives of one file, of a folder and a .DS_Store, and of a
+#               folder and another file.  An old build, whose CMakeCache.txt is
+#               gone, has another library for the third
+#   refused     downloads a library that it patches and a file into that, takes
+#               others from a junction, from behind it and from git's folder, and
+#               needs one the set does not have
 #   unreachable downloads a library from a server that is not there
 #
 # Usage: init-cmake.sh NOVA_NIX
@@ -101,9 +101,9 @@ builds postbuild "the project's install rules need more than init can try them w
   "levels.dat, postbuild.exe, " postbuild.exe "built"
 builds downloaded "no install rule of the project's own puts a file in the package, so it holds the programs and DLLs alone, and no file that they read when they run
 the project gives no hash of these downloads, and the recipe has them as they are today: zlib" \
-  "downloaded.exe, libcjson.dll, libz.dll, " downloaded.exe "1.7.19 1.3.2 words"
+  "downloaded.exe, libcjson.dll, libz.dll, " downloaded.exe "1.7.19 1.3.2 1.10.0 words"
 unpinned="init pins what is at an http address, in git or as a file, or in the project"
-same "refused" "nova-pkgs does not have what the project needs: NovaAbsent (CMakeLists.txt:11)
+same "refused" "nova-pkgs does not have what the project needs: NovaAbsent (CMakeLists.txt:14)
 the project downloads these when it is configured or built, which nova-nix init does not pin: link ($unpinned), linked ($unpinned), git ($unpinned), inner ($unpinned), words (it uses PATCH_COMMAND)" \
   "$(answer refused answer.refusal | head -n 2)"
 answer unreachable answer.refusal > /dev/null 2>&1

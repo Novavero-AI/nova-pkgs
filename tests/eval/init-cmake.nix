@@ -339,9 +339,12 @@ runTests {
         }).notes
       ];
     expected = [
-      "${downloading}raylib (it has no declaration to read), sdl (ExternalProject_Add downloads it during the build), https://example.invalid/CPM.cmake\n${after "CMake Error: no raylib\n"}"
+      "${downloading}raylib (it has no declaration to read), sdl (ExternalProject_Add downloads it during the build), https://example.invalid/CPM.cmake (its path does not start with CMAKE_BINARY_DIR)\n${after "CMake Error: no raylib\n"}"
       "${downloading}sdl (ExternalProject_Add downloads it during the build), lua (FetchContent_Populate with a source downloads it each time)"
-      [ noRules ]
+      [
+        noRules
+        "the project downloads these when it is configured, which the recipe does not pin: https://example.invalid/CPM.cmake (its path does not start with CMAKE_BINARY_DIR)"
+      ]
     ];
   };
 
@@ -625,6 +628,149 @@ runTests {
           )).${file}
         )).expression;
     expected = null;
+  };
+
+  "a file that the project downloads is put where it is for, after the contents" = {
+    expr =
+      let
+        found = fetching (
+          { downloads, ... }:
+          [
+            (declare "x" [ "URL" "https://example.invalid/one" ])
+            (call "FetchContent_SetPopulated" [ "x" "SOURCE_DIR" "build/_deps/x-src" ])
+            (download [ "build/let" "STATUS" "THE_STATUS" "LOG" "THE_LOG" "EXPECTED_MD5" (builtins.hashFile "md5" file) ])
+            (download [ "build/_deps/x-src/words" "EXPECTED_HASH" "SHA1=${builtins.hashFile "sha1" file}" ])
+          ]
+          # A call that the project makes only where there is no file.
+          ++ guarded downloads
+        ) [ "x" ];
+        copies = { expression, ... }: builtins.match ".*preConfigure = ''\n(.*)  '';\n  installPhase.*" expression;
+        guarded = downloads: if downloads ? "a/\${b}'s" then [ ] else [ (download [ "build/a/\${b}'s" ]) ];
+      in
+      [
+        found.notes
+        (builtins.concatMap (builtins.match " *(.*) = pkgs.fetchurl [{]") (
+          builtins.filter (line: builtins.match ".*fetchurl.*" (toString line) != null) (builtins.split "\n" found.expression)
+        ))
+        (copies found)
+        (copies (fetching ({ downloads, ... }: guarded downloads) [ ]))
+      ];
+    expected =
+      let
+        guarded = textOf [
+          "    mkdir -p build/a"
+          "    cp \"\${downloads.\"a/\\\${b}'s\"}\" './build/a/''\${b}'\\'''s'"
+          "    chmod u+w './build/a/''\${b}'\\'''s'"
+        ];
+      in
+      [
+        [ noRules "${unhashed}https://example.invalid/one, x" ]
+        [ "\"_deps/x-src/words\"" "\"a/\\\${b}'s\"" "\"let\"" "x-src" ]
+        [
+          (
+            unpack
+            + ''
+              ${"  "}  rm -rf build/_deps
+                  mkdir -p build/_deps
+                  unpack "''${downloads.x-src}" build/_deps/x-src
+                  chmod -R u+w build/_deps
+                  mkdir -p build/_deps/x-src
+                  cp "''${downloads."_deps/x-src/words"}" build/_deps/x-src/words
+                  chmod u+w build/_deps/x-src/words
+            ''
+            + guarded
+            + ''
+              ${"  "}  mkdir -p build
+                  cp "''${downloads."let"}" build/let
+                  chmod u+w build/let
+            ''
+          )
+        ]
+        [ guarded ]
+      ];
+  };
+
+  "a content whose folder is there is refused, unless the recipe fills that or it is no download" = {
+    expr =
+      let
+        url = [ "URL" "https://example.invalid/one" ];
+        ours = "build/_deps/x-src";
+        into = folder: download [ "${folder}/a" "EXPECTED_MD5" (builtins.hashFile "md5" file) ];
+        given = name: folder: call "set" [ "FETCHCONTENT_SOURCE_DIR_${name}" folder "CACHE" "PATH" ];
+        populated = folder: call "FetchContent_SetPopulated" [ "X" "SOURCE_DIR" folder ];
+        there =
+          folder: options: calls:
+          (answer { asked = [ (declare "X" options) (populated folder) ] ++ calls; }).refusal or "found";
+      in
+      [
+        (there ours url [ (into ours) (call "FetchContent_SetPopulated" [ "ZLIB" ]) ])
+        (there "build/_deps//x-src" url [ (into ours) ])
+        (there "ext/x" [ "SOURCE_DIR" "ext/x" "DOWNLOAD_COMMAND" "" ] [ ])
+        (there "ext/x" (url ++ [ "SOURCE_DIR" "build/x" ]) [ (given "X" "ext/x") ])
+        (there ours (url ++ [ "PATCH_COMMAND" "git" "apply" ]) [ (into ours) ])
+        (there "build/x" [ "GIT_REPOSITORY" repository "SOURCE_DIR" "build/x" ] [ ])
+        (there "build/x" (url ++ [ "SOURCE_DIR" "build/x" ]) [ (into "build/x") ])
+        (there "ext/x" [ "URL" "init-cmake/held/README" "SOURCE_DIR" "ext/x" ] [ ])
+        (there "ext/x" [ "SOURCE_DIR" "ext/x" "DOWNLOAD_COMMAND" "git" "clone" ] [ ])
+        (there "build/deps/x-src" url [ (into "build/deps/x-src") (given "X" "ext/x") (given "Y" "build/deps/x-src") ])
+        (answer { asked = [ (populated "ext/x") ]; }).refusal
+      ];
+    expected = [ "found" "found" "found" "found" ] ++ map (reason: "${downloading}x (${reason})") [
+      "it uses PATCH_COMMAND"
+      "it uses SOURCE_DIR"
+      "it uses SOURCE_DIR"
+      "it uses SOURCE_DIR"
+      "it uses SOURCE_DIR"
+      "the project does not look for it in build/_deps"
+      "it has no declaration to read"
+    ];
+  };
+
+  "a file that the recipe cannot have is named, or refused where CMake stops" = {
+    expr =
+      let
+        asked = [
+          (download [ "build/news" "STATUS" "s" ])
+          (download [ "build/words" "EXPECTED_MD5" (commit "A") ])
+          (download [ "build/words" "EXPECTED_HASH" "SHA1=${commit "0"}" ])
+          (download [ "build/words" "RANGE_START" "5" ])
+          (download [ "cmake/words" ])
+          (call "file" [ "DOWNLOAD" "ftp://example.invalid/one" "build/words" ])
+        ];
+      in
+      [
+        (answer { inherit asked; }).notes
+        (attributes { inherit asked; })
+        (refusal (stopped "no\n" { inherit asked; }))
+      ];
+    expected =
+      let
+        files = concatStringsSep ", " [
+          "https://example.invalid/one (it gives no hash, so CMake downloads it each time)"
+          "https://example.invalid/one (it does not have the MD5 hash that the project gives it)"
+          "https://example.invalid/one (it does not have the SHA1 hash that the project gives it)"
+          "https://example.invalid/one (it uses RANGE_START)"
+          "https://example.invalid/one (its path does not start with CMAKE_BINARY_DIR)"
+          "ftp://example.invalid/one (init pins what is at an http address)"
+        ];
+      in
+      [
+        [ noRules "the project downloads these when it is configured, which the recipe does not pin: ${files}" ]
+        (tools + installPhase [ "app.exe" ])
+        "${downloading}${files}\n${after "no\n"}"
+      ];
+  };
+
+  "a project that asks for something else in each look is refused" = {
+    expr =
+      (answerTo (
+        { downloads, ... }:
+        file:
+        (kept {
+          asked = [ (download [ "build/${toString (builtins.length (builtins.attrNames downloads))}" ]) ];
+        }).${file}
+      )).refusal;
+    expected = "init has looked at the project 12 times, and it still asks for more: 11";
   };
 
   "what is in the project's folder counts: an empty submodule, presets, and a file named BUILD" = {

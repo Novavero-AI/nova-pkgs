@@ -245,9 +245,14 @@ let
   # The answer
   # -------------------------------------------------------------------------
 
-  # From the look with these inputs and flags, or from one with what that look
-  # asks for besides.
+  # A download may ask for others, and each of those takes one more look.  This
+  # ends the looks at a project that asks for another file each time.
+  mostLooks = 12;
+
+  # From the look of this number, with these inputs and flags, or from one with
+  # what that look asks for besides.
   answer =
+    number:
     { inputs, flags, downloads }@state:
     let
       read = (if look == null then lookAt else look) state;
@@ -354,10 +359,16 @@ let
           downloads
           // builtins.listToAttrs (
             map (download: { inherit (download) name; value = download; }) (
-              filter (download: !(download ? refusal)) contents
+              filter (download: !(download ? refusal)) (contents ++ files)
             )
           );
       };
+      # What the next look has that this one has not, or has otherwise.
+      news =
+        filter (input: !(elem input inputs)) next.inputs
+        ++ filter (name: downloads.${name} or null != next.downloads.${name}) (
+          builtins.attrNames next.downloads
+        );
 
       # -----------------------------------------------------------------------
       # Why there is no recipe
@@ -439,8 +450,18 @@ let
           { library, package, ... }:
           lower library == content && any (package: !(elem package ([ null ] ++ inputs))) package
         ) asks;
+      files = map downloading.place (callsOf "file");
+      # CMake leaves a file alone that is there with the hash of the call.  A
+      # call that gives none is one that the project makes only where there is no
+      # file, or it downloads the file again.
+      isRepeated = { name, isChecked ? true, ... }: !isChecked && downloads ? ${name};
+
+      pinned = removeAttrs downloads (map ({ name, ... }: name) (filter isRepeated files));
 
       because = reason: { label, refusal ? reason, ... }: "${label} (${refusal})";
+      unplaced = map (because "it gives no hash, so CMake downloads it each time") (
+        filter (file: file ? refusal || isRepeated file) files
+      );
       unpinned =
         map (because "the project does not look for it in ${buildFolder}/_deps") (
           filter ({ content ? "", ... }@download: download ? refusal || elem content absent) contents
@@ -451,7 +472,7 @@ let
         ++ map ({ first, ... }: "${first} (FetchContent_Populate with a source downloads it each time)") (
           filter isRemote (callsOf "fetchcontent_populate")
         )
-        ++ when (!works) (map ({ rest, ... }: head rest) (callsOf "file"));
+        ++ when (!works) unplaced;
 
       reasons =
         say "nova-pkgs does not have what the project needs" (map (
@@ -539,12 +560,13 @@ let
         ++ when (installed == [ ] && stopped == [ ]) [
           "no install rule of the project's own puts a file in the package, so it holds the programs and DLLs alone, and no file that they read when they run"
         ]
+        ++ say "the project downloads these when it is configured, which the recipe does not pin" unplaced ""
         ++ say "the project takes the newest commit of these branches, and the recipe that of today" (concatMap (
           download: map (branch: "${download.content} (${branch})") (download.branch or [ ])
         ) (builtins.attrValues downloads)) ""
         ++ say "the project gives no hash of these downloads, and the recipe has them as they are today" (map (
           { label, ... }: label
-        ) (filter ({ isChecked ? true, ... }: !isChecked) (builtins.attrValues downloads))) ""
+        ) (filter ({ isChecked ? true, ... }: !isChecked) (builtins.attrValues pinned))) ""
         ++ submodules;
 
       # CMake calls a project that does not name itself Project.
@@ -554,8 +576,10 @@ let
       );
       version = storeName (concatStringsSep "" (captured "CMAKE_PROJECT_VERSION:[A-Z]*=(.*)" cache));
     in
-    if next != state then
-      answer next
+    if next != state && number == mostLooks then
+      { refusal = "init has looked at the project ${toString mostLooks} times, and it still asks for more: ${concatStringsSep ", " news}"; }
+    else if next != state then
+      answer (number + 1) next
     else if reasons != [ ] then
       { refusal = concatStringsSep "\n" reasons; }
     else if installed == [ ] && stopped == [ ] && copied == [ ] then
@@ -571,11 +595,12 @@ let
               [ "name = \"${pname}\";" ]
             else
               [ "pname = \"${pname}\";" "version = \"${version}\";" ];
-          inherit inputs flags phases downloads;
+          inherit inputs flags phases;
+          downloads = pinned;
         };
       };
 in
-answer {
+answer 1 {
   inputs = [ ];
   flags = [ ];
   downloads = { };
