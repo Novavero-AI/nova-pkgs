@@ -182,11 +182,12 @@ runTests {
           src = builtins.path {
             name = "source";
             path = ./.;
-            # Without git's files, the link to an earlier result and any build
-            # folder, which is one that holds a CMakeCache.txt.
+            # Without git's files, this recipe, the link to an earlier result and
+            # any build folder, which is one that holds a CMakeCache.txt.
             filter =
               path: type:
               !(builtins.elem (baseNameOf path) [ ".git" "CMakeCache.txt" ])
+              && path != toString (./. + "/default.nix")
               && !(type == "symlink" && baseNameOf path == "result")
               && !(builtins.pathExists (path + "/CMakeCache.txt"));
           };
