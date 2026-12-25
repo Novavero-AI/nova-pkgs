@@ -89,6 +89,12 @@
       "mainProgram": "libdeflate-gzip",
       "version": "1.26"
     },
+    "libffi": {
+      "description": "Portable foreign function interface library",
+      "group": "Libraries",
+      "homepage": "https://sourceware.org/libffi/",
+      "version": "3.8.3"
+    },
     "libpng": {
       "description": "Official reference implementation for the PNG file format",
       "group": "Libraries",
@@ -149,6 +155,13 @@
       "homepage": "https://pugixml.org/",
       "version": "1.16"
     },
+    "python3": {
+      "description": "Interpreter of the Python programming language",
+      "group": "Build tools",
+      "homepage": "https://www.python.org/",
+      "mainProgram": "python3",
+      "version": "3.14.11"
+    },
     "raylib": {
       "description": "Simple and easy-to-use library to enjoy videogames programming",
       "group": "Games and graphics",
@@ -181,7 +194,7 @@
       "version": "1.3.2"
     }
   },
-  "revision": "ebbcd2c89fe747d8ad2a6063d24e9e02a1947d8e",
-  "sha256": "sha256-iqNhUkkitIQNqjLEqfodLvShaojzpFEgvJShtrqAjmI=",
+  "revision": "ca48cab58a0381eb213cc0fb3f9125cbd529c937",
+  "sha256": "sha256-LRe4NtZdX3rJuWo5e/Q2iSG5LwMauWCEcdfcqSoO0ls=",
   "version": 1
 }
