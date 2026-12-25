@@ -174,8 +174,6 @@ let
     # store, and the build directory, with either slash.  A module that needs an input
     # names it itself.
     #
-    # ld writes the time into an import library, which objcopy -D takes out.
-    #
     # license.rst has the licenses of what Python holds from elsewhere, but for those
     # at the top of these files.
     postInstall = ''
@@ -188,7 +186,6 @@ let
         "$library"/{_sysconfig*.py,_sysconfig*.json,config-*/Makefile}
       "$prefix/bin/python3" -m compileall -q -f -o 0 -o 1 -o 2 $compileFlags \
         "$library"/_sysconfigdata*.py
-      for import in "$prefix"/lib/*.dll.a; do objcopy -D "$import"; done
 
       rm "$prefix"/bin/idle3*
       cp "$prefix/bin/python3.exe" "$prefix/bin/python.exe"

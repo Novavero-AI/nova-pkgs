@@ -1,0 +1,2 @@
+two links write the same answer.dll
+two links write the same libanswer.dll.a

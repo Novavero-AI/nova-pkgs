@@ -1920,21 +1920,22 @@ jobs:
           "$RUNNER_TEMP/bin/nova-nix.exe" build . -A binutils-native-x86_64
           echo "== binutils-native-x86_64 built in $((SECONDS - start)) s"
 
-      # busybox's sh runs tests/ladder/binutils-native-x86_64.nix's two
+      # busybox's sh runs tests/ladder/binutils-native-x86_64.nix's three
       # scripts.  link has the tools by their own names do what
       # binutils-x86_64's link check has its tools do, and writes what that
       # check writes, then the machine and optional header magic od reads
       # from as.exe's and ld.exe's own PE headers, the Windows DLLs every
       # MinGW-w64 program imports among those the two import, and how many
-      # they import of msvcrt.dll, GCC's or winpthreads'; stamps writes
-      # every program and DLL the rung installs with the time stamp its PE
-      # header carries.  The lines are compared with the file of tests/ladder
-      # named for the check, which is what the formats and the configuration
-      # define them to be, each time stamp 0, for the reason gcc46-cxx's
-      # are.
+      # they import of msvcrt.dll, GCC's or winpthreads'; import-library
+      # links a DLL twice and writes whether the import libraries are the
+      # same; stamps writes every program and DLL the rung installs with the
+      # time stamp its PE header carries.  The lines are compared with the
+      # file of tests/ladder named for the check, which is what the formats
+      # and the configuration define them to be, each time stamp 0, for the
+      # reason gcc46-cxx's are.
       - name: binutils-native-x86_64 links an x86_64 and an i386 program that run
         shell: bash
-        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" binutils-native-x86_64 link stamps
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" binutils-native-x86_64 link import-library stamps
 
       # GCC 16.2.0 with C and C++ that runs on x86_64 Windows and writes
       # x86_64-w64-mingw32, with GMP, MPFR and MPC built in its tree,

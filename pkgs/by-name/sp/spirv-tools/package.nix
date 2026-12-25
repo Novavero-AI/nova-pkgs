@@ -45,10 +45,8 @@ stdenv.mkDerivation {
     "-DCMAKE_INSTALL_LIBDIR=lib"
   ];
 
-  # ld writes the time into the import library, which objcopy -D takes out.  The
-  # tables in the libraries are made from the headers' grammar.
+  # The tables in the libraries are made from the headers' grammar.
   postInstall = ''
-    objcopy -D "$prefix/lib/libSPIRV-Tools-shared.dll.a"
     mkdir -p "$out/share/licenses/spirv-tools"
     cp "${spirv-headers}/share/licenses/spirv-headers/LICENSE" \
       "$out/share/licenses/spirv-tools/LICENSE.spirv-headers"

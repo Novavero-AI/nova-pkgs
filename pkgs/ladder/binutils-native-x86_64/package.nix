@@ -29,13 +29,20 @@ seedStdenv.mkDerivation {
 
   inherit (binutils-x86_64) src preConfigure makeFlags;
 
-  # Gives ld --enable-dllpath-section, which pads each DLL name a program
-  # imports to a slot with room for a path.  dllpath (pkgs/by-name/dl/dllpath)
-  # then writes the DLL's store path into the slot, as an ELF RUNPATH names
-  # where a library is.  The package set's stdenv links with the flag
-  # (pkgs/stdenv/windows/wrap-cc.sh).  Without it ld writes the bytes it
-  # writes unpatched.
-  patches = [ ./dllpath.patch ];
+  # dllpath.patch gives ld --enable-dllpath-section, which pads each DLL name a
+  # program imports to a slot with room for a path.  dllpath
+  # (pkgs/by-name/dl/dllpath) then writes the DLL's store path into the slot,
+  # as an ELF RUNPATH names where a library is.  The package set's stdenv links
+  # with the flag (pkgs/stdenv/windows/wrap-cc.sh).  Without it ld writes the
+  # bytes it writes unpatched.
+  #
+  # implib-timestamp.patch has ld's --no-insert-timestamp, which every link of
+  # the stdenvs gets, keep the time of the link out of the import library of a
+  # DLL as well as out of the DLL.
+  patches = [
+    ./dllpath.patch
+    ./implib-timestamp.patch
+  ];
 
   buildInputs = [
     gcc-latest

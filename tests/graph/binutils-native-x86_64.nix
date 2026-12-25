@@ -2,8 +2,8 @@
 # binutils-native-x86_64 and tests/ladder/binutils-native-x86_64.nix's checks
 # add to the closure of gcc-latest, gcc-x86_64 and binutils-x86_64.  It
 # fetches nothing: it builds binutils-x86_64's archive, so it adds no leaf,
-# and it reads no input source but the stdenv's own files, ./dllpath.patch
-# and what evaluation writes as text.  Its configure is told
+# and it reads no input source but the stdenv's own files, its two
+# patches and what evaluation writes as text.  Its configure is told
 # x86_64-w64-mingw32 as its host and its target; the build runs
 # gcc-x86_64's driver and binutils-x86_64's archiver and linker for the
 # host by the name of their target, and gcc-latest's driver for the build
@@ -44,6 +44,7 @@ let
   ];
   roots = builtBefore ++ [
     binutilsNativeRoot
+    "binutils-native-x86_64.import-library"
     "binutils-native-x86_64.link"
     "binutils-native-x86_64.stamps"
   ];
@@ -64,11 +65,12 @@ runTests (
       names = "derivations added";
       platform = "every derivation it adds but the fetches is i686-windows";
       leaves = "it adds no leaf, fetching nothing binutils-x86_64 does not";
-      copied = "it reads no input source but what evaluation writes as text, the stdenv's files and dllpath.patch";
+      copied = "it reads no input source but what evaluation writes as text, the stdenv's files and its two patches";
     };
     names =
       [
         "binutils-${version}"
+        "import-library.sh"
         "link.sh"
         "stamps.sh"
       ]
@@ -78,12 +80,14 @@ runTests (
           "${name}-builder"
         ])
         [
+          "binutils-native-x86_64-import-library"
           "binutils-native-x86_64-link"
           "binutils-native-x86_64-stamps"
         ];
     copied = [
       "config.site"
       "dllpath.patch"
+      "implib-timestamp.patch"
       "include"
       "setup.sh"
     ];
@@ -91,7 +95,7 @@ runTests (
     once = true;
   }
   // {
-    "binutils-native-x86_64 builds binutils-x86_64's archive, with gcc-latest, gcc-x86_64 and binutils-x86_64 as its build inputs and ./dllpath.patch" = {
+    "binutils-native-x86_64 builds binutils-x86_64's archive, with gcc-latest, gcc-x86_64 and binutils-x86_64 as its build inputs, ./dllpath.patch and ./implib-timestamp.patch" = {
       expr = [
         (g.wordsOf "src" binutilsNative)
         (g.wordsOf "buildInputs" binutilsNative)
@@ -104,7 +108,10 @@ runTests (
           (g.outputOf gccX8664Root)
           (g.outputOf binutilsX8664Root)
         ]
-        [ "dllpath.patch" ]
+        [
+          "dllpath.patch"
+          "implib-timestamp.patch"
+        ]
       ];
     };
 
