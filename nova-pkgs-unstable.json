@@ -75,6 +75,13 @@
       "homepage": "https://github.com/g-truc/glm",
       "version": "1.0.3"
     },
+    "glslang": {
+      "description": "Khronos reference front-end for GLSL and ESSL",
+      "group": "Build tools",
+      "homepage": "https://github.com/KhronosGroup/glslang",
+      "mainProgram": "glslang",
+      "version": "16.7.0"
+    },
     "hello": {
       "description": "Program that prints a friendly greeting",
       "group": "Programs",
@@ -175,6 +182,25 @@
       "mainProgram": "sed",
       "version": "4.10"
     },
+    "shaderc": {
+      "description": "Collection of tools and libraries for shader compilation",
+      "group": "Build tools",
+      "homepage": "https://github.com/google/shaderc",
+      "mainProgram": "glslc",
+      "version": "2026.5"
+    },
+    "spirv-headers": {
+      "description": "Machine-readable components of the Khronos SPIR-V Registry",
+      "group": "Games and graphics",
+      "homepage": "https://github.com/KhronosGroup/SPIRV-Headers",
+      "version": "1.4.370.0"
+    },
+    "spirv-tools": {
+      "description": "Tools and libraries for processing SPIR-V modules",
+      "group": "Build tools",
+      "homepage": "https://github.com/KhronosGroup/SPIRV-Tools",
+      "version": "1.4.370.0"
+    },
     "vulkan-headers": {
       "description": "Vulkan header files and API registry",
       "group": "Games and graphics",
@@ -194,7 +220,7 @@
       "version": "1.3.2"
     }
   },
-  "revision": "ca48cab58a0381eb213cc0fb3f9125cbd529c937",
-  "sha256": "sha256-LRe4NtZdX3rJuWo5e/Q2iSG5LwMauWCEcdfcqSoO0ls=",
+  "revision": "2c887148b5296d4e6202691c60bd9e7429750f89",
+  "sha256": "sha256-tNBYQgzvuukhGlgB02etCQ1AYPcf/BoKMWJDMxuroSg=",
   "version": 1
 }
