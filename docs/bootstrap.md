@@ -756,7 +756,7 @@ So the C runtime and import libraries are the ladder's MinGW-w64, as in every
 program the stdenv builds. The link line names two archives the ladder does not
 install:
 
-- `libgcc_eh.a`, four members of the native GCC's `libgcc.a` archived on their
+- `libgcc_eh.a`, five members of the native GCC's `libgcc.a` archived on their
   own. That GCC is configured `--disable-shared`, so it keeps its unwinder
   there.
 - `libpthread.a`, MinGW-w64's winpthreads built static by the stdenv.

@@ -6,12 +6,14 @@
 # libgcc_eh.a: the unwinder is members of its libgcc.a.  This archive holds
 # the members that a shared libgcc build for MinGW-w64 puts in its
 # libgcc_eh.a: the SEH exception model's unwind-seh.o, unwind-sjlj.o and
-# unwind-c.o, and the win32 thread model's gthr-win32-thread.o.  unwind-seh.o
-# holds the unwinder the standard library calls.  emutls.o, which
-# such a build puts there as well, is not unwinding code and stays in
-# libgcc.a, which rustc's link line names after libgcc_eh.a, so references
-# to it resolve there.  If the ladder's GCC comes to build libgcc shared, it
-# installs libgcc_eh.a itself and this goes.
+# unwind-c.o, the win32 thread model's gthr-win32-thread.o, and emutls.o.
+# unwind-seh.o holds the unwinder the standard library calls.  emutls.o is
+# not unwinding code: the thread-local variables of C and C++ sources run on
+# it.  It has to be found here, since it calls a function of libmingw32.a, and
+# rustc's link line names libgcc_eh.a, libmingw32.a and libgcc.a once each, in
+# that order, so nothing after libgcc.a's copy of emutls.o would resolve the
+# call.  If the ladder's GCC comes to build libgcc shared, it installs
+# libgcc_eh.a itself and this goes.
 #
 # It is built by busybox-w32's sh with the ar of binutils-native-x86_64,
 # and no stdenv.
@@ -46,5 +48,6 @@ derivation {
     "unwind-sjlj.o"
     "unwind-c.o"
     "gthr-win32-thread.o"
+    "emutls.o"
   ];
 }

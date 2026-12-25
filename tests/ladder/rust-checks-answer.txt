@@ -9,3 +9,4 @@ raw-dylib: called
 unwind: caught
 hashmap: 1
 thread: 7
+C++ thread-local: 1 call, 1 destroyed

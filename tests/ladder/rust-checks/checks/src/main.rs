@@ -19,6 +19,12 @@ extern "C" {
     fn checks_pthreads() -> i32;
 }
 
+// Compiled from src/thread_locals.cc by the build script, through the cc crate.
+extern "C" {
+    fn checks_count_call() -> i32;
+    fn checks_counters_destroyed() -> i32;
+}
+
 // Compiled by the build script with a C source of the cc crate.
 extern "C" {
     fn checks_vendored_file() -> *const c_char;
@@ -78,4 +84,11 @@ fn main() {
         SLOT.with(Cell::get)
     });
     println!("thread: {}", worker.join().expect("the worker thread panicked"));
+
+    // This thread's counter outlives the other thread's.
+    unsafe { checks_count_call() };
+    let counting = thread::spawn(|| unsafe { checks_count_call() });
+    let calls = counting.join().expect("the counting thread panicked");
+    let destroyed = unsafe { checks_counters_destroyed() };
+    println!("C++ thread-local: {calls} call, {destroyed} destroyed");
 }

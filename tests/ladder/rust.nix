@@ -2,7 +2,7 @@
 # jobs build them, each with no substitute (../lib/rust-platform.nix).
 #
 # checks is the workspace in rust-checks, built by buildRustPackage: a
-# program with a build script that compiles C through the cc crate, a
+# program with a build script that compiles C and C++ through the cc crate, a
 # procedural macro and crates from crates.io, which prints a line for each of
 # the things the toolchain has to get right, and which CI compares with
 # rust-checks-answer.txt.
