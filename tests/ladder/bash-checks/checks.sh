@@ -592,6 +592,28 @@ copied_mask=$(umask)
 umask 0
 echo "umask in a copy: $copied_mask"
 
+# The locale is the environment's, which is C where it names none, and not
+# that of the region in Windows' settings, in whose code page 0xE9 is a letter
+# in many regions.
+byte=$'\xe9'
+if [[ $byte == [[:alpha:]] ]]; then kind=letter; else kind=other; fi
+echo "with no locale in the environment, byte 0xE9 is: $kind"
+
+# A shell starts whatever name the environment has.  POSIX is C, and so is a name
+# the C library does not know, of which bash warns where LC_ALL has it.
+for name in POSIX C.UTF-8 no-such-locale; do
+  for variable in LC_ALL LANG; do
+    status=0
+    got=$(
+      export "$variable=$name" 2> /dev/null
+      "$shell" -c 'if [[ $(printf "\351") == [[:alpha:]] ]]; then kind=letter; else kind=other; fi
+        echo "byte 0xE9 is $(echo "$kind")"' 2>&1
+    ) || status=$?
+    got=${got#*: }
+    echo "$variable=$name: ${got//$'\n'/, }, exited $status"
+  done
+done
+
 # command_not_found_handle runs in a copy.
 # shellcheck disable=SC2329 # bash calls it for a command it cannot find
 command_not_found_handle () {

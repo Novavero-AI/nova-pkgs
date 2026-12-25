@@ -235,15 +235,41 @@ in_region (const void *p)
 static char locale_name[LOCALE_NAME_BYTES];
 static int umask_value;
 
+/* The locale of the environment, which is C where it names none.  bash sets
+   a category that has a variable of its own itself. */
+static const char *
+environment_locale (void)
+{
+  const char *name;
+
+  name = getenv ("LC_ALL");
+  if (name == 0 || *name == '\0')
+    name = getenv ("LANG");
+  return name != 0 && *name != '\0' ? name : "C";
+}
+
 /* setlocale, which records the locale that results, so that a copy can set
-   it: msvcrt keeps it in the C runtime's memory, which a copy does not
-   take. */
+   it: msvcrt keeps it in its own memory, which a copy does not take.  An
+   empty name is the environment's locale, as POSIX has it.  msvcrt takes
+   the user's region from Windows' settings instead, with which the decimal
+   point and the characters of a script would differ between machines.  Where
+   it does not know the name in the environment, the answer is C: bash reads
+   the answer to an empty name without a look at whether there is one.  POSIX
+   is C's other name, which it does not know either. */
 char *
 w32_setlocale (int category, const char *locale)
 {
   char *result;
   const char *current;
 
+  if (locale != 0 && *locale == '\0')
+    {
+      locale = environment_locale ();
+      if (setlocale (category, locale) == 0)
+	locale = "C";
+    }
+  else if (locale != 0 && strcmp (locale, "POSIX") == 0)
+    locale = "C";
   result = setlocale (category, locale);
   if (result != 0 && locale != 0)
     {
