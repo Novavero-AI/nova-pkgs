@@ -7,132 +7,155 @@
   "packages": {
     "SDL2": {
       "description": "Cross-platform development library",
+      "group": "Games and graphics",
       "homepage": "https://www.libsdl.org/",
       "version": "2.32.10"
     },
     "brotli": {
       "description": "General-purpose lossless compression library with CLI",
+      "group": "Libraries",
       "homepage": "https://github.com/google/brotli",
       "mainProgram": "brotli",
       "version": "1.2.1"
     },
     "cargo-auditable": {
       "description": "Tool to make production Rust binaries auditable",
+      "group": "Build tools",
       "homepage": "https://github.com/rust-secure-code/cargo-auditable",
       "mainProgram": "cargo-auditable",
       "version": "0.7.8"
     },
     "catch2": {
       "description": "Modern, C++-native, test framework for unit-tests",
+      "group": "Libraries",
       "homepage": "https://github.com/catchorg/Catch2",
       "version": "3.16.1"
     },
     "cjson": {
       "description": "Ultralightweight JSON parser in ANSI C",
+      "group": "Libraries",
       "homepage": "https://github.com/DaveGamble/cJSON",
       "version": "1.7.19"
     },
     "cmake": {
       "description": "Cross-platform, open-source build system generator",
+      "group": "Build tools",
       "homepage": "https://cmake.org/",
       "mainProgram": "cmake",
       "version": "4.5.0"
     },
     "curl": {
       "description": "Command line tool for transferring files with URL syntax",
+      "group": "Libraries",
       "homepage": "https://curl.se/",
       "mainProgram": "curl",
       "version": "8.24.0"
     },
     "glfw": {
       "description": "Multi-platform library for creating OpenGL contexts and managing input, including keyboard, mouse, joystick and time",
+      "group": "Games and graphics",
       "homepage": "https://www.glfw.org/",
       "version": "3.5.1"
     },
     "glm": {
       "description": "OpenGL Mathematics library for C++",
+      "group": "Games and graphics",
       "homepage": "https://github.com/g-truc/glm",
       "version": "1.0.3"
     },
     "hello": {
       "description": "Program that prints a friendly greeting",
+      "group": "Programs",
       "homepage": "https://www.gnu.org/software/hello/",
       "mainProgram": "hello",
       "version": "2.12.3"
     },
     "libdeflate": {
       "description": "Fast DEFLATE/zlib/gzip compressor and decompressor",
+      "group": "Libraries",
       "homepage": "https://github.com/ebiggers/libdeflate",
       "mainProgram": "libdeflate-gzip",
       "version": "1.26"
     },
     "libpng": {
       "description": "Official reference implementation for the PNG file format",
+      "group": "Libraries",
       "homepage": "http://www.libpng.org/pub/png/libpng.html",
       "version": "1.6.59"
     },
     "lz4": {
       "description": "Extremely fast compression algorithm",
+      "group": "Libraries",
       "homepage": "https://lz4.github.io/lz4/",
       "mainProgram": "lz4",
       "version": "1.10.0"
     },
     "nasm": {
       "description": "80x86 and x86-64 assembler designed for portability and modularity",
+      "group": "Build tools",
       "homepage": "https://www.nasm.us/",
       "mainProgram": "nasm",
       "version": "3.02"
     },
     "ninja": {
       "description": "Small build system with a focus on speed",
+      "group": "Build tools",
       "homepage": "https://ninja-build.org/",
       "mainProgram": "ninja",
       "version": "1.13.2"
     },
     "nlohmann_json": {
       "description": "JSON for Modern C++",
+      "group": "Libraries",
       "homepage": "https://json.nlohmann.me",
       "version": "3.12.0"
     },
     "pkg-config": {
       "description": "Package compiler and linker metadata toolkit",
+      "group": "Build tools",
       "homepage": "https://github.com/pkgconf/pkgconf",
       "mainProgram": "pkgconf",
       "version": "3.0.11"
     },
     "pugixml": {
       "description": "Light-weight, simple and fast XML parser for C++ with XPath support",
+      "group": "Libraries",
       "homepage": "https://pugixml.org/",
       "version": "1.16"
     },
     "raylib": {
       "description": "Simple and easy-to-use library to enjoy videogames programming",
+      "group": "Games and graphics",
       "homepage": "https://www.raylib.com/",
       "version": "6.2"
     },
     "sed": {
       "description": "GNU stream editor",
+      "group": "Build tools",
       "homepage": "https://www.gnu.org/software/sed/",
       "mainProgram": "sed",
       "version": "4.10"
     },
     "vulkan-headers": {
       "description": "Vulkan header files and API registry",
+      "group": "Games and graphics",
       "homepage": "https://github.com/KhronosGroup/Vulkan-Headers",
       "version": "1.4.370.0"
     },
     "vulkan-loader": {
       "description": "Vulkan ICD loader",
+      "group": "Games and graphics",
       "homepage": "https://github.com/KhronosGroup/Vulkan-Loader",
       "version": "1.4.370.0"
     },
     "zlib": {
       "description": "Lossless data compression library",
+      "group": "Libraries",
       "homepage": "https://zlib.net/",
       "version": "1.3.2"
     }
   },
-  "revision": "03dd509b96119b655a021dd92573f052beaf4918",
-  "sha256": "sha256-prBbhhQW3Qfj2sSjZ7VAco2tkzXDGy2E6+8he905Drk=",
+  "revision": "91418cba77d952940dc9d84f512d5749fbf603c1",
+  "sha256": "sha256-CpZbY/DuBnH2hr482Gflt13OjZ7ZAuyhffo3/60So/E=",
   "version": 1
 }
