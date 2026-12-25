@@ -8,7 +8,8 @@
 # any of them.  Those scripts run, with the crates and features that cargo gives them
 # in this project, and so do those of the project's own packages, which may say where
 # its libraries are, and the scripts that either get a DEP_ variable from.  Nothing
-# else is compiled (cargo-look-rustc.c).
+# else is compiled, and of the C of a crate that no script is built from only the
+# headers are found, but for the project's own (cargo-look-compilers.c).
 #
 #   asked    the names that a crate needs and the build does not have, a line
 #            each: the crate, its version, the kind of the name, which is
@@ -27,21 +28,27 @@ cargo() {
   local -a options=() flags=() words
   local -A linked=()
 
-  mkdir -p "$kept" "$look"/{asked,bin,folders,programs,units}
+  mkdir -p "$kept" "$look"/{asked,bin,compilers,folders,programs,units}
   touch "$look/asked/none" "$look/links"
   real=$(type -P pkg-config.exe)
   gcc "-DASKED=\"$look/asked\"" "-DREAL=\"$real\"" -o "$look/bin/pkg-config.exe" "$standIn"
   gcc "-DASKED=\"$look/asked\"" -o "$look/stand-in.exe" "$standIn"
   # Not under the name rustc.exe: Windows looks for the rustc that this one runs in
   # its own folder first.
-  gcc "-DUNITS=\"$look/units\"" "-DFOLDERS=\"$look/folders\"" -o "$look/rustc-stand-in.exe" "$rustcStandIn"
+  gcc -c -x c -o "$look/empty.o" - <<< ''
+  gcc "-DUNITS=\"$look/units\"" "-DFOLDERS=\"$look/folders\"" "-DEMPTY=\"$look/empty.o\"" \
+    "-DCOMPILERS=\"${CC_x86_64_pc_windows_gnu%/*}\"" -o "$look/rustc-stand-in.exe" "$compilersStandIn"
+  for name in gcc g++; do
+    cp "$look/rustc-stand-in.exe" "$look/compilers/$name.exe"
+  done
 
   # cargo auditable build --release, with the project's features.
   for word in "$@"; do
     [[ $word == @(auditable|build|--release) ]] || options+=("$word")
   done
   check() {
-    RUSTC_WRAPPER=$look/rustc-stand-in.exe command cargo check --quiet "$@" "${options[@]}"
+    RUSTC_WRAPPER=$look/rustc-stand-in.exe CC_x86_64_pc_windows_gnu=$look/compilers/gcc.exe \
+      CXX_x86_64_pc_windows_gnu=$look/compilers/g++.exe command cargo check --quiet "$@" "${options[@]}"
   }
   look() {
     check --keep-going --message-format json-render-diagnostics

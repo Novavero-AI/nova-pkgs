@@ -1,7 +1,9 @@
 # Reads cargo's graph of a build, which has a unit to a line here, and prints what
 # has to be compiled for the build scripts that ask for something and for those of
-# the project's own packages, by the names that cargo-look-rustc.c looks for
-# (cargo-look.sh).
+# the project's own packages, by the names that cargo-look-compilers.c looks for
+# (cargo-look.sh): CRATE@VERSION@TARGET for a unit, and CRATE@VERSION@ for the C of a
+# crate.  Of the C, that is what goes into the library of a crate that a script is
+# built from, and all of the project's own, whose script may run what it compiles.
 #
 # A script asks where it is built from one of the crates in finders.  Running it
 # needs the script compiled, and the scripts run that it gets a DEP_ variable from,
@@ -41,9 +43,11 @@ function need(unit, list, count, i) {
   mode[unit] = field("mode")
   target = field("name")
   gsub(/-/, "_", target)
-  file[unit] = field("pkg_id") "@" target
+  package[unit] = field("pkg_id")
+  file[unit] = package[unit] "@" target
+  script[unit] = /"custom-build"/
   own[unit] = field("own")
-  crate[unit] = field("pkg_id")
+  crate[unit] = package[unit]
   sub(/@.*/, "", crate[unit])
   sub(/.*"dependencies":/, "")
   while (match($0, /"index":[0-9]+/)) {
@@ -56,6 +60,9 @@ END {
   if (!total) exit 1
   for (unit = 0; unit < total; unit++)
     if (mode[unit] == "run-custom-build" && (own[unit] || asks(unit))) need(unit)
-  for (unit in needed)
-    if (mode[unit] == "build") print file[unit]
+  for (unit in needed) {
+    if (mode[unit] != "build") continue
+    print file[unit]
+    if (own[unit] || !script[unit]) print package[unit] "@"
+  }
 }
