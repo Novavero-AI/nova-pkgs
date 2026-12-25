@@ -1,0 +1,66 @@
+--- a/Makefile.pre.in
++++ b/Makefile.pre.in
+@@ -826,7 +826,7 @@
+ 
+ .PHONY: build_all
+ build_all:	check-clean-src check-app-store-compliance $(BUILDPYTHON) $(BUILDPYTHONW) $(BUILDVENVLAUNCHER) $(BUILDVENVWLAUNCHER) platform sharedmods \
+-		gdbhooks Programs/_testembed scripts checksharedmods rundsymutil build-details.json $(ABI3DLLLIBRARY) $(ABI3LDLIBRARY)
++		gdbhooks Programs/_testembed$(EXE) scripts checksharedmods rundsymutil build-details.json $(ABI3DLLLIBRARY) $(ABI3LDLIBRARY)
+ 
+ .PHONY: build_wasm
+ build_wasm: check-clean-src $(BUILDPYTHON) platform sharedmods \
+@@ -1724,7 +1724,7 @@
+ 	# using Tools/build/generate_re_casefix.py
+ 	$(RUNSHARED) ./$(BUILDPYTHON) $(srcdir)/Tools/build/generate_re_casefix.py $(srcdir)/Lib/re/_casefix.py
+ 
+-Programs/_testembed: Programs/_testembed.o $(LINK_PYTHON_DEPS)
++Programs/_testembed$(EXE): Programs/_testembed.o $(LINK_PYTHON_DEPS)
+ 	$(LINKCC) $(PY_CORE_LDFLAGS) $(LINKFORSHARED) -o $@ Programs/_testembed.o $(LINK_PYTHON_OBJS) $(LIBS) $(MODLIBS) $(SYSLIBS)
+ 
+ ############################################################################
+@@ -1737,7 +1737,7 @@
+ 
+ Programs/_bootstrap_python.o: Programs/_bootstrap_python.c $(BOOTSTRAP_HEADERS) $(PYTHON_HEADERS)
+ 
+-_bootstrap_python: $(LIBRARY_OBJS_OMIT_FROZEN) Programs/_bootstrap_python.o Modules/getpath.o Modules/Setup.local
++_bootstrap_python$(EXE): $(LIBRARY_OBJS_OMIT_FROZEN) Programs/_bootstrap_python.o Modules/getpath.o Modules/Setup.local
+ 	$(LINKCC) $(PY_LDFLAGS_NOLTO) -o $@ -municode -mwindows $(LIBRARY_OBJS_OMIT_FROZEN) \
+ 		Programs/_bootstrap_python.o Modules/getpath.o $(LIBS) $(MODLIBS) $(SYSLIBS)
+ 	# Dummy pybuilddir.txt  is needed for _bootstrap_python to be runnable
+@@ -1825,7 +1825,7 @@
+ 
+ Modules/getpath_noop.o: $(srcdir)/Modules/getpath_noop.c Makefile
+ 
+-Programs/_freeze_module: Programs/_freeze_module.o Modules/getpath_noop.o $(LIBRARY_OBJS_OMIT_FROZEN)
++Programs/_freeze_module$(EXE): Programs/_freeze_module.o Modules/getpath_noop.o $(LIBRARY_OBJS_OMIT_FROZEN)
+ 	$(LINKCC) $(PY_CORE_LDFLAGS) -o $@ Programs/_freeze_module.o Modules/getpath_noop.o $(LIBRARY_OBJS_OMIT_FROZEN) $(LIBS) $(MODLIBS) $(SYSLIBS)
+ 
+ # We manually freeze getpath.py rather than through freeze_modules
+--- a/configure
++++ b/configure
+@@ -3850,9 +3850,9 @@
+ else case e in #(
+   e)
+         FREEZE_MODULE_BOOTSTRAP='./Programs/_freeze_module'
+-    FREEZE_MODULE_BOOTSTRAP_DEPS="Programs/_freeze_module"
++    FREEZE_MODULE_BOOTSTRAP_DEPS="Programs/_freeze_module\$(EXE)"
+     FREEZE_MODULE='$(PYTHON_FOR_FREEZE) $(srcdir)/Programs/_freeze_module.py'
+-    FREEZE_MODULE_DEPS="_bootstrap_python \$(srcdir)/Programs/_freeze_module.py"
++    FREEZE_MODULE_DEPS="_bootstrap_python\$(EXE) \$(srcdir)/Programs/_freeze_module.py"
+     PYTHON_FOR_BUILD_DEPS='$(BUILDPYTHON)'
+ 
+  ;;
+--- a/configure.ac
++++ b/configure.ac
+@@ -209,9 +209,9 @@
+   [
+     dnl internal build tools also depend on Programs/_freeze_module and _bootstrap_python.
+     FREEZE_MODULE_BOOTSTRAP='./Programs/_freeze_module'
+-    FREEZE_MODULE_BOOTSTRAP_DEPS="Programs/_freeze_module"
++    FREEZE_MODULE_BOOTSTRAP_DEPS="Programs/_freeze_module\$(EXE)"
+     FREEZE_MODULE='$(PYTHON_FOR_FREEZE) $(srcdir)/Programs/_freeze_module.py'
+-    FREEZE_MODULE_DEPS="_bootstrap_python \$(srcdir)/Programs/_freeze_module.py"
++    FREEZE_MODULE_DEPS="_bootstrap_python\$(EXE) \$(srcdir)/Programs/_freeze_module.py"
+     PYTHON_FOR_BUILD_DEPS='$(BUILDPYTHON)'
+   ]
+ )
