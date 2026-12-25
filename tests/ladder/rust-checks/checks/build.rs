@@ -7,12 +7,12 @@ fn variable(name: &str) -> String {
 }
 
 // A C source of the cc crate, compiled by its path in the store with
-// src/vendored_file.h ahead of it.  A shell reads the C flags, as one does in
-// a crate that runs a configure script or cmake.
+// src/vendored_file.h ahead of it.  A shell reads the compiler's path and the C
+// flags, as one does in a crate that runs a configure script or cmake.
 fn vendored_object() -> PathBuf {
     let object = PathBuf::from(variable("OUT_DIR")).join("vendored_file.o");
     let command = format!(
-        "'{}' {} -include src/vendored_file.h -c '{}/cc-1.2.0/src/detect_compiler_family.c' -o '{}'",
+        "{} {} -include src/vendored_file.h -c '{}/cc-1.2.0/src/detect_compiler_family.c' -o '{}'",
         variable("CC_x86_64_pc_windows_gnu"),
         variable("CFLAGS_x86_64_pc_windows_gnu"),
         variable("cargoDeps"),
