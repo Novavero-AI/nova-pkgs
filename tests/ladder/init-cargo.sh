@@ -13,8 +13,13 @@
 #            neither, so its build script runs where the crate is itself among the
 #            finders, and nowhere else
 #   brought  has that crate too, and has the libraries.  Its own build script names
-#            the folder of one, and .cargo/config.toml that of the other.  The script
-#            stops without what that of lz4-sys tells it, which looks for nothing
+#            the folder of one, and .cargo/config.toml that of the other, and a
+#            library that is nowhere.  The script stops without what that of lz4-sys
+#            tells it, which looks for nothing, and where the C of lz4-sys, which a
+#            look does not need, was compiled
+#   shimmed  has a build script that runs the C of lz4-sys, which it is built from,
+#            and C of its own, asks for OpenSSL, goes on without it, and compiles a
+#            file that includes its header
 #   refused  has a build script that asks for a library the set does not have and
 #            has cargo stop with an error, and a second package whose build script
 #            stops for a reason of its own
@@ -106,8 +111,13 @@ same "named needs" $'pq-sys\t0.7.10\tlink\tlibpq
 pq-sys\t0.7.10\tlink\tpq' "$(look named "$tools" asked pq-sys)"
 same "named needs, by no finder" "" "$(look named "$tools" asked)"
 
-same "brought needs" "" "$(look brought "$tools" asked pq-sys)"
+same "brought needs" $'brought\t0.0.0\tlink\tnova-absent' "$(look brought "$tools" asked pq-sys)"
 same "brought stops at" "" "$(look brought "$tools" stopped pq-sys)"
+
+same "shimmed needs" $'shimmed\t0.0.0\tpkg-config\topenssl' "$(look shimmed "$tools" asked)"
+same "shimmed stops at" "shimmed v0.0.0" "$(crates "$(look shimmed "$tools" stopped)")"
+same "shimmed needs, with its library" "" "$(look shimmed "$tools $libraries" asked)"
+same "shimmed stops at, with its library" "" "$(look shimmed "$tools $libraries" stopped)"
 
 same "refused needs" $'refused\t0.0.0\tpkg-config\tnova-absent' "$(look refused "$tools" asked)"
 same "refused says" $'error: failed to run custom build command for `other v0.0.0`

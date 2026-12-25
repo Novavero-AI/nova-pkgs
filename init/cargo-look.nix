@@ -31,7 +31,7 @@ let
     name = "cargo-look";
     inherit finders;
     standIn = ./cargo-look.c;
-    rustcStandIn = ./cargo-look-rustc.c;
+    compilersStandIn = ./cargo-look-compilers.c;
     neededUnits = ./cargo-look.awk;
     programs = builtins.attrNames names.program;
     libraries = builtins.attrNames names.pkg-config;

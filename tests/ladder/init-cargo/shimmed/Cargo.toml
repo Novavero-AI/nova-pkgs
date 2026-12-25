@@ -1,0 +1,9 @@
+[package]
+name = "shimmed"
+version = "0.0.0"
+edition = "2021"
+
+[build-dependencies]
+cc = "1"
+lz4-sys = "1.11"
+pkg-config = "0.3"
