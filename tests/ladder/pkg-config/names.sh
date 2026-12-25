@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2154
-# Prints pkgs/library-names.json: the name of each .pc file, library and CMake
-# package file that the packages install, with the package.  A package file is
-# one in the prefix, in its cmake directory, or under lib or share in a
+# Prints pkgs/library-names.json: the name of each .pc file, library, program and
+# CMake package file that the packages install, with the package.  A package file
+# is one in the prefix, in its cmake directory, or under lib or share in a
 # library's own directory or that one's cmake directory.
 # tests/ladder/pkg-config.nix's names runs this in a build, where setup.sh has
 # a pattern that matches nothing be no word.
@@ -19,9 +19,10 @@ while read -r package path; do
       ((${#module[@]})) || { echo "pkgs/find-module-names.nix: CMake has no Find${name%%::*}.cmake" >&2; exit 1; }
     done
   fi
-  for file in "$path"/{lib,share}/pkgconfig/*.pc "$path"/lib/lib*.a "$path"/{,cmake/,{lib,share}/{,cmake/}*/,{lib,share}/*/cmake/}*{C,-c}onfig.cmake; do
+  for file in "$path"/bin/*.exe "$path"/{lib,share}/pkgconfig/*.pc "$path"/lib/lib*.a "$path"/{,cmake/,{lib,share}/{,cmake/}*/,{lib,share}/*/cmake/}*{C,-c}onfig.cmake; do
     name=${file##*/}
     case $name in
+      *.exe) name="program ${name%.exe}" ;;
       *.pc) name="pkg-config ${name%.pc}" ;;
       *.dll.a) name=${name%.dll.a} name="link ${name#lib}" ;;
       *.a) name=${name%.a} name="link ${name#lib}" ;;

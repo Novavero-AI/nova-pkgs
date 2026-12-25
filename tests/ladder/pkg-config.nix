@@ -10,7 +10,7 @@
 # answers.
 #
 # names is the text of pkgs/library-names.json, from the .pc files, the
-# libraries and the CMake package files that the packages install.
+# libraries, the programs and the CMake package files that the packages install.
 #
 # zlib-pc asks it about zlib alone, which needs no more than the stdenv and
 # pkg-config to build.
