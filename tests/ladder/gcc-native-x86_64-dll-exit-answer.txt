@@ -1,0 +1,3 @@
+the DLL has caught a call
+1 call
+program.exe exits 0

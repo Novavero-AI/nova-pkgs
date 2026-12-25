@@ -85,6 +85,7 @@ let
   roots = builtBefore ++ [
     gccNativeRoot
     "gcc-native-x86_64.c-library"
+    "gcc-native-x86_64.dll-exit"
     "gcc-native-x86_64.hello-c"
     "gcc-native-x86_64.hello-cxx"
     "gcc-native-x86_64.stamps"
@@ -113,6 +114,7 @@ runTests (
     names =
       [
         "c-library.sh"
+        "dll-exit.sh"
         "gcc-${version}"
         "hello-c.sh"
         "hello-cxx.sh"
@@ -125,6 +127,7 @@ runTests (
         ])
         [
           "gcc-native-x86_64-c-library"
+          "gcc-native-x86_64-dll-exit"
           "gcc-native-x86_64-hello-c"
           "gcc-native-x86_64-hello-cxx"
           "gcc-native-x86_64-stamps"

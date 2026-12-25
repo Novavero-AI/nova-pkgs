@@ -1,17 +1,10 @@
 # shaderc, built with CMake on the set's glslang and SPIRV-Tools: glslc.exe, which
-# compiles GLSL and HLSL to SPIR-V, and the static libshaderc_combined.a, for a C++
-# program that compiles shaders as it runs.  Each holds all that it needs of the
-# other two packages.
+# compiles GLSL and HLSL to SPIR-V, and for a program that compiles shaders as it
+# runs, libshaderc_shared.dll and the static libshaderc_combined.a, which a C++
+# program links.  Each holds all that it needs of the other two packages.
 #
 # CMake's FindVulkan finds glslc in a build that takes this package beside
 # vulkan-loader.
-#
-# libshaderc_shared.dll, with the shaderc.pc that links it, is left out, because a
-# program that has compiled a shader with it can crash as it exits.  The toolchain
-# has the C++ runtime as a static library alone, so the DLL has one of its own,
-# which writes out cout after mingw-w64's runtime has freed the DLL's thread-local
-# storage, and reads that storage to do so.  The DLL can be installed once that
-# runtime clears the key of the storage that it frees.
 #
 # libshaderc.a and its shaderc_static.pc are left out: they need libshaderc_util.a,
 # which shaderc does not install.
@@ -97,17 +90,17 @@ stdenv.mkDerivation {
     mv libshaderc/combined.a libshaderc/libshaderc_combined.a
   '';
 
-  # glslc and the library hold glslang and SPIRV-Tools, whose licenses glslang's
+  # glslc and the libraries hold glslang and SPIRV-Tools, whose licenses glslang's
   # folder has.
   postInstall = ''
-    rm "$prefix"/{bin/libshaderc_shared.dll,lib/libshaderc_shared.dll.a,lib/libshaderc.a} \
-      "$prefix"/lib/pkgconfig/shaderc{,_static}.pc
+    rm "$prefix/lib/libshaderc.a" "$prefix/lib/pkgconfig/shaderc_static.pc"
     mkdir -p "$out/share/licenses/shaderc"
     cp -r "${glslang}/share/licenses/glslang" "$out/share/licenses/shaderc"
   '';
 
   # Optimising puts the function into main, and an error names its file and line.
-  # compile.c does the same with the library, which holds object files alone.
+  # compile.c does the same with each library.  The static one holds object files
+  # alone.
   doInstallCheck = true;
   installCheckPhase = ''
     runHook preInstallCheck
@@ -134,10 +127,13 @@ stdenv.mkDerivation {
 
     if "$AR" t "$prefix/lib/libshaderc_combined.a" | tr -d '\r' | grep -v '\.obj$'; then exit 1; fi
     gcc -c -I"$prefix/include" "${./compile.c}" -o compile.o
-    g++ compile.o -L"$prefix/lib" -lshaderc_combined -o compile.exe
-    ./compile.exe good.frag
-    if ./compile.exe wrong.frag > compile.said; then exit 1; fi
-    grep "^wrong.frag:2: error: 'y'" compile.said
+    g++ compile.o -L"$prefix/lib" -lshaderc_combined -o combined.exe
+    gcc compile.o -L"$prefix/lib" -lshaderc_shared -o shared.exe
+    for program in combined shared; do
+      "./$program.exe" good.frag
+      if "./$program.exe" wrong.frag > "$program.said"; then exit 1; fi
+      grep "^wrong.frag:2: error: 'y'" "$program.said"
+    done
     runHook postInstallCheck
   '';
 
