@@ -8,7 +8,12 @@
 #
 #   files."PATH"                 a file in the user's profile folder, PATH being
 #                                below it: a path such as ./gitconfig, whose
-#                                file it is a copy of, or { text = "..."; }
+#                                file it is a copy of, or { text = "..."; }.
+#                                The path of a folder stands for each file in
+#                                it, and other files beside those stay.  An empty
+#                                folder makes nothing.  A link to a folder is
+#                                refused, and so is a folder that a cloud
+#                                service keeps, such as one in OneDrive
 #   environment.variables.NAME   an environment variable of the user's, in which
 #                                Windows replaces another that is named between
 #                                percent signs, such as %USERPROFILE%
@@ -38,6 +43,10 @@ let
     isString
     mapAttrs
     match
+    pathExists
+    readDir
+    readFileType
+    toJSON
     ;
   read = import ./read-settings.nix;
   inherit (read.types)
@@ -96,15 +105,46 @@ let
         inherit value;
       };
 
-  files = each (
+  # The changes that make path a copy of source: one for a file, and one for
+  # each file in a folder.  A link to a file is that file.  One to a folder is
+  # refused, since it could lead back to a folder it is in.  With /. at its end
+  # the path of a link is there only where it leads to a folder.  On Windows a
+  # folder that a cloud service keeps reads as such a link too.
+  copies =
     path: source:
-    {
-      kind = "file";
-      inherit path;
-    }
-    # toString keeps the file where it is, and copies nothing to the store.
-    // (if isPath source then { source = toString source; } else source)
-  ) chosen.files;
+    let
+      kind = readFileType source;
+    in
+    if kind == "directory" then
+      concatLists (each (name: _: copies "${path}/${name}" (source + "/${name}")) (readDir source))
+    else if kind == "symlink" && pathExists "${toString source}/." then
+      throw "pkgs.pc: files.${toJSON path} is ${toString source}, a link to a folder, or a folder that a cloud service keeps, and neither is read; use a plain folder with the same files, in a place that no cloud service keeps"
+    else
+      [
+        {
+          kind = "file";
+          inherit path;
+          # toString keeps the file where it is, and copies nothing to the
+          # store.
+          source = toString source;
+        }
+      ];
+
+  files = concatLists (
+    each (
+      path: source:
+      if isPath source then
+        copies path source
+      else
+        [
+          {
+            kind = "file";
+            inherit path;
+            inherit (source) text;
+          }
+        ]
+    ) chosen.files
+  );
 
   variables = each (name: value: {
     kind = "variable";

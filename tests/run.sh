@@ -14,6 +14,7 @@
 #                       tests/graph/dump.sh writes for tests/graph/targets.nix
 #                       (the one dump is shared by all of them)
 #   tests/messages.sh   the messages of what the package set refuses
+#   tests/pc-folder.sh  what pkgs.pc makes of links and empty folders
 #   tests/gmp-bases-digits.sh
 #                       the digits of the patch to gmp's table generator
 # The *-cases.sh scripts beside the shell checks run first, since a check
@@ -93,6 +94,7 @@ shell_cases() {
 
 shell_test "the cases of the shell checks" shell_cases
 shell_test "tests/messages.sh" bash tests/messages.sh "$nova_nix"
+shell_test "tests/pc-folder.sh" bash tests/pc-folder.sh "$nova_nix"
 shell_test "tests/gmp-bases-digits.sh" bash tests/gmp-bases-digits.sh "$GMP_PATCH"
 
 for file in tests/eval/*.nix; do
