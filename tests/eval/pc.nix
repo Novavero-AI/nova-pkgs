@@ -45,9 +45,41 @@ import ../lib/run-tests.nix {
     ];
   };
 
+  # Each file is a change of its own, so what else is in the folder stays.
+  testAFolderIsItsFiles = {
+    expr = changes {
+      files.".config/app" = ../lib/pc-folder;
+      files.".config/app/own.toml".text = "";
+    };
+    expected = [
+      {
+        kind = "file";
+        path = ".config/app/a.toml";
+        source = toString ../lib/pc-folder/a.toml;
+      }
+      {
+        kind = "file";
+        path = ".config/app/themes/dark.toml";
+        source = toString ../lib/pc-folder/themes/dark.toml;
+      }
+      {
+        kind = "file";
+        path = ".config/app/own.toml";
+        text = "";
+      }
+    ];
+  };
+
   # The source is a path on the PC, and nothing of it is in the store.
   testAFileIsNotCopiedToTheStore = {
-    expr = builtins.hasContext (builtins.toJSON (pkgs.pc { files.a = ../lib/fixtures.nix; }));
+    expr = builtins.hasContext (
+      builtins.toJSON (
+        pkgs.pc {
+          files.a = ../lib/fixtures.nix;
+          files.b = ../lib/pc-folder;
+        }
+      )
+    );
     expected = false;
   };
 
