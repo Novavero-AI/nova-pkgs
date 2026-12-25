@@ -29,5 +29,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://github.com/g-truc/glm";
     description = "OpenGL Mathematics library for C++";
+    group = "Games and graphics";
   };
 }

@@ -34,6 +34,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://github.com/google/brotli";
     description = "General-purpose lossless compression library with CLI";
+    group = "Libraries";
     mainProgram = "brotli";
   };
 }

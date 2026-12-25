@@ -36,5 +36,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://pugixml.org/";
     description = "Light-weight, simple and fast XML parser for C++ with XPath support";
+    group = "Libraries";
   };
 }

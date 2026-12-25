@@ -76,6 +76,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://curl.se/";
     description = "Command line tool for transferring files with URL syntax";
+    group = "Libraries";
     mainProgram = "curl";
   };
 }

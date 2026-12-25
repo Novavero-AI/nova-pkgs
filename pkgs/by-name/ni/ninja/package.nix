@@ -36,6 +36,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://ninja-build.org/";
     description = "Small build system with a focus on speed";
+    group = "Build tools";
     mainProgram = "ninja";
   };
 }

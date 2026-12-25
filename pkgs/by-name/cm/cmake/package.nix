@@ -107,6 +107,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://cmake.org/";
     description = "Cross-platform, open-source build system generator";
+    group = "Build tools";
     mainProgram = "cmake";
   };
 }

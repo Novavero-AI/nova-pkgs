@@ -33,5 +33,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://github.com/catchorg/Catch2";
     description = "Modern, C++-native, test framework for unit-tests";
+    group = "Libraries";
   };
 }

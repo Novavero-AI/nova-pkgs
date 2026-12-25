@@ -84,6 +84,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://github.com/pkgconf/pkgconf";
     description = "Package compiler and linker metadata toolkit";
+    group = "Build tools";
     mainProgram = "pkgconf";
   };
 }

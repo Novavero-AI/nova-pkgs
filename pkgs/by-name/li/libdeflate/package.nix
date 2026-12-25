@@ -37,6 +37,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://github.com/ebiggers/libdeflate";
     description = "Fast DEFLATE/zlib/gzip compressor and decompressor";
+    group = "Libraries";
     mainProgram = "libdeflate-gzip";
   };
 }

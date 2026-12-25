@@ -55,5 +55,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://www.raylib.com/";
     description = "Simple and easy-to-use library to enjoy videogames programming";
+    group = "Games and graphics";
   };
 }

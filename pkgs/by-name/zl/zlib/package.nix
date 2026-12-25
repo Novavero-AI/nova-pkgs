@@ -38,5 +38,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://zlib.net/";
     description = "Lossless data compression library";
+    group = "Libraries";
   };
 }

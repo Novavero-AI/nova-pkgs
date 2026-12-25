@@ -33,5 +33,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://json.nlohmann.me";
     description = "JSON for Modern C++";
+    group = "Libraries";
   };
 }

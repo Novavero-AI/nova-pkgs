@@ -22,6 +22,7 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://www.gnu.org/software/hello/";
     description = "Program that prints a friendly greeting";
+    group = "Programs";
     mainProgram = "hello";
   };
 }

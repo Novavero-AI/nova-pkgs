@@ -54,5 +54,6 @@ stdenv.mkDerivation {
   meta = {
     homepage = "https://github.com/KhronosGroup/Vulkan-Loader";
     description = "Vulkan ICD loader";
+    group = "Games and graphics";
   };
 }
