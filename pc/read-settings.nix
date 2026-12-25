@@ -4,7 +4,8 @@
 # settings, or the settings it imports, have a name that known lacks, a value of
 # another type, a string that names something in the store, or two values for one
 # thing, the evaluation stops and says where.  What is in the store is there only
-# where something built it, and nothing builds what settings name.
+# where something built it, and of what settings name only a list of packages is
+# built.
 #
 #   settings   a set, or the path of a file that gives one.  `imports` in it is
 #              a list of more of them.
@@ -47,6 +48,8 @@ let
 
   refuse = problem: throw "pkgs.pc: ${problem}";
 
+  isPackage = value: value.type or null == "derivation";
+
   kindOf =
     value:
     if isBool value then
@@ -59,7 +62,7 @@ let
         list = "a list";
         null = "null";
         path = "a path";
-        set = if value.type or null == "derivation" then "a package" else "a set";
+        set = if isPackage value then "a package" else "a set";
         string = "a string";
       }
       .${typeOf value};
@@ -195,6 +198,12 @@ let
       definitions:
       concatLists (
         checkedForPC "a list of strings" (value: isList value && all isString value) definitions
+      );
+
+    listOfPackages =
+      definitions:
+      concatLists (
+        checked "a list of packages" (value: isList value && all isPackage value) definitions
       );
 
     # A set of any names, whose values are of the type.

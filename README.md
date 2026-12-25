@@ -79,14 +79,16 @@ import ./. {
 }
 ```
 
-`pkgs.pc` takes the settings of a Windows user's PC, files, environment
-variables and registry values, and makes the plan that `nova-nix pc` applies.
+`pkgs.pc` takes the settings of a Windows user's PC, programs, files,
+environment variables and registry values, and makes the plan that `nova-nix pc`
+applies.
 [`pc/default.nix`](https://github.com/Novavero-AI/nova-pkgs/blob/main/pc/default.nix)
 and
 [`pc/named-settings.nix`](https://github.com/Novavero-AI/nova-pkgs/blob/main/pc/named-settings.nix)
 describe the settings, and
 [Set up a Windows PC from a file](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/windows-settings.md)
-shows how to use it. `nova-nix pc` needs nova-nix 0.21.0.0 or later.
+shows how to use it. `nova-nix pc` needs nova-nix 0.21.0.0 or later, and
+0.23.0.0 for programs.
 
 In a clone, `nova-nix build . -A hello` builds the checkout, and
 `nova-nix build . -A stage0-pe32.hex0` builds the first rung of the ladder.

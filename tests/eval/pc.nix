@@ -5,6 +5,16 @@ let
   pkgs = import ../.. { };
   changes = settings: (pkgs.pc settings).changes;
 
+  twoOutputs = derivation {
+    name = "two-outputs";
+    system = "x86_64-windows";
+    builder = "none";
+    outputs = [
+      "out"
+      "bin"
+    ];
+  };
+
   explorerKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced";
   themeKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
 
@@ -128,6 +138,47 @@ import ../lib/run-tests.nix {
       {
         kind = "pathEntry";
         entry = "C:\\a";
+      }
+    ];
+  };
+
+  # nova-nix builds a package from its derivation, and finds its programs in
+  # the output that was asked for.  Where one switch adds both, they come after
+  # the folders of environment.path.
+  testPackages = {
+    expr = changes {
+      imports = [ { packages = [ pkgs.ninja ]; } ];
+      packages = [ pkgs.hello ];
+      environment.path = [ "C:\\a" ];
+    };
+    expected = [
+      {
+        kind = "pathEntry";
+        entry = "C:\\a";
+      }
+    ]
+    ++
+      map
+        (package: {
+          kind = "package";
+          path = package.outPath;
+          drvPath = package.drvPath;
+          output = "out";
+        })
+        [
+          pkgs.ninja
+          pkgs.hello
+        ];
+  };
+
+  testAPackageIsTheOutputThatIsNamed = {
+    expr = map ({ path, output, ... }: { inherit path output; }) (changes {
+      packages = [ twoOutputs.bin ];
+    });
+    expected = [
+      {
+        path = twoOutputs.bin.outPath;
+        output = "bin";
       }
     ];
   };
