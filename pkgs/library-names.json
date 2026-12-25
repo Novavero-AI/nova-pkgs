@@ -127,6 +127,8 @@
     "nasm": "nasm",
     "ndisasm": "nasm",
     "ninja": "ninja",
+    "nova-nix": "nova-nix",
+    "nova-nix-sandbox": "nova-nix",
     "openssl": "openssl",
     "pccritic": "pkg-config",
     "perl": "perl",

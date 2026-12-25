@@ -20,7 +20,8 @@ trusted:
 
 Beyond these two, a build in the stdenv's closure runs no program the ladder did
 not build but the seed. The Rust toolchain is outside that closure: `rustc` and
-`cargo` are upstream's prebuilt binaries ([Rust](#rust)).
+`cargo` are upstream's prebuilt binaries ([Rust](#rust)). So is the package
+`nova-nix`, which holds the programs of nova-nix's own release.
 
 ### The derivation graph
 
