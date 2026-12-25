@@ -1949,7 +1949,7 @@ jobs:
           "$RUNNER_TEMP/bin/nova-nix.exe" build . -A gcc-native-x86_64
           echo "== gcc-native-x86_64 built in $((SECONDS - start)) s"
 
-      # busybox's sh runs tests/ladder/gcc-native-x86_64.nix's four scripts.
+      # busybox's sh runs tests/ladder/gcc-native-x86_64.nix's five scripts.
       # The two hello scripts have gcc and g++ by their own names compile
       # and link gcc-x86_64's checks' C and C++ programs, each with no flag
       # naming a directory, and run them, and each writes what that check
@@ -1958,15 +1958,17 @@ jobs:
       # every MinGW-w64 program imports among those the two import, and how
       # many they import of msvcrt.dll, GCC's or winpthreads'.  c-library has
       # a program ask the C library for what msvcrt.dll answers wrongly, and
-      # writes whether each answer is right.  stamps writes every
+      # writes whether each answer is right.  dll-exit runs a program that
+      # loads a C++ DLL which overwrites what it frees, and writes its exit
+      # status.  stamps writes every
       # program and DLL the rung installs with the time stamp its PE header
       # carries.  The lines are compared with the file of tests/ladder named
       # for the check, which is what the C and C++ standards, the formats
       # and the configuration define them to be, each time stamp 0, for the
       # reason gcc46-cxx's are.
-      - name: gcc-native-x86_64 links a C and a C++ program that run, against the UCRT
+      - name: gcc-native-x86_64 links a C and a C++ program and a C++ DLL that run, against the UCRT
         shell: bash
-        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-native-x86_64 hello-c hello-cxx c-library stamps
+        run: bash .github/bootstrap/compare-answers.sh "$RUNNER_TEMP/bin/nova-nix.exe" gcc-native-x86_64 hello-c hello-cxx c-library dll-exit stamps
 
       - *hand-over-store
       - *record-nar-hashes

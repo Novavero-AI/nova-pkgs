@@ -2,8 +2,8 @@
 # mingw-w64-crt-x86_64 and tests/ladder/mingw-w64-x86_64.nix's checks add to
 # the closure of gcc-core-x86_64, which compiles it.  It fetches nothing: the
 # runtime is compiled from mingw-w64-headers-x86_64's archive, so it adds no
-# leaf, and it reads no input source but the stdenv's own files and
-# what evaluation writes as text.  Its configure takes the compiler and
+# leaf, and it reads no input source but the stdenv's own files, its patch
+# and what evaluation writes as text.  Its configure takes the compiler and
 # archiver the environment names, and the stdenv's are tcc's, so its
 # preConfigure unsets them, and C_INCLUDE_PATH, which GCC reads as well; its
 # flags name x86_64 as the host and the headers' output as the sysroot, and
@@ -50,7 +50,7 @@ runTests (
       names = "derivations added";
       platform = "every derivation it adds but the fetches is i686-windows";
       leaves = "it adds no leaf, fetching nothing mingw-w64-headers-x86_64 does not";
-      copied = "it reads no input source but what evaluation writes as text and the stdenv's files";
+      copied = "it reads no input source but what evaluation writes as text, the stdenv's files and its patch";
     };
     names =
       [
@@ -71,6 +71,7 @@ runTests (
       "config.site"
       "include"
       "setup.sh"
+      "tls-key-null.patch"
     ];
     texts = [ "write-text.kaem" ];
     once = true;
@@ -91,14 +92,16 @@ runTests (
       ];
     };
 
-    "mingw-w64-crt-x86_64 is built from mingw-w64-headers-x86_64's archive by gcc-core-x86_64 and binutils-x86_64, with tcc's variables unset" = {
+    "mingw-w64-crt-x86_64 is built from mingw-w64-headers-x86_64's archive with tls-key-null.patch, by gcc-core-x86_64 and binutils-x86_64, with tcc's variables unset" = {
       expr = [
         (g.wordsOf "src" crt)
+        (map g.sourceName (map builtins.baseNameOf (g.wordsOf "patches" crt)))
         (g.wordsOf "buildInputs" crt)
         (firstLine crt)
       ];
       expected = [
         (g.wordsOf "src" headers)
+        [ "tls-key-null.patch" ]
         [
           (g.outputOf gccCoreRoot)
           (g.outputOf binutilsX8664Root)

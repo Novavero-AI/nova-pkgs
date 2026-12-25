@@ -29,6 +29,11 @@
 # library for what msvcrt.dll answers wrongly and says of each answer whether
 # it is right.
 #
+# dll-exit has g++ link gcc-native-x86_64/dll-exit.cc into a DLL that
+# overwrites what it frees, and gcc link dll-exit.c, a program that calls it.
+# The program exits with 0 where nothing in the DLL reads thread-local storage
+# after the runtime has freed it.
+#
 # stamps lists every program and DLL gcc-native-x86_64 installs with the
 # TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
 # stamps does, and CI compares the lines with
@@ -135,6 +140,23 @@ let
     } | tr -d '\r' > "$out"
   '';
 
+  dllExitScript = writeText "dll-exit.sh" ''
+    out=$1
+    bin=$2/bin
+    cat > dll-exit.cc <<'EOF'
+    ${builtins.readFile ./gcc-native-x86_64/dll-exit.cc}EOF
+    cat > dll-exit.c <<'EOF'
+    ${builtins.readFile ./gcc-native-x86_64/dll-exit.c}EOF
+    "$bin/g++.exe" -shared -Wl,--wrap=free -o library.dll dll-exit.cc
+    "$bin/gcc.exe" -o program.exe dll-exit.c library.dll
+    status=0
+    ./program.exe > run.txt || status=$?
+    {
+      cat run.txt
+      echo "program.exe exits $status"
+    } | tr -d '\r' > "$out"
+  '';
+
   stampsScript = import ../lib/stamps.nix writeText;
 in
 {
@@ -148,6 +170,10 @@ in
 
   c-library = kaem.runCommand "gcc-native-x86_64-c-library" { } ''
     ${busybox-w32}/bin/busybox.exe sh ${cLibraryScript} ''${out} ${gcc-native-x86_64}
+  '';
+
+  dll-exit = kaem.runCommand "gcc-native-x86_64-dll-exit" { } ''
+    ${busybox-w32}/bin/busybox.exe sh ${dllExitScript} ''${out} ${gcc-native-x86_64}
   '';
 
   stamps = kaem.runCommand "gcc-native-x86_64-stamps" { } ''

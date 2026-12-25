@@ -30,6 +30,11 @@ seedStdenv.mkDerivation {
 
   inherit (mingw-w64-headers-x86_64) src;
 
+  # A DLL's thread-local keys are NULL once their destructors have run, so what
+  # runs in the DLL after them, as the C++ library's flush of cout does, reads
+  # no memory they freed.
+  patches = [ ./tls-key-null.patch ];
+
   buildInputs = [
     gcc-core-x86_64
     binutils-x86_64
