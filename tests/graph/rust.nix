@@ -228,7 +228,7 @@ runTests {
     ];
   };
 
-  "libgcc_eh.a is four members of gcc-native-x86_64's libgcc.a, archived by binutils-native-x86_64's ar under busybox's sh, with no stdenv" = {
+  "libgcc_eh.a is five members of gcc-native-x86_64's libgcc.a, archived by binutils-native-x86_64's ar under busybox's sh, with no stdenv" = {
     expr =
       let
         drv = named libgccEhName;
@@ -246,6 +246,7 @@ runTests {
         "unwind-sjlj.o"
         "unwind-c.o"
         "gthr-win32-thread.o"
+        "emutls.o"
       ]
       "${gcc}/lib/gcc/${target}/16.2.0/libgcc.a"
       "${binutils}/bin/ar.exe"

@@ -44,4 +44,9 @@ fn main() {
         .file("src/pointer_bits.c")
         .object(vendored_object())
         .compile("pointer_bits");
+    // A C++ source, for which the cc crate links the C++ library as well.
+    cc::Build::new()
+        .cpp(true)
+        .file("src/thread_locals.cc")
+        .compile("thread_locals");
 }

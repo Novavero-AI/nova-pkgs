@@ -599,10 +599,11 @@ jobs:
   # cc crate with the native GCC, which includes winpthreads' headers, an
   # import library rustc makes with dlltool,
   # a panic caught by the unwinder libgcc_eh.a supplies, a hash map seeded
-  # through bcryptprimitives.dll, and a thread.  The lines
-  # are compared with tests/ladder/rust-checks-answer.txt, and the program is
-  # held to naming neither the store directory nor its build directory, and to
-  # being the same in a second build.
+  # through bcryptprimitives.dll, a thread, and a C++ thread-local, which
+  # runs on the emutls.o libgcc_eh.a supplies.  The lines are compared with
+  # tests/ladder/rust-checks-answer.txt, and the program is held to naming
+  # neither the store directory nor its build directory, and to being the same
+  # in a second build.
   # tests/ladder/rust-inputs is built with each option of buildRustPackage: a
   # library of the set in buildInputs, pkg-config in nativeBuildInputs,
   # features and the tests, one of which a second build makes fail.  Its
