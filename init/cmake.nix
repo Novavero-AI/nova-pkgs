@@ -281,7 +281,11 @@ let
           pkgConfig = ask "cmake" [ "PkgConfig" ] first place false;
         in
         {
-          find_package = [ (ask "cmake" [ first ] first place (elem first notFound)) ];
+          # A component may be in a package of its own (find-module-names.nix).
+          find_package = [ (ask "cmake" [ first ] first place (elem first notFound)) ] ++ concatMap (
+            component:
+            when (names.cmake ? ${component}) [ (ask "cmake" [ component ] component place false) ]
+          ) (map (word: "${first}::${word}") rest);
           # The other arguments, folders and options, have no package.
           find_library = [ (ask "link" (sought rest) first place noLibrary) ];
           pkg_check_modules = [ pkgConfig ] ++ map (module: ask "pkg-config" [ module ] module place noModule) modules;
