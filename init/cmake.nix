@@ -3,7 +3,7 @@
 #
 #   import ./cmake.nix { project = "C:/src/craft"; name = "craft"; }
 #
-# CMake says itself what a project needs and builds.  A look (cmake-look.sh)
+# CMake says itself what a project needs and builds.  A look (cmake-look.nix)
 # is a derivation that configures the project as its recipe does and keeps what
 # CMake says: the calls with which the project's files ask for libraries, and
 # the programs and DLLs of the build, and which of them its rules install.
@@ -29,11 +29,7 @@
   project,
   name,
   pkgs ? import ../. { },
-  names ?
-    let
-      installed = builtins.fromJSON (builtins.readFile ../pkgs/library-names.json);
-    in
-    installed // { cmake = import ../pkgs/find-module-names.nix // installed.cmake; },
+  names ? (import ./cmake-look.nix { version = 1; recipe = null; }).names,
   # What a look with these inputs, flags and downloads keeps: the text of each
   # file that cmake-look.sh writes, by its name.
   look ? null,
@@ -174,17 +170,10 @@ let
         project = /. + project;
       };
       labels = map ({ label, ... }: ", with ${label}") (builtins.attrValues downloads);
-      seen = derivation.overrideAttrs (_: {
-        configurePhase = "source \"${./cmake-look.sh}\"";
-        dontBuild = true;
-        dontInstall = true;
-        dontFixup = true;
-      });
+      seen = import ./cmake-look.nix { version = 1; recipe = derivation; };
     in
     file:
-    builtins.addErrorContext "while CMake configures the project${concatStringsSep "" labels}" (
-      builtins.unsafeDiscardStringContext (readFile "${seen}/${file}")
-    );
+    builtins.addErrorContext "while CMake configures the project${concatStringsSep "" labels}" seen.files.${file};
 
   # -------------------------------------------------------------------------
   # What a project asks for
