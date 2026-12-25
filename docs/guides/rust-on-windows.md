@@ -144,7 +144,9 @@ shows how to undo a change to a profile.
 - A build has the tools of the set's stdenv, `rustc` and `cargo`. A library
   of the set goes in `buildInputs`, and a tool a build script runs, such as
   `pkg-config`, in `nativeBuildInputs`. With `nativeBuildInputs`, a CMake that
-  a build script runs writes Unix Makefiles and archives with the set's `ar`.
+  a build script runs writes Unix Makefiles and archives with the set's `ar`,
+  and `openssl-sys` looks for `pkgs.openssl` with its `vendored` feature too,
+  since the set cannot build the copy that the feature brings.
 
 ## Libraries, features and tests
 
