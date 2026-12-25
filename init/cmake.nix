@@ -8,7 +8,9 @@
 # CMake says: the calls with which the project's files ask for libraries, and
 # the programs and DLLs of the build, and which of them its rules install.
 # library-names.json and find-module-names.nix give the packages of the names
-# asked for, and a look with those follows, until one asks for no more.
+# asked for, and a look with those follows, until one asks for no more.  What
+# the project downloads (cmake-downloads.nix) is in the next look and the recipe
+# by its commit or its hash.
 #
 # The answer is a set, whose texts are for a person but for the expression:
 #
@@ -32,9 +34,11 @@
       installed = builtins.fromJSON (builtins.readFile ../pkgs/library-names.json);
     in
     installed // { cmake = import ../pkgs/find-module-names.nix // installed.cmake; },
-  # What a look with these inputs and flags keeps: the text of each file that
-  # cmake-look.sh writes, by its name.
+  # What a look with these inputs, flags and downloads keeps: the text of each
+  # file that cmake-look.sh writes, by its name.
   look ? null,
+  # What cmake-downloads.nix has in the place of a server.
+  servers ? null,
   ...
 }:
 let
@@ -108,23 +112,33 @@ let
     in
     if any isTaken (builtins.attrNames entries) then "build-cmake" else "build";
 
-  # The expression of a recipe.  path is that of the project's folder, and title
-  # and phases are attributes of the derivation, a line each.
+  downloading = import ./cmake-downloads.nix {
+    inherit pkgs project buildFolder servers;
+    text = {
+      inherit captured lines lower pieces shellWord startsWith when words;
+    };
+  };
+
+  # The expression of a recipe.  folder is one for the project's folder, and
+  # title and phases are attributes of the derivation, a line each.
   recipe =
-    { path, title, inputs, flags, phases }:
+    { folder, title, inputs, flags, downloads, phases }:
     let
+      downloaded = builtins.attrValues downloads;
+      allFlags = when (downloaded != [ ]) [ "-DFETCHCONTENT_FULLY_DISCONNECTED=ON" ] ++ flags;
       isTool = input: input == "pkg-config";
       listOf = items: "[ ${toString items} ]";
       packages = map (input: "pkgs.${input}");
       libraries = packages (filter (input: !isTool input) inputs);
       tools = packages ([ "cmake" "ninja" ] ++ filter isTool inputs);
     in
-    ''
+    concatStringsSep "" (map (line: "${line}\n") (downloading.bindings downloaded))
+    + ''
       pkgs.stdenv.mkDerivation {
         ${concatStringsSep "\n  " title}
         src = builtins.path {
           name = "source";
-          path = ${path};
+          path = ${folder};
           # Without git's files, the link to an earlier result and any build
           # folder, which is one that holds a CMakeCache.txt.
           filter =
@@ -136,8 +150,9 @@ let
         ${concatStringsSep "\n  " (
           [ "nativeBuildInputs = ${listOf tools};" ]
           ++ when (libraries != [ ]) [ "buildInputs = ${listOf libraries};" ]
-          ++ when (flags != [ ]) [ "cmakeFlags = ${listOf (map (flag: "\"${flag}\"") flags)};" ]
+          ++ when (allFlags != [ ]) [ "cmakeFlags = ${listOf (map (flag: "\"${flag}\"") allFlags)};" ]
           ++ when (buildFolder != "build") [ "cmakeBuildDir = \"${buildFolder}\";" ]
+          ++ when (downloaded != [ ]) (downloading.copies downloaded)
           ++ phases
         )}
       }
@@ -145,26 +160,30 @@ let
 
   # The look with that recipe, whose phases it takes the place of.
   lookAt =
-    { inputs, flags, unpacks }:
+    { inputs, flags, downloads }:
     let
       text = recipe {
-        inherit inputs flags;
-        path = "project";
+        inherit inputs flags downloads;
+        folder = "project";
         title = [ "name = \"cmake-look\";" ];
         phases = [ ];
       };
       derivation = import (builtins.toFile "recipe.nix" "{ pkgs, project }: ${text}") {
-        inherit pkgs project;
+        inherit pkgs;
+        project = /. + project;
       };
+      labels = map ({ label, ... }: ", with ${label}") (builtins.attrValues downloads);
       seen = derivation.overrideAttrs (_: {
         configurePhase = "source \"${./cmake-look.sh}\"";
-        inherit unpacks;
         dontBuild = true;
         dontInstall = true;
         dontFixup = true;
       });
     in
-    file: builtins.unsafeDiscardStringContext (readFile "${seen}/${file}");
+    file:
+    builtins.addErrorContext "while CMake configures the project${concatStringsSep "" labels}" (
+      builtins.unsafeDiscardStringContext (readFile "${seen}/${file}")
+    );
 
   # -------------------------------------------------------------------------
   # What a project asks for
@@ -226,10 +245,10 @@ let
   # The answer
   # -------------------------------------------------------------------------
 
-  # From a look with these inputs and flags, or from one with what that look
+  # From the look with these inputs and flags, or from one with what that look
   # asks for besides.
   answer =
-    { inputs, flags, unpacks }@state:
+    { inputs, flags, downloads }@state:
     let
       read = (if look == null then lookAt else look) state;
       json = file: fromJSON (read file);
@@ -246,7 +265,7 @@ let
         let
           call = fromJSON line;
           # A variable that is not set leaves a call no argument.
-          arguments = concatMap (pieces ";") call.args ++ [ "" ];
+          arguments = concatMap (text: if text == "" then [ "" ] else pieces ";" text) call.args ++ [ "" ];
         in
         {
           command = lower call.cmd;
@@ -319,7 +338,8 @@ let
         )
       ) built;
 
-      needed = if works then asks ++ links else asks;
+      # A content that is not there is linked by its name alone.
+      needed = asks ++ when (works && absent == [ ]) links;
       next = {
         inputs = builtins.sort builtins.lessThan (
           unique (inputs ++ filter (package: package != null) (concatMap ({ package, ... }: package) needed))
@@ -330,8 +350,13 @@ let
             named = captured "(-DCMAKE_POLICY_VERSION_MINIMUM=[0-9.]+)" (pieces "[ \r\n]+" errors);
           in
           if works || flags != [ ] || named == [ ] then flags else [ (head named) ];
-        # FetchContent may unpack where all that it wants is in the project.
-        unpacks = unpacks || fetched != [ ] && !(any isFetched fetched);
+        downloads =
+          downloads
+          // builtins.listToAttrs (
+            map (download: { inherit (download) name; value = download; }) (
+              filter (download: !(download ? refusal)) contents
+            )
+          );
       };
 
       # -----------------------------------------------------------------------
@@ -358,7 +383,7 @@ let
       # A library that is linked by name alone may be one of a download.
       missing = lacking (
         if works then
-          when (downloads == [ ]) links
+          when (unpinned == [ ]) links
         else
           filter ({ library, variable, ... }: mentioned library || mentioned variable) asks
       );
@@ -366,20 +391,65 @@ let
       callsOf = command: filter (call: call.command == command) calls;
       # A step of ExternalProject_Add writes a file of this name.
       downloaded = { first, ... }: any (file: baseNameOf file == "${first}-download") made;
-      fetched = lines (read "fetched");
-      # The first declaration of a content is the one that counts.
-      isFetched =
+      # CMake takes the first declaration of a content, which may be one in
+      # another content.  Only a look that has the other one has that, so each
+      # look reads the declarations of all that it has.
+      declarations = content: filter ({ first, ... }: lower first == content) (callsOf "fetchcontent_declare");
+      # A declaration that only says where a content is downloads nothing.
+      isDownload =
         content:
         let
-          declared = filter ({ first, ... }: lower first == lower content) (callsOf "fetchcontent_declare");
+          declared = declarations content;
+          isGiven = option: (downloading.optionsOf (head declared)).given ? ${option};
         in
-        declared == [ ] || isRemote (head declared);
-      downloads =
-        filter isFetched fetched
-        ++ map ({ first, ... }: first) (
-          filter (call: isRemote call && (!works || downloaded call)) (
-            callsOf "externalproject_add" ++ when unpacks (callsOf "fetchcontent_declare")
-          )
+        declared == [ ] || any isGiven ([ "URL" "DOWNLOAD_COMMAND" ] ++ repositories);
+      # What the project gives each FETCHCONTENT_SOURCE_DIR_<NAME>, the folder of a
+      # content that CMake then does not download.
+      given = map ({ first, rest, ... }: [ (lower first) (head rest) ]) (callsOf "set");
+      # The contents that CMake would download and the recipe does not have where
+      # CMake looks.  CMake names those that have no folder, and takes one to be
+      # there whose folder the project has made, for a file or for nothing.
+      absent =
+        map lower (lines (read "fetched"))
+        ++ concatMap (
+          { first, rest, ... }:
+          let
+            content = lower first;
+            folder = head (tail rest);
+            isPinned = downloads ? "${content}-src" && pieces "/" folder == [ buildFolder "_deps" "${content}-src" ];
+            isGiven = elem [ "fetchcontent_source_dir_${content}" folder ] given;
+          in
+          when (head rest == "SOURCE_DIR" && isDownload content && !isPinned && !isGiven) [ content ]
+        ) (callsOf "fetchcontent_setpopulated");
+      held = concatMap ({ content ? "", ... }: when (declarations content != [ ]) [ content ]) (
+        builtins.attrValues downloads
+      );
+      contents = map (
+        content:
+        if declarations content == [ ] || match "[a-z0-9._+-]+" content == null then
+          { label = content; refusal = "it has no declaration to read"; }
+        else
+          downloading.pin content (head (declarations content))
+      ) (unique (filter (content: !isSought content) absent ++ held));
+      # One that CMake looks for as a package first, where the next look is the
+      # first to have that package.
+      isSought =
+        content:
+        any (
+          { library, package, ... }:
+          lower library == content && any (package: !(elem package ([ null ] ++ inputs))) package
+        ) asks;
+
+      because = reason: { label, refusal ? reason, ... }: "${label} (${refusal})";
+      unpinned =
+        map (because "the project does not look for it in ${buildFolder}/_deps") (
+          filter ({ content ? "", ... }@download: download ? refusal || elem content absent) contents
+        )
+        ++ map ({ first, ... }: "${first} (ExternalProject_Add downloads it during the build)") (
+          filter (call: isRemote call && (!works || downloaded call)) (callsOf "externalproject_add")
+        )
+        ++ map ({ first, ... }: "${first} (FetchContent_Populate with a source downloads it each time)") (
+          filter isRemote (callsOf "fetchcontent_populate")
         )
         ++ when (!works) (map ({ rest, ... }: head rest) (callsOf "file"));
 
@@ -388,7 +458,7 @@ let
           { library, place, ... }: "${library} (${place})"
         ) missing) ""
         ++ when (!works && any (path: mentioned (baseNameOf path)) emptySubmodules) submodules
-        ++ say "the project downloads these when it is configured or built, which nova-nix init does not pin" downloads ""
+        ++ say "the project downloads these when it is configured or built, which nova-nix init does not pin" unpinned ""
         ++ when (!works) [ "the project does not build:\n\n${errors}" ];
 
       # -----------------------------------------------------------------------
@@ -469,6 +539,12 @@ let
         ++ when (installed == [ ] && stopped == [ ]) [
           "no install rule of the project's own puts a file in the package, so it holds the programs and DLLs alone, and no file that they read when they run"
         ]
+        ++ say "the project takes the newest commit of these branches, and the recipe that of today" (concatMap (
+          download: map (branch: "${download.content} (${branch})") (download.branch or [ ])
+        ) (builtins.attrValues downloads)) ""
+        ++ say "the project gives no hash of these downloads, and the recipe has them as they are today" (map (
+          { label, ... }: label
+        ) (filter ({ isChecked ? true, ... }: !isChecked) (builtins.attrValues downloads))) ""
         ++ submodules;
 
       # CMake calls a project that does not name itself Project.
@@ -489,18 +565,18 @@ let
         found = "a CMake project, ${pname}${if version == "" then "" else " ${version}"}";
         inherit notes;
         expression = recipe {
-          path = "./.";
+          folder = "./.";
           title =
             if version == "" then
               [ "name = \"${pname}\";" ]
             else
               [ "pname = \"${pname}\";" "version = \"${version}\";" ];
-          inherit inputs flags phases;
+          inherit inputs flags phases downloads;
         };
       };
 in
 answer {
   inputs = [ ];
   flags = [ ];
-  unpacks = false;
+  downloads = { };
 }

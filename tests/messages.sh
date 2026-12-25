@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Fail unless the package set's fetchers, importCargoLock, stdenv and pc, and
-# ci/channel.nix, refuse what they refuse with the message they give:
-# evaluating each of these makes nova-nix exit non-zero and say the message.
+# Fail unless the package set's fetchers, importCargoLock, stdenv and pc,
+# ci/channel.nix and init/cmake.nix refuse what they refuse with the message
+# they give: evaluating each of these makes nova-nix exit non-zero and say the
+# message.
 # The cases are here and not in a Nix test, since a test inside the evaluation
 # cannot read an error's message: only what nova-nix prints shows the words.
 #
@@ -148,6 +149,22 @@ refuse "ci/channel.nix refuses a package with no description, naming it" \
 refuse "ci/channel.nix refuses a package of a group there is not, naming both" \
   'builtins.toJSON (import ./ci/channel.nix { pkgs = import ./. { overlays = [ (final: prev: { brotli = prev.brotli // { meta = prev.brotli.meta // { group = "Library"; }; }; }) ]; }; })' \
   "ci/channel.nix: brotli is of the group Library, which is none of Build tools, Games and graphics, Libraries, Programs"
+
+# The expression is nova-nix's to read, and the shell leaves it as it is.
+# shellcheck disable=SC2016
+refuse "init/cmake.nix names the download that fails" \
+  '(import ./init/cmake.nix {
+    project = toString ./tests; name = "x"; names = { }; pkgs.lib = import ./lib;
+    servers.file = _: throw "no answer";
+    look = _: file: {
+      status = "1\n"; fetched = "words\n";
+      asked = builtins.toJSON {
+        cmd = "FetchContent_Declare"; file = "CMakeLists.txt"; line = 1;
+        args = [ "words" "URL" "https://example.invalid/words.zip" ];
+      };
+    }.${file} or "";
+  }).refusal' \
+  "while fetching words, which the project downloads"
 
 # pc LABEL SETTINGS MESSAGE: pkgs.pc called with the attributes SETTINGS,
 # whose plan is read.

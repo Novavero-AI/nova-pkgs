@@ -29,6 +29,7 @@ let
   links = fragment: { link.commandFragments = [ { inherit fragment; } ]; };
   inner = { projectIndex = 1; };
 
+  commit = digit: concatStringsSep "" (builtins.genList (_: digit) 40);
   noRules = "no install rule of the project's own puts a file in the package, so it holds the programs and DLLs alone, and no file that they read when they run";
 
   # What a look keeps of a project that CMake configures, which has these
@@ -73,10 +74,10 @@ let
     )
     // removeAttrs project [ "asked" "targets" "installed" "rules" "innerRules" ];
 
-  answerNamed =
-    name: look:
+  answerIn =
+    project: name: look:
     import ../../init/cmake.nix {
-      project = toString ./.;
+      project = toString project;
       inherit name;
       pkgs.lib = import ../../lib;
       names = {
@@ -84,15 +85,76 @@ let
         pkg-config.sdl2 = "SDL2";
         link.z = "zlib";
       };
-      inherit look;
+      inherit look servers;
       unknown = "an argument of a later nova-nix";
     };
+  answerNamed = answerIn ./.;
   answerTo = answerNamed "folder";
   # The answer to a project whose looks all keep the same.
   answer = project: answerTo (_: file: (kept project).${file});
   refusal = project: (answer project).refusal;
   stopped = errors: project: { status = "1\n"; inherit errors; } // project;
+
+  upper = builtins.replaceStrings [ "a" "b" "c" "d" "e" "f" ] [ "A" "B" "C" "D" "E" "F" ];
+
+  # What the servers hold, of which each file is the same one.
+  file = ./init-cmake/held/README;
+  repository = "https://example.invalid/git";
+  servers = {
+    refs = url: if url == "https://example.invalid/headless" then ''
+      001e# service=git-upload-pack
+      015f${commit "9"} refs/heads/master multi_ack agent=git
+    '' else ''
+      001e# service=git-upload-pack
+      015f${commit "1"} HEAD multi_ack symref=HEAD:refs/heads/main agent=git
+      003f${commit "8"} refs/heads/a/origin/b
+      003f${commit "1"} refs/heads/main
+      003f${commit "2"} refs/heads/next
+      003f${commit "3"} refs/heads/same
+      003f${commit "4"} refs/tags/R_2
+      003f${commit "4"} refs/tags/a''\r''${b}
+      003f${commit "4"} refs/tags/main
+      003f${commit "6"} refs/tags/noted
+      003f${commit "7"} refs/tags/noted^{}
+      003f${commit "5"} refs/tags/same
+      003f${commit "3"} refs/tags/v3
+    '';
+    file = _: file;
+  };
+  declare = name: args: call "FetchContent_Declare" ([ name ] ++ args);
+  download = args: call "file" ([ "DOWNLOAD" "https://example.invalid/one" ] ++ args);
+  # The answer to a project that asks so, by the state of a look, and stops
+  # without these contents.
+  fetching = fetchingIn ./.;
+  fetchingIn =
+    project: askedIn: contents:
+    answerIn project "folder" (
+      { downloads, ... }@state:
+      file:
+      let
+        absent = builtins.filter (name: !(downloads ? "${name}-src")) contents;
+        asked = askedIn state;
+      in
+      (kept (if absent == [ ] then { inherit asked; } else stopped "no\n" { inherit asked; fetched = textOf absent; })).${file}
+    );
+  fetchingOne = args: fetching (_: [ (declare "x" args) ]) [ "x" ];
+  branches = "the project takes the newest commit of these branches, and the recipe that of today: ";
+  unhashed = "the project gives no hash of these downloads, and the recipe has them as they are today: ";
+  refusedFor = reason: "${downloading}x (${reason})\n${after "no\n"}";
+  downloading = "the project downloads these when it is configured or built, which nova-nix init does not pin: ";
   after = errors: "the project does not build:\n\n${errors}";
+  unpack = ''
+    ${""}    # As CMake, without the folder that is all that the archive holds.  A
+        # .DS_Store does not count.
+        unpack() (
+          mkdir "$2-archive"
+          cmake -E chdir "$2-archive" cmake -E tar xf "$1"
+          GLOBIGNORE=$2-archive/.DS_Store
+          set -- "$2" "$2-archive"/*
+          [ $# = 2 ] && [ -d "$2" ] || set -- "$1" "$1-archive"
+          mv "$2" "$1"
+        )
+  '';
 
   # The attributes of a recipe after its source, which every recipe has alike.
   attributesOf = found: builtins.elemAt (builtins.split "\n  };\n" found.expression) 2;
@@ -262,7 +324,11 @@ runTests {
           }
         ))
         (refusal {
-          asked = [ external file ];
+          asked = [
+            external
+            file
+            (call "FetchContent_Populate" [ "lua" "URL" "https://example.invalid/lua.zip" ])
+          ];
           built = "app.exe\nsdl-prefix/src/sdl-stamp/sdl-download\n";
           targets = [ (program "app.exe" (links "-lSDL3")) ];
           unlinked = "SDL3\n";
@@ -272,33 +338,293 @@ runTests {
           built = "app.exe\nown-prefix/src/own-stamp/own-download\n";
         }).notes
       ];
-    expected =
-      let
-        downloads = "the project downloads these when it is configured or built, which nova-nix init does not pin: ";
-      in
-      [
-        (downloads + "raylib, sdl, https://example.invalid/CPM.cmake\n" + after "CMake Error: no raylib\n")
-        (downloads + "sdl")
-        [ noRules ]
-      ];
+    expected = [
+      "${downloading}raylib (it has no declaration to read), sdl (ExternalProject_Add downloads it during the build), https://example.invalid/CPM.cmake\n${after "CMake Error: no raylib\n"}"
+      "${downloading}sdl (ExternalProject_Add downloads it during the build), lua (FetchContent_Populate with a source downloads it each time)"
+      [ noRules ]
+    ];
   };
 
-  "an archive in the project is unpacked, and is no download" = {
+  "a content that FetchContent would download is in the recipe, by its commit or its hash" = {
     expr =
-      (answerTo (
-        { unpacks, ... }:
-        file:
-        (kept (
-          if unpacks then
-            { }
-          else
-            stopped "CMake Error: no words\n" {
-              fetched = "words\n";
-              asked = [ (call "FetchContent_Declare" [ "Words" "URL" "ext/words.zip" ]) ];
-            }
-        )).${file}
-      )).notes;
-    expected = [ noRules ];
+      let
+        found = fetching (_: [
+          (declare "Ray" [ "GIT_REPOSITORY" repository "GIT_TAG" "noted" "PATCH_COMMAND" "" ])
+          (declare "ray" [ "URL" "https://example.invalid/other.zip" ])
+          (declare "sfml.x" [ "GIT_REPOSITORY" repository "GIT_TAG" "origin/next" "GIT_SUBMODULES" "" "SYSTEM" ])
+          (declare "lua" [ "URL" "https://example.invalid/one" "URL_HASH" "MD5=${upper (builtins.hashFile "md5" file)}" ])
+          (declare "words" [ "URL" "init-cmake/held/../held/README" ])
+          (declare "own" [ "URL" "init-cmake/held" ])
+        ]) [ "ray" "sfml.x" "lua" "words" "own" ];
+      in
+      [
+        (builtins.head (builtins.split "pkgs[.]std" found.expression))
+        (builtins.head (builtins.match ".*(  cmakeFlags.*)  installPhase.*" found.expression))
+        (builtins.tail found.notes)
+      ];
+    expected = [
+      ''
+        let
+          # What CMake would download.
+          downloads = {
+            lua-src = pkgs.fetchurl {
+              name = "download";
+              url = "https://example.invalid/one";
+              sha256 = "${builtins.hashFile "sha256" file}";
+            };
+            ray-src = builtins.fetchGit {
+              url = "https://example.invalid/git";
+              rev = "${commit "7"}"; # "noted"
+              shallow = true;
+              submodules = true;
+            };
+            "sfml.x-src" = builtins.fetchGit {
+              url = "https://example.invalid/git";
+              rev = "${commit "2"}"; # "origin/next"
+              shallow = true;
+              submodules = false;
+              exportIgnore = false;
+            };
+          };
+        in
+      ''
+      (
+        "  cmakeFlags = [ \"-DFETCHCONTENT_FULLY_DISCONNECTED=ON\" ];\n"
+        + "  # CMake looks here first.  They are copies, which the build may write to.\n"
+        + "  preConfigure = ''\n${unpack}    rm -rf build/_deps\n    mkdir -p build/_deps\n    "
+        + builtins.replaceStrings [ "\n" ] [ "\n    " ] ''
+              unpack "''${downloads.lua-src}" build/_deps/lua-src
+              cp -r "$PWD"/init-cmake/held build/_deps/own-src
+              cp -r "''${downloads.ray-src}" build/_deps/ray-src
+              cp -r "''${downloads."sfml.x-src"}" build/_deps/sfml.x-src
+              unpack "$PWD"/init-cmake/held/README build/_deps/words-src
+        ''
+        + "chmod -R u+w build/_deps\n  '';\n"
+      )
+      [ "the project takes the newest commit of these branches, and the recipe that of today: sfml.x (next)" ]
+    ];
+  };
+
+  "a text of the project is a string in the recipe, or refused" = {
+    expr = [
+      (builtins.match ".*rev = [^#]*(# [^\n]*)\n.*"
+        (fetchingOne [ "GIT_REPOSITORY" repository "GIT_TAG" "a\r\${b}" ]).expression
+      )
+      (fetching (_: [ (declare "\$(x)" [ "URL" "https://example.invalid/one" ]) ]) [ "\$(x)" ]).refusal
+    ];
+    expected = [
+      [ "# \"a\\r\\\${b}\"" ]
+      "${downloading}\$(x) (it has no declaration to read)\n${after "no\n"}"
+    ];
+  };
+
+  "a GIT_TAG is the commit that git takes for it, and a branch is noted" = {
+    expr = map (
+      tag:
+      let
+        found = fetchingOne [ "GIT_REPOSITORY" repository "GIT_TAG" tag ];
+      in
+      [ tag ]
+      ++ (if found ? refusal then [ found.refusal ] else
+        builtins.match ".*rev = \"([0-9a-f])[0-9a-f]*\";.*" found.expression
+        ++ map (builtins.replaceStrings [ branches ] [ "" ]) (builtins.tail found.notes))
+    ) [ "R_2" "main" "same" "origin/same" "noted" "next" "v3" "a/origin/b" "origin/a/origin/b" (commit "A") "" "HEAD" ];
+    expected = [
+      [ "R_2" "4" ]
+      [ "main" "1" "x (main)" ]
+      [ "same" "5" ]
+      [ "origin/same" "3" "x (same)" ]
+      [ "noted" "7" ]
+      [ "next" "2" "x (next)" ]
+      [ "v3" "3" ]
+      [ "a/origin/b" "8" "x (a/origin/b)" ]
+      [ "origin/a/origin/b" "8" "x (a/origin/b)" ]
+      [ (commit "A") "a" ]
+      [ "" (refusedFor "https://example.invalid/git has no tag and no branch master, so GIT_TAG has to be a whole commit") ]
+      [ "HEAD" (refusedFor "https://example.invalid/git has no tag and no branch HEAD, so GIT_TAG has to be a whole commit") ]
+    ];
+  };
+
+  "a server that has no HEAD tells its refs, and no GIT_TAG is the branch master" = {
+    expr = builtins.match ".*rev = \"([0-9a-f])[0-9a-f]*\";.*"
+      (fetchingOne [ "GIT_REPOSITORY" "https://example.invalid/headless" ]).expression;
+    expected = [ "9" ];
+  };
+
+  "options that do not change what is downloaded are not refused, and a missing hash is noted" = {
+    expr = map (args: (fetchingOne args).notes) [
+      [
+        "URL" "https://example.invalid/one" "PATCH_COMMAND" "" "UPDATE_COMMAND" "BUILD_COMMAND" "make" "all"
+        "DOWNLOAD_NO_PROGRESS" "TRUE" "SOURCE_SUBDIR" "JUCE" "SYSTEM" "FIND_PACKAGE_ARGS" "NAMES" "OTHER" "COMPONENTS" "PATCH_COMMAND" "x"
+      ]
+      [ "GIT_REPOSITORY" repository "GIT_TAG" "v3" "GIT_SHALLOW" "OFF" "GIT_SUBMODULES_RECURSE" "ON" ]
+      [ "URL" "https://example.invalid/one" "URL_MD5" (builtins.hashFile "md5" file) ]
+      [ "URL" "https://example.invalid/one" "https://example.invalid/two" "URL_HASH" "SHA256=${builtins.hashFile "sha256" file}" ]
+      [ "URL" "init-cmake/held/README" ]
+    ];
+    expected = [ [ noRules "${unhashed}x" ] [ noRules ] [ noRules ] [ noRules ] [ noRules ] ];
+  };
+
+  "GIT_SUBMODULES that is given nothing means all of them" = {
+    expr = builtins.match ".*submodules = ([a-z]*);.*preConfigure = ''\n *([a-z]*) .*" (fetchingOne [ "GIT_REPOSITORY" repository "GIT_TAG" "v3" "GIT_SUBMODULES" ]).expression;
+    expected = [ "true" "rm" ];
+  };
+
+  "a file of the project is one in its folder and not in its build folder" = {
+    expr = map (
+      url:
+      let
+        found = fetchingIn ./init-cmake (_: [ (declare "x" [ "URL" url ]) ]) [ "x" ];
+      in
+      if found ? refusal then found.refusal else builtins.match "pkgs.*\"[$]PWD\"/([^ ]*) .*" found.expression
+    ) [
+      "held/README"
+      "./held/x/..//../Held"
+      "build-cmake/README"
+      "held/../BUILD-cmake/README"
+      "../init-cmake.nix"
+      "held/.."
+      "older"
+      "older/CMakeCache.txt"
+    ];
+    expected = [ [ "held/README" ] [ "Held" ] ] ++ map refusedFor (
+      builtins.genList (_: "init pins what is at an http address, in git or as a file, or in the project") 6
+    );
+  };
+
+  "a content that the recipe cannot have is refused with the reason" = {
+    expr = [
+      (refusal (stopped "no\n" {
+        fetched = "x\n";
+        asked = [ (declare "x" [ "URL" "https://example.invalid/one" ]) ];
+      }))
+    ]
+    ++ map (args: (fetchingOne args).refusal) (
+      map (option: [ "GIT_REPOSITORY" repository option "git" "apply" ]) [
+        "PATCH_COMMAND"
+        "UPDATE_COMMAND"
+        "DOWNLOAD_COMMAND"
+        "SOURCE_DIR"
+        "GIT_SUBMODULES"
+        "HTTP_HEADER"
+        "AN_OPTION_OF_A_LATER_CMAKE"
+      ]
+      ++ [
+        [ "URL" "https://example.invalid/one" "PATCH_COMMAND" "TOUCH" "x" ]
+        [ "GIT_REPOSITORY" repository "GIT_SUBMODULES" "MID" ]
+        [ "GIT_REPOSITORY" repository "GIT_SUBMODULES_RECURSE" "OFF" ]
+        [ "URL" "https://example.invalid/one" "https://example.invalid/two" ]
+        [ "URL" "https://example.invalid/one" "DOWNLOAD_NO_EXTRACT" "TRUE" ]
+        [ "GIT_REPOSITORY" "git@example.invalid:x" "URL" "https://example.invalid/one" ]
+        [ "URL" "httpd/gone.zip" ]
+        [ "URL" "https://example.invalid/one" "URL_HASH" "SHA256=${commit "0"}" ]
+        [ "URL" "https://example.invalid/one" "URL_MD5" (commit "A") ]
+        [ "URL" "https://example.invalid/one" "URL_HASH" "SHA3_256=${commit "0"}" ]
+        [ "URL" "init-cmake/held/README" "URL_HASH" "SHA1=${commit "0"}" ]
+      ]
+    );
+    expected = map refusedFor [
+      "the project does not look for it in build/_deps"
+      "it uses PATCH_COMMAND"
+      "it uses UPDATE_COMMAND"
+      "it uses DOWNLOAD_COMMAND"
+      "it uses SOURCE_DIR"
+      "GIT_SUBMODULES names some of its submodules, and init takes all or none"
+      "it uses HTTP_HEADER"
+      "it uses AN_OPTION_OF_A_LATER_CMAKE"
+      "it uses PATCH_COMMAND"
+      "GIT_SUBMODULES names some of its submodules, and init takes all or none"
+      "it uses GIT_SUBMODULES_RECURSE"
+      "its URL is a list without a hash, of which CMake takes the first that answers"
+      "it uses DOWNLOAD_NO_EXTRACT"
+      "init pins what is at an http address, in git or as a file, or in the project"
+      "init pins what is at an http address, in git or as a file, or in the project"
+      "it does not have the SHA256 hash that the project gives it"
+      "it does not have the MD5 hash that the project gives it"
+      "init cannot check the SHA3_256 hash that the project gives it"
+      "it does not have the SHA1 hash that the project gives it"
+    ];
+  };
+
+  "the first declaration of a content may be in another content, which only a later look has" = {
+    expr =
+      let
+        ofTag = tag: declare "x" [ "GIT_REPOSITORY" repository "GIT_TAG" tag ];
+        other = declare "other" [ "URL" "https://example.invalid/one" ];
+        ofNested =
+          nested:
+          fetching ({ downloads, ... }: [ other ] ++ (if downloads ? other-src then [ nested ] else [ ]) ++ [ (ofTag "v3") ]) [
+            "other"
+            "x"
+          ];
+      in
+      [
+        (builtins.match ".*rev = [^#]*(# [^\n]*)\n.*" (ofNested (ofTag "noted")).expression)
+        (ofNested (declare "x" [ "URL" "https://example.invalid/one" "PATCH_COMMAND" "git" "apply" ])).refusal
+      ];
+    expected = [
+      [ "# \"noted\"" ]
+      "${downloading}x (it uses PATCH_COMMAND)"
+    ];
+  };
+
+  "a content that CMake finds as a package of the set is no download" = {
+    expr = map (
+      { name, isFound }:
+      let
+        found = answerTo (
+          { inputs, downloads, ... }:
+          file:
+          let
+            project.asked = [
+              (declare name [ "URL" "https://example.invalid/one" "FIND_PACKAGE_ARGS" ])
+              (call "find_package" [ name "QUIET" ] // { file = "FetchContent.cmake"; })
+            ];
+          in
+          (kept (
+            if isFound && inputs == [ "zlib" ] then
+              project
+            else if downloads != { } then
+              project // { not-found = name; }
+            else
+              stopped "no\n" project // { fetched = "${name}\n"; }
+          )).${file}
+        );
+      in
+      [ (builtins.match ".*    ([a-z]*-src) = .*" found.expression) found.notes ]
+    ) [
+      { name = "ZLIB"; isFound = true; }
+      { name = "ZLIB"; isFound = false; }
+      { name = "Threads"; isFound = false; }
+    ];
+    expected = [
+      [ null [ noRules ] ]
+      [ [ "zlib-src" ] [ noRules "${unhashed}zlib" ] ]
+      [ [ "threads-src" ] [ noRules "${unhashed}threads" ] ]
+    ];
+  };
+
+  "a content that is not there yet is no library that the linker lacks" = {
+    expr =
+      builtins.match ".*  buildInputs.*"
+        (answerTo (
+          { downloads, ... }:
+          file:
+          (kept (
+            { asked = [ (declare "z" [ "URL" "https://example.invalid/one" ]) ]; }
+            // (
+              if downloads ? z-src then
+                { }
+              else
+                {
+                  fetched = "z\n";
+                  unlinked = "z\n";
+                  targets = [ (program "app.exe" (links "-lz")) ];
+                }
+            )
+          )).${file}
+        )).expression;
+    expected = null;
   };
 
   "what is in the project's folder counts: an empty submodule, presets, and a file named BUILD" = {

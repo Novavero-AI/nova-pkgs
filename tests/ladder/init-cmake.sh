@@ -11,7 +11,15 @@
 #               of its own
 #   postbuild   installs a file that only its build makes, which stops the
 #               rules where init tries them
-#   refused     downloads a library, and needs one the set does not have
+#   downloaded  downloads a library by its git tag and one as an archive, has
+#               a folder of its own for a third, and archives of one file, of a
+#               folder and a .DS_Store, and of a folder and another file.  An
+#               old build, whose CMakeCache.txt is gone, has another library for
+#               the third
+#   refused     downloads a library that it patches, takes others from a junction,
+#               from behind it and from git's folder, and needs one the set does
+#               not have
+#   unreachable downloads a library from a server that is not there
 #
 # Usage: init-cmake.sh NOVA_NIX
 #   NOVA_NIX  the nova-nix executable
@@ -27,6 +35,21 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/empty"
 cp -r "$root/tests/ladder/init-cmake/." "$work"
 status=0
+(
+  cd "$work/downloaded" && touch .DS_Store .other &&
+    tar -cf file.tar -C words words.h &&
+    tar -cf folder.tar .DS_Store words && tar -cf "it's both.tar" .other words &&
+    mkdir words/.git && touch words/.git/config &&
+    mkdir -p build/_deps/words-src && cd build/_deps/words-src &&
+    echo '#define WORDS "old words"' > words.h &&
+    echo 'FetchContent_Declare(old URL https://example.invalid/old.zip)
+FetchContent_MakeAvailable(old)' > CMakeLists.txt
+) || status=1
+(
+  cd "$work/refused" && mkdir -p .git words/.git &&
+    touch .git/config words/.git/config words/words.h &&
+    cmd //c 'mklink /J link words' > "$work/log" && [[ -e link/words.h ]]
+) || status=1
 
 # answer PROJECT EXPRESSION: the expression, in which answer is init/cmake.nix's
 # to the project, as text.
@@ -76,8 +99,15 @@ no install rule of the project's own puts a file in the package, so it holds the
 builds installed "" "installed.exe, libcore.dll, " installed.exe "lz4 1"
 builds postbuild "the project's install rules need more than init can try them with, so what they leave out is not known: file INSTALL cannot find \"build/levels.dat\"" \
   "levels.dat, postbuild.exe, " postbuild.exe "built"
-same "refused" "nova-pkgs does not have what the project needs: NovaAbsent (CMakeLists.txt:6)
-the project downloads these when it is configured or built, which nova-nix init does not pin: words" \
+builds downloaded "no install rule of the project's own puts a file in the package, so it holds the programs and DLLs alone, and no file that they read when they run
+the project gives no hash of these downloads, and the recipe has them as they are today: zlib" \
+  "downloaded.exe, libcjson.dll, libz.dll, " downloaded.exe "1.7.19 1.3.2 words"
+unpinned="init pins what is at an http address, in git or as a file, or in the project"
+same "refused" "nova-pkgs does not have what the project needs: NovaAbsent (CMakeLists.txt:11)
+the project downloads these when it is configured or built, which nova-nix init does not pin: link ($unpinned), linked ($unpinned), git ($unpinned), inner ($unpinned), words (it uses PATCH_COMMAND)" \
   "$(answer refused answer.refusal | head -n 2)"
+answer unreachable answer.refusal > /dev/null 2>&1
+same "unreachable" "while fetching words, which the project downloads" \
+  "$(grep -o 'while fetching words.*' "$work/log")"
 
 exit "$status"

@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.20)
+project(unreachable C)
+include(FetchContent)
+FetchContent_Declare(words URL https://example.invalid/words.zip)
+FetchContent_MakeAvailable(words)
