@@ -192,6 +192,16 @@ Patch files under pkgs/
     test-runner-no-cmd.patch change libpkgconf/client.c and
     tests/test-runner.c of pkgconf 3.0.11, under its license (see
     LICENSES/pkgconf.txt).
+  - pkgs/by-name/py/python3/mingw.patch is what the branch mingw-v3.14.11 of
+    MSYS2's CPython (https://github.com/msys2-contrib/cpython-mingw) changes in
+    CPython 3.14.11, at commit fbce73072c3bc1f4a60539b675c9cbed69b0ce40, by the
+    authors its log names, without its CI files, its support for OpenSSL 4 and a
+    change to Lib/test/test_poplib.py. exe-targets.patch, no-msystem.patch and
+    strftime.patch beside it change files of that branch. All are under Python's
+    license (see LICENSES/PSF-2.0.txt). configure.patch there changes
+    pyconfig.h.in and configure, which are output of GNU Autoconf 2.72. The header
+    of configure says that the Free Software Foundation gives unlimited permission
+    to copy, distribute and modify it.
   - The two fix-tinycc-attribute.patch files, pkgs/ladder/binutils/ and
     pkgs/ladder/gcc-core/, change include/ansidecl.h of GNU Binutils 2.41
     and of GCC 4.6.4, under the GNU General Public License, version 2 or

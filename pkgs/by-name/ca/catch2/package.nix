@@ -2,7 +2,7 @@
 # static libCatch2.a, and libCatch2Main.a, which holds a main that runs the
 # tests of the program that links it.
 #
-# Its own tests need Python, which is not in the set, so they are not built.
+# Its own tests need Python, and are not built.
 {
   stdenv,
   fetchurl,

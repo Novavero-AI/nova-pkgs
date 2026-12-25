@@ -4,6 +4,8 @@
 {
   # The module looks for the package's program or library itself.
   PkgConfig = "pkg-config";
+  Python = "python3";
+  Python3 = "python3";
   Vulkan = "vulkan-loader";
   ZLIB = "zlib";
 

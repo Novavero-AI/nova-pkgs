@@ -107,6 +107,8 @@ let
     [ "libssl" pkgs.openssl.version pkgs.openssl ]
     [ "libcrypto" pkgs.openssl.version pkgs.openssl ]
     [ "libffi" pkgs.libffi.version pkgs.libffi ]
+    [ "python3" "3.14" pkgs.python3 ]
+    [ "python3-embed" "3.14" pkgs.python3 ]
     [ "liblz4" pkgs.lz4.version pkgs.lz4 ]
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]

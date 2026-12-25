@@ -1,0 +1,60 @@
+--- a/Modules/getpath.c
++++ b/Modules/getpath.c
+@@ -995,7 +995,7 @@
+         PyDict_SetItemString(dict, "winreg", Py_None) < 0 ||
+ #endif
+ #ifdef __MINGW32__
+-        !env_to_dict(dict, "ENV_MSYSTEM", 0) ||
++        PyDict_SetItemString(dict, "ENV_MSYSTEM", Py_None) < 0 ||
+ #endif
+         PyDict_SetItemString(dict, "__builtins__", PyEval_GetBuiltins()) < 0
+     ) {
+--- a/Python/pathconfig.c
++++ b/Python/pathconfig.c
+@@ -61,15 +61,7 @@
+ #endif
+     if (sep != '\0')
+         return sep;
+-#if defined(__MINGW32__)
+-    char* msystem = getenv("MSYSTEM");
+-    if (msystem != NULL && strcmp(msystem, "") != 0)
+-        sep = '/';
+-    else
+-        sep = '\\';
+-#else
+     sep = SEP;
+-#endif
+     return sep;
+ }
+ 
+@@ -115,15 +107,7 @@
+ #endif
+     if (sep != L'\0')
+         return sep;
+-#if defined(__MINGW32__)
+-    char* msystem = getenv("MSYSTEM");
+-    if (msystem != NULL && strcmp(msystem, "") != 0)
+-        sep = L'/';
+-    else
+-        sep = L'\\';
+-#else
+     sep = SEP;
+-#endif
+     return sep;
+ }
+ 
+--- a/Python/sysmodule.c
++++ b/Python/sysmodule.c
+@@ -168,12 +168,6 @@
+ static int
+ use_alt_sep(void)
+ {
+-#ifdef MS_WINDOWS
+-    char* msystem = getenv("MSYSTEM");
+-    if (msystem != NULL && strcmp(msystem, "") != 0) {
+-        return 1;
+-    }
+-#endif
+     return 0;
+ }
+ 
