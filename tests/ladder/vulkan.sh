@@ -49,6 +49,7 @@ loader="Vulkan loader $number from .*[\\/]nix[\\/]store[\\/][0-9a-z]{32}-vulkan-
 for build in "" -ninja; do
   run "headers$build" headers "Vulkan headers $number"
   run "loader$build" loader "$loader"
+  run "shaders$build" shaders $'GLSL: SPIR-V 1\\.3, valid\nHLSL: SPIR-V 1\\.3, valid'
 done
 run pkg-config loader "$loader"
 
