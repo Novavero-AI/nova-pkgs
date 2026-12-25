@@ -33,6 +33,8 @@ top=${PWD%/*}
 : "${cmakeBuildDir:=build}"
 build=$PWD/$cmakeBuildDir
 export kept=$top/kept
+# What an earlier build in the project's own folder has downloaded.
+rm -rf "$build/_deps"
 mkdir -p "$kept/reply" "$top/look" "$build/.cmake/api/v1/query"
 : > "$build/.cmake/api/v1/query/codemodel-v2"
 touch "$kept/not-found"
@@ -40,17 +42,15 @@ cat > "$top/look/find.cmake" << 'EOF'
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL get_property not_found GLOBAL PROPERTY PACKAGES_NOT_FOUND)
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL file WRITE "$ENV{kept}/not-found" "${not_found}")
 EOF
-# A project may set one of the two itself.
+# Told not to download, FetchContent names what it would have.  Otherwise it
+# asks a server that does not answer again and again, for minutes.  A project
+# may set one of the two for find.cmake itself.
 cmakeFlagsArray+=(
+  -DFETCHCONTENT_FULLY_DISCONNECTED=ON
   --trace-expand --trace-format=json-v1 "--trace-redirect=$top/look/trace.json"
   "-DCMAKE_PROJECT_INCLUDE=$top/look/find.cmake"
   "-DCMAKE_PROJECT_TOP_LEVEL_INCLUDES=$top/look/find.cmake"
 )
-# Told not to download, FetchContent names what it would have.  Otherwise it
-# asks a server that does not answer again and again, for minutes.
-if [[ -z ${unpacks-} ]]; then
-  cmakeFlagsArray+=(-DFETCHCONTENT_FULLY_DISCONNECTED=ON)
-fi
 (
   set -e
   cmakeConfigurePhase
@@ -82,9 +82,9 @@ errors=$(
 )
 echo "${errors:-$(tail -n 20 "$top/look/log" | inProject)}" | inUTF8 > "$kept/errors"
 
-calls='find_(package|library|program|path|file)|check_include_files?(_cxx)?|pkg_check_modules|pkg_search_module|externalproject_add|fetchcontent_declare'
-grep -iE "\"cmd\":\"($calls)\"|\"args\":\[\"DOWNLOAD\"" "$top/look/trace.json" | inProject | inUTF8 |
-  sed 's|"file":"[^"]*/FetchContent\.cmake"|"file":"FetchContent.cmake"|' | grep -E '"file":"[^/:"][^:"]*"' |
+calls='find_(package|library|program|path|file)|check_include_files?(_cxx)?|pkg_check_modules|pkg_search_module|externalproject_add|fetchcontent_(declare|populate|setpopulated)'
+grep -iE "\"cmd\":\"($calls)\"|\"args\":\[\"(DOWNLOAD\"|FETCHCONTENT_SOURCE_DIR_[^\"]*\",\"[^\"])" "$top/look/trace.json" | inProject | inUTF8 |
+  sed 's|"file":"[^"]*/FetchContent\.cmake"|"file":"FetchContent.cmake"|' | grep -E '"file":"[^/:"][^:"]*(:[0-9]+:EVAL)*"' |
   grep -v "\"file\":\"$cmakeBuildDir/CMakeFiles/" > "$kept/asked"
 grep -F ' to already be populated' "$top/look/trace.json" | inUTF8 |
   sed -n 's/.*source directory for dependency \([^ ]*\) to already.*/\1/p' > "$kept/fetched"

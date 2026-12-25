@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.20)
 project(refused C)
 include(FetchContent)
-FetchContent_Declare(words URL https://example.invalid/words.zip)
-FetchContent_MakeAvailable(words)
+FetchContent_Declare(words URL https://example.invalid/words.zip
+  PATCH_COMMAND patch)
+FetchContent_Declare(link URL "${CMAKE_SOURCE_DIR}/link")
+FetchContent_Declare(linked URL "${CMAKE_SOURCE_DIR}/link/words.h")
+FetchContent_Declare(git URL "${CMAKE_SOURCE_DIR}/.Git/config")
+FetchContent_Declare(inner URL "${CMAKE_SOURCE_DIR}/words/.git/config")
+FetchContent_MakeAvailable(link linked git inner words)
 find_package(NovaAbsent REQUIRED)
