@@ -7,6 +7,15 @@ let
 
   explorerKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced";
   themeKey = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize";
+
+  # By name, the values that all the named settings stand for, set alike.
+  everyNamedValue =
+    isOn:
+    builtins.listToAttrs (
+      changes (
+        builtins.mapAttrs (_: builtins.mapAttrs (_: _: isOn)) (import ../../pc/named-settings.nix)
+      )
+    );
 in
 import ../lib/run-tests.nix {
   testNothingSet = {
@@ -138,6 +147,7 @@ import ../lib/run-tests.nix {
   testNamedSettings = {
     expr = changes {
       explorer.showFileExtensions = true;
+      taskbar.alignLeft = true;
       theme.dark = true;
     };
     expected = [
@@ -149,6 +159,14 @@ import ../lib/run-tests.nix {
         value = 0;
         option = "explorer.showFileExtensions";
         area = "ShellState";
+      }
+      {
+        kind = "registry";
+        key = explorerKey;
+        name = "TaskbarAl";
+        type = "dword";
+        value = 0;
+        option = "taskbar.alignLeft";
       }
       {
         kind = "registry";
@@ -171,16 +189,42 @@ import ../lib/run-tests.nix {
     ];
   };
 
-  testANamedSettingThatIsFalseIsSet = {
-    expr = map (change: change.value) (changes {
-      explorer.showFileExtensions = false;
-      theme.dark = false;
-    });
-    expected = [
-      1
-      1
-      1
-    ];
+  testNamedSettingsThatAreTrue = {
+    expr = everyNamedValue true;
+    expected = {
+      "" = "";
+      AppsUseLightTheme = 0;
+      Hidden = 1;
+      HideFileExt = 0;
+      LaunchTo = 1;
+      MouseSpeed = "1";
+      MouseThreshold1 = "6";
+      MouseThreshold2 = "10";
+      SearchboxTaskbarMode = 2;
+      ShowTaskViewButton = 1;
+      Start_TrackDocs = 1;
+      SystemUsesLightTheme = 0;
+      TaskbarAl = 0;
+    };
+  };
+
+  # The short menu is Windows' own, so false has no value to set for it.
+  testNamedSettingsThatAreFalse = {
+    expr = everyNamedValue false;
+    expected = {
+      AppsUseLightTheme = 1;
+      Hidden = 2;
+      HideFileExt = 1;
+      LaunchTo = 2;
+      MouseSpeed = "0";
+      MouseThreshold1 = "0";
+      MouseThreshold2 = "0";
+      SearchboxTaskbarMode = 0;
+      ShowTaskViewButton = 0;
+      Start_TrackDocs = 0;
+      SystemUsesLightTheme = 1;
+      TaskbarAl = 1;
+    };
   };
 
   # Imported settings come first, and one that two files have alike is one.

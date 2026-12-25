@@ -153,7 +153,7 @@ pc() {
 
 pc "a setting there is not, naming those there are" \
   'explorer.showFileExtension = true;' \
-  "pkgs.pc: there is no setting explorer.showFileExtension, only showFileExtensions"
+  "pkgs.pc: there is no setting explorer.showFileExtension, only fullContextMenu, openToThisPC, showFileExtensions, showHiddenFiles"
 
 pc "a value of another type, naming the setting" \
   'theme.dark = "yes";' \
