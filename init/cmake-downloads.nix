@@ -12,6 +12,7 @@
 #              file                                     a file or folder of the project
 #   content  the name of what FetchContent declares, and isArchive where CMake
 #            unpacks it
+#   path     where the project downloads a file to
 {
   pkgs,
   project,
@@ -79,9 +80,9 @@ let
   known = words ''
     GIT_REPOSITORY GIT_TAG GIT_SUBMODULES GIT_SUBMODULES_RECURSE
     PATCH_COMMAND UPDATE_COMMAND UPDATE_DISCONNECTED GIT_SHALLOW GIT_PROGRESS
-    URL URL_HASH URL_MD5
-    DOWNLOAD_NAME DOWNLOAD_EXTRACT_TIMESTAMP DOWNLOAD_NO_PROGRESS
-    TIMEOUT INACTIVITY_TIMEOUT TLS_VERIFY TLS_VERSION TLS_CAINFO
+    URL URL_HASH URL_MD5 EXPECTED_HASH EXPECTED_MD5
+    DOWNLOAD_NAME DOWNLOAD_EXTRACT_TIMESTAMP DOWNLOAD_NO_PROGRESS SHOW_PROGRESS
+    TIMEOUT INACTIVITY_TIMEOUT TLS_VERIFY TLS_VERSION TLS_CAINFO LOG STATUS
     LOG_DOWNLOAD LOG_UPDATE LOG_PATCH
     USES_TERMINAL_DOWNLOAD USES_TERMINAL_UPDATE USES_TERMINAL_PATCH
     CONFIGURE_COMMAND BUILD_COMMAND INSTALL_COMMAND TEST_COMMAND
@@ -102,7 +103,7 @@ let
       pairs = genList (at: { name = elemAt call at; value = elemAt call (at + 1); }) (length call - 2);
       given = listToAttrs (filter ({ value, ... }: !(elem value ([ "" ] ++ known))) pairs);
       # The project chooses these texts, which may be in capitals.
-      chosen = map (option: given.${option} or "") (words "GIT_TAG SOURCE_SUBDIR URL_MD5");
+      chosen = map (option: given.${option} or "") (words "GIT_TAG SOURCE_SUBDIR URL_MD5 EXPECTED_MD5 LOG STATUS");
       isRefused =
         option:
         if elem option [ "PATCH_COMMAND" "UPDATE_COMMAND" ] then
@@ -242,6 +243,30 @@ let
         fileAt content file (given.URL_HASH or "MD5=${given.URL_MD5 or ""}") // { isArchive = true; }
     );
 
+  # The download of a file by a project's own call.
+  place =
+    { rest, ... }@call:
+    let
+      inherit (optionsOf call) given refused;
+      url = head rest;
+      path = elemAt rest 1;
+    in
+    {
+      name = substring (stringLength buildFolder + 1) (stringLength path) path;
+      label = url;
+      inherit path;
+    }
+    // (
+      if !isAddress url then
+        { refusal = "init pins what is at an http address"; }
+      else if !startsWith "${buildFolder}/" path then
+        { refusal = "its path does not start with CMAKE_BINARY_DIR"; }
+      else if refused != [ ] then
+        { refusal = "it uses ${head refused}"; }
+      else
+        fileAt url url (given.EXPECTED_HASH or "MD5=${given.EXPECTED_MD5 or ""}")
+    );
+
   # -------------------------------------------------------------------------
   # From a download to the recipe
   # -------------------------------------------------------------------------
@@ -285,8 +310,15 @@ let
         else
           "\"\${downloads.${attribute name}}\"";
       folder = "${buildFolder}/_deps/${name}";
+      path = shellWord download.path;
     in
-    if download ? isArchive then
+    if download ? path then
+      [
+        "mkdir -p ${shellWord (dirOf download.path)}"
+        "cp ${reference} ${path}"
+        "chmod u+w ${path}"
+      ]
+    else if download ? isArchive then
       [ "unpack ${reference} ${folder}" ]
     else
       [ "cp -r ${reference} ${folder}" ];
@@ -305,7 +337,7 @@ let
   '';
 in
 {
-  inherit optionsOf pin;
+  inherit optionsOf pin place;
 
   # The lines before a recipe's derivation.
   bindings =
@@ -330,15 +362,22 @@ in
     );
 
   # The attribute that puts them into the build folder, where an earlier build
-  # may have left others.
+  # may have left others.  A file may be for the folder of a content.
   copies =
     downloads:
+    let
+      contents = filter (download: download ? content) downloads;
+      files = filter (download: download ? path) downloads;
+    in
     [ "# CMake looks here first.  They are copies, which the build may write to." "preConfigure = ''" ]
     ++ map (line: "  ${line}") (
-      when (any (download: download ? isArchive) downloads) unpack
-      ++ [ "rm -rf ${buildFolder}/_deps" "mkdir -p ${buildFolder}/_deps" ]
-      ++ concatMap put downloads
-      ++ [ "chmod -R u+w ${buildFolder}/_deps" ]
+      when (contents != [ ]) (
+        when (any (download: download ? isArchive) contents) unpack
+        ++ [ "rm -rf ${buildFolder}/_deps" "mkdir -p ${buildFolder}/_deps" ]
+        ++ concatMap put contents
+        ++ [ "chmod -R u+w ${buildFolder}/_deps" ]
+      )
+      ++ concatMap put files
     )
     ++ [ "'';" ];
 }
