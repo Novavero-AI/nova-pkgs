@@ -6,6 +6,7 @@
   PkgConfig = "pkg-config";
   Python = "python3";
   Python3 = "python3";
+  SQLite3 = "sqlite";
   Vulkan = "vulkan-loader";
   ZLIB = "zlib";
 

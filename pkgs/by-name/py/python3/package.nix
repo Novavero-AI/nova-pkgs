@@ -28,8 +28,8 @@
 # The build needs no Python: it makes one with no modules in C first
 # (_bootstrap_python), which writes the frozen modules for the one it installs.
 #
-# Left out are pip, tkinter, IDLE and turtle, and the modules whose libraries are not
-# in the set: bz2, lzma, compression.zstd, sqlite3, dbm.gnu, dbm.ndbm, curses and
+# Left out are pip, tkinter, IDLE, turtle and sqlite3, and the modules whose libraries
+# are not in the set: bz2, lzma, compression.zstd, dbm.gnu, dbm.ndbm, curses and
 # readline.  zoneinfo has no data of its own, and takes the tzdata package.
 #
 # Python's own tests are not installed.  A second build has them, and runs them.  A
