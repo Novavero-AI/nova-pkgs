@@ -24,6 +24,12 @@ Hello, world!
 main to each commit whose toolchain and packages cache.novavero.ai serves, so
 building one of the set's packages downloads it.
 
+It holds build tools such as CMake, Ninja, Perl and Python, libraries such as
+zlib, OpenSSL and curl, and packages for games and graphics such as SDL3, GLFW
+and the Vulkan loader.
+[`pkgs/by-name`](https://github.com/Novavero-AI/nova-pkgs/tree/main/pkgs/by-name)
+has a folder for each.
+
 [`nova-pkgs-unstable.json`](https://raw.githubusercontent.com/Novavero-AI/nova-pkgs/channels/nova-pkgs-unstable.json),
 on the branch `channels`, says what `nova-pkgs-unstable` holds: `version`, the
 format's version, which is 1; `channel`; `revision`, the commit; `sha256`,
@@ -78,7 +84,9 @@ variables and registry values, and makes the plan that `nova-nix pc` applies.
 [`pc/default.nix`](https://github.com/Novavero-AI/nova-pkgs/blob/main/pc/default.nix)
 and
 [`pc/named-settings.nix`](https://github.com/Novavero-AI/nova-pkgs/blob/main/pc/named-settings.nix)
-describe the settings.
+describe the settings, and
+[Set up a Windows PC from a file](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/windows-settings.md)
+shows how to use it. `nova-nix pc` needs nova-nix 0.21.0.0 or later.
 
 In a clone, `nova-nix build . -A hello` builds the checkout, and
 `nova-nix build . -A stage0-pe32.hex0` builds the first rung of the ladder.

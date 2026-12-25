@@ -26,7 +26,8 @@ nova-nix init
 
 It runs the project's CMake files in a build, to learn from CMake which
 libraries the project needs and what it builds. That can take a few minutes.
-Then it writes `default.nix`:
+Then it writes `default.nix`, with the commit it pins and its hash where this one
+has `<commit>` and `sha256-AAAA...`:
 
 ```nix
 let

@@ -2,7 +2,8 @@
 
 A package is a Nix expression that names its source and says how to build it.
 This page writes one for a small C program, builds it with the stdenv of
-[nova-pkgs](../../README.md), runs it and keeps it on your `Path`.
+[nova-pkgs](../../README.md), its standard build environment of a compiler, a
+shell and the usual build steps, runs it and keeps it on your `Path`.
 
 ## What you need
 
@@ -12,10 +13,11 @@ describes. You need no compiler: the stdenv brings GCC.
 
 ## Write the program
 
-In PowerShell, make a folder for the package and go into it:
+In PowerShell, make a folder for the package, with one for its source in it, and
+go into it:
 
 ```console
-> mkdir hello-c
+> mkdir hello-c\src
 > cd hello-c
 ```
 

@@ -25,7 +25,8 @@ nova-nix init
 ```
 
 It reads the package's name and version from `Cargo.toml`, pins nova-pkgs at
-the commit `nova-pkgs-unstable` is at, and writes `default.nix`:
+the commit `nova-pkgs-unstable` is at, and writes `default.nix`, with that
+commit and its hash where this one has `<commit>` and `sha256-AAAA...`:
 
 ```nix
 let
@@ -122,7 +123,8 @@ shows how to undo a change to a profile.
   compiled with the set's toolchain, as are workspace members and path
   dependencies inside `src`.
 - Crates from a git repository are taken from the commit `Cargo.lock` records,
-  which nova-nix fetches with the `git` on your `Path`. A crate that includes a
+  which nova-nix fetches with the `git` on your `Path`. `nova-nix init` writes a
+  recipe for such a project from nova-nix 0.20.0.0 on. A crate that includes a
   file from outside its own directory does not build. If the repository holds a
   symbolic link, fetching it needs
   [Developer Mode](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode)

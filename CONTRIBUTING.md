@@ -110,9 +110,9 @@ exit status needs a matching change in nova-nix's workflows.
 
 - Docs describe `main` as it is and link to the reference rather than
   repeat it. They carry no history, issue numbers or line numbers.
-- CI runs the `console` blocks of the pages under `docs/get-started/` and
-  `docs/guides/` on Windows, so the output shown under a command must match
-  exactly.
+- CI runs the `console` blocks of the pages that
+  [`docs.yml`](.github/workflows/docs.yml) lists, on Windows, so the output
+  shown under a command must match exactly.
 
 ## AI-assisted contributions
 
