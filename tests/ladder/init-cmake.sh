@@ -8,7 +8,7 @@
 #               takes, and brings a project along, whose DLL its program needs
 #   installed   installs by a pattern its program and not the DLL that needs,
 #               which links by name alone with a library of a package and one
-#               of its own
+#               of its own, and has an old program in its build folder
 #   postbuild   installs a file that only its build makes, which stops the
 #               rules where init tries them
 #   downloaded  downloads a library by its git tag and one as an archive, has
@@ -18,7 +18,7 @@
 #               gone, has another library for the third
 #   refused     downloads a library that it patches and a file into that, takes
 #               others from a junction, from behind it and from git's folder, and
-#               needs one the set does not have
+#               needs one the set does not have, in a file whose name is not ASCII
 #   unreachable downloads a library from a server that is not there
 #
 # Usage: init-cmake.sh NOVA_NIX
@@ -34,6 +34,8 @@ work=$(cygpath -m "$(mktemp -d)")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/empty"
 cp -r "$root/tests/ladder/init-cmake/." "$work"
+mkdir "$work/installed/build"
+echo old > "$work/installed/build/installed.exe"
 status=0
 (
   cd "$work/downloaded" && touch .DS_Store .other &&
@@ -45,6 +47,8 @@ status=0
     echo 'FetchContent_Declare(old URL https://example.invalid/old.zip)
 FetchContent_MakeAvailable(old)' > CMakeLists.txt
 ) || status=1
+needs=$'Gr\303\274\303\237e.cmake'
+echo 'find_package(NovaAbsent REQUIRED)' > "$work/refused/$needs"
 (
   cd "$work/refused" && mkdir -p .git words/.git &&
     touch .git/config words/.git/config words/words.h &&
@@ -103,9 +107,12 @@ builds downloaded "no install rule of the project's own puts a file in the packa
 the project gives no hash of these downloads, and the recipe has them as they are today: zlib" \
   "downloaded.exe, libcjson.dll, libz.dll, " downloaded.exe "1.7.19 1.3.2 1.10.0 words"
 unpinned="init pins what is at an http address, in git or as a file, or in the project"
-same "refused" "nova-pkgs does not have what the project needs: NovaAbsent (CMakeLists.txt:14)
-the project downloads these when it is configured or built, which nova-nix init does not pin: link ($unpinned), linked ($unpinned), git ($unpinned), inner ($unpinned), words (it uses PATCH_COMMAND)" \
-  "$(answer refused answer.refusal | head -n 2)"
+same "refused" "nova-pkgs does not have what the project needs: NovaAbsent ($needs:1)
+the project downloads these when it is configured or built, which nova-nix init does not pin: link ($unpinned), linked ($unpinned), git ($unpinned), inner ($unpinned), words (it uses PATCH_COMMAND)
+the project does not build:
+
+CMake Error at $needs:1 (find_package):" \
+  "$(answer refused answer.refusal | head -n 5)"
 answer unreachable answer.refusal > /dev/null 2>&1
 same "unreachable" "while fetching words, which the project downloads" \
   "$(grep -o 'while fetching words.*' "$work/log")"
