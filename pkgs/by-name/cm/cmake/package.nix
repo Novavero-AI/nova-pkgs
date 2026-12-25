@@ -23,6 +23,10 @@
 # remove-impure-search-paths.patch takes out of Windows' search paths the
 # Program Files directories and the current drive's \bin, which no build's
 # inputs are in, as nixpkgs' patch of the same name does for Unix's.
+# no-registry-search.patch has a project's search read nothing from Windows'
+# registry, which is the machine's: CMake's own modules look there for a
+# Python, a Perl or a NASM that is installed.  Finding Visual Studio still
+# reads it.
 #
 # CMake links the C++ runtime statically on MinGW, so cmake, ctest and cpack
 # import Windows' DLLs alone, and the fixup bundles none.
@@ -44,6 +48,7 @@ stdenv.mkDerivation {
 
   patches = [
     ./bootstrap-mingw.patch
+    ./no-registry-search.patch
     ./remove-impure-search-paths.patch
   ];
 
