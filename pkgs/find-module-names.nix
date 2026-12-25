@@ -9,6 +9,14 @@
   Vulkan = "vulkan-loader";
   ZLIB = "zlib";
 
+  # A component of the module that is in a package of its own, by the name of the
+  # target that the module makes for it.
+  "Vulkan::SPIRV-Tools" = "spirv-tools";
+  "Vulkan::glslang" = "glslang";
+  "Vulkan::glslangValidator" = "glslang";
+  "Vulkan::glslc" = "shaderc";
+  "Vulkan::shaderc_combined" = "shaderc";
+
   # The toolchain has what the module looks for, so a recipe needs no package.
   ODBC = null;
   OpenGL = null;

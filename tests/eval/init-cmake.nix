@@ -81,7 +81,14 @@ let
       inherit name;
       pkgs.lib = import ../../lib;
       names = {
-        cmake = { ZLIB = "zlib"; SDL2 = "SDL2"; Threads = null; PkgConfig = "pkg-config"; };
+        cmake = {
+          ZLIB = "zlib";
+          SDL2 = "SDL2";
+          Threads = null;
+          PkgConfig = "pkg-config";
+          Vulkan = "vulkan-loader";
+          "Vulkan::glslc" = "shaderc";
+        };
         pkg-config.sdl2 = "SDL2";
         link.z = "zlib";
       };
@@ -242,6 +249,19 @@ runTests {
       "  nativeBuildInputs = [ pkgs.cmake pkgs.ninja pkgs.pkg-config ];\n"
       + "  buildInputs = [ pkgs.SDL2 pkgs.zlib ];\n"
       + installPhase [ "app.exe" ];
+  };
+
+  "a component is in a package of its own where the names have it" = {
+    expr = map (arguments: attributes { asked = [ (call "find_package" arguments) ]; }) [
+      [ "Vulkan" "1.1" "REQUIRED" "COMPONENTS" "glslc" "dxc" ]
+      [ "Vulkan" "REQUIRED" ]
+      [ "ZLIB" "COMPONENTS" "glslc" ]
+    ];
+    expected = map (inputs: tools + "  buildInputs = [ ${inputs} ];\n" + installPhase [ "app.exe" ]) [
+      "pkgs.shaderc pkgs.vulkan-loader"
+      "pkgs.vulkan-loader"
+      "pkgs.zlib"
+    ];
   };
 
   "a project for a CMake too old gets the flag that CMake names" = {

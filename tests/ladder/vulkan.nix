@@ -8,7 +8,8 @@
 # the loader alone, whose headers come to it as a propagated input, and prints
 # the version of the loader it runs with and the file Windows loaded it from.
 # shaders finds glslc as a component of FindVulkan, compiles shaders with it, and
-# prints what SPIRV-Tools says of them.
+# prints what SPIRV-Tools says of them.  init-cmake.sh builds it too, by the recipe
+# that init writes.
 #
 # pkg-config links the loader's program with what vulkan.pc says.
 let

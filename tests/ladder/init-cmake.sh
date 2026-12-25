@@ -16,6 +16,7 @@
 #               has archives of one file, of a folder and a .DS_Store, and of a
 #               folder and another file.  An old build, whose CMakeCache.txt is
 #               gone, has another library for the third
+#   shaders     finds glslc as a component of Vulkan and compiles shaders with it
 #   refused     downloads a library that it patches and a file into that, takes
 #               others from a junction, from behind it and from git's folder, and
 #               needs one the set does not have, in a file whose name is not ASCII
@@ -109,6 +110,7 @@ builds postbuild "the project's install rules need more than init can try them w
 builds downloaded "no install rule of the project's own puts a file in the package, so it holds the programs and DLLs alone, and no file that they read when they run
 the project gives no hash of these downloads, and the recipe has them as they are today: zlib" \
   "downloaded.exe, libcjson.dll, libz.dll, " downloaded.exe "1.7.19 1.3.2 1.10.0 words"
+builds shaders "" "shaders.exe, " shaders.exe $'GLSL: SPIR-V 1.3, valid\nHLSL: SPIR-V 1.3, valid'
 unpinned="init pins what is at an http address, in git or as a file, or in the project"
 same "refused" "nova-pkgs does not have what the project needs: NovaAbsent ($needs:1)
 the project downloads these when it is configured or built, which nova-nix init does not pin: link ($unpinned), linked ($unpinned), git ($unpinned), inner ($unpinned), words (it uses PATCH_COMMAND)

@@ -9,14 +9,14 @@
 #
 # $installed has a line for each package, its attribute and its store path, and
 # $modules the names in pkgs/find-module-names.nix, for each of which CMake is
-# to have a module.
+# to have a module, that of a component being the name before its ::.
 found=
 while read -r package path; do
   path=${path//\\//}
   if [[ $package == cmake ]]; then
     for name in $modules; do
-      module=("$path"/share/cmake-*/Modules/Find"$name".cmake)
-      ((${#module[@]})) || { echo "pkgs/find-module-names.nix: CMake has no Find$name.cmake" >&2; exit 1; }
+      module=("$path"/share/cmake-*/Modules/Find"${name%%::*}".cmake)
+      ((${#module[@]})) || { echo "pkgs/find-module-names.nix: CMake has no Find${name%%::*}.cmake" >&2; exit 1; }
     done
   fi
   for file in "$path"/{lib,share}/pkgconfig/*.pc "$path"/lib/lib*.a "$path"/{,cmake/,{lib,share}/{,cmake/}*/,{lib,share}/*/cmake/}*{C,-c}onfig.cmake; do
