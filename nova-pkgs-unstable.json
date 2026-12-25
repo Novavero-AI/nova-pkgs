@@ -11,6 +11,12 @@
       "homepage": "https://www.libsdl.org/",
       "version": "2.32.10"
     },
+    "SDL3": {
+      "description": "Cross-platform development library",
+      "group": "Games and graphics",
+      "homepage": "https://www.libsdl.org/",
+      "version": "3.4.22"
+    },
     "brotli": {
       "description": "General-purpose lossless compression library with CLI",
       "group": "Libraries",
@@ -168,7 +174,7 @@
       "version": "1.3.2"
     }
   },
-  "revision": "19dbe2acf02223972dc28ee8989bfa4a6b2c0c67",
-  "sha256": "sha256-ZtI5tkQKhvpZDvD5cEKeL1FGUpnBT+7yn4lsL5Op5a8=",
+  "revision": "f4b7bd618669d74842f3e0d7a8050ab3cafb1a4d",
+  "sha256": "sha256-gSadqeGMeX74vvlObP2V/jl894pdJ9Pr/33h0a/CkmU=",
   "version": 1
 }
