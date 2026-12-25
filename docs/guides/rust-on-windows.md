@@ -11,7 +11,7 @@ downloads from crates.io as `Cargo.lock` pins it.
 
 ## What you need
 
-- nova-nix 0.19.0.0 or later on Windows, installed as
+- nova-nix 0.23.0.0 or later on Windows, installed as
   [Get started on Windows](https://github.com/Novavero-AI/nova-nix/blob/main/docs/get-started/windows.md)
   describes.
 - A Cargo project with its `Cargo.lock` beside `Cargo.toml`.
@@ -48,6 +48,19 @@ pkgs.rustPlatform.buildRustPackage {
 }
 ```
 
+Some crates look for a C library or a program that is not in the project, as
+`openssl-sys`, `libsqlite3-sys` and `sdl2-sys` do. Where the build has such a
+crate, `init` runs its build script in a build, which can take a few minutes,
+and adds the packages of the set that it needs:
+
+```nix
+  nativeBuildInputs = [ pkgs.pkg-config ];
+  buildInputs = [ pkgs.openssl ];
+```
+
+A library that the set does not have is named with the crate that needs it,
+and no file is written.
+
 Where the build would fail, for example with no `Cargo.lock`,
 `init` says why and writes nothing. It leaves a `default.nix` that is there
 as it is; `nova-nix init --force` replaces it.
@@ -72,8 +85,8 @@ The first build downloads the Rust toolchain and the crates, then compiles.
 `.\result` links the output, whose `bin` holds each program the package
 builds, with its debugging information stripped.
 
-From nova-nix 0.22.0.0 on, `nova-nix bundle .` copies the programs to a folder
-that [runs on a PC without nova-nix](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/run-without-a-store.md).
+`nova-nix bundle .` copies the programs to a folder that
+[runs on a PC without nova-nix](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/run-without-a-store.md).
 
 Each program also holds a list of the crates it depends on, with their
 versions, which
@@ -126,8 +139,7 @@ shows how to undo a change to a profile.
   compiled with the set's toolchain, as are workspace members and path
   dependencies inside `src`.
 - Crates from a git repository are taken from the commit `Cargo.lock` records,
-  which nova-nix fetches with the `git` on your `Path`. `nova-nix init` writes a
-  recipe for such a project from nova-nix 0.20.0.0 on. A crate that includes a
+  which nova-nix fetches with the `git` on your `Path`. A crate that includes a
   file from outside its own directory does not build. If the repository holds a
   symbolic link, fetching it needs
   [Developer Mode](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode)
@@ -149,7 +161,9 @@ shows how to undo a change to a profile.
   it finds no NASM, and assembles its own where it does.
 - A build has the tools of the set's stdenv, `rustc` and `cargo`. A library
   of the set goes in `buildInputs`, and a tool a build script runs, such as
-  `pkg-config`, in `nativeBuildInputs`. With `nativeBuildInputs`, a CMake that
+  `pkg-config`, in `nativeBuildInputs`. `init` adds both for a build script that
+  looks for them with a crate such as `pkg-config` or `cmake`, and what one looks
+  for in another way is for you to add. With `nativeBuildInputs`, a CMake that
   a build script runs writes Unix Makefiles and archives with the set's `ar`,
   and `openssl-sys` looks for `pkgs.openssl` with its `vendored` feature too,
   since the set cannot build the copy that the feature brings.
