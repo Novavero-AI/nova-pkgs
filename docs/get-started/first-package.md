@@ -91,6 +91,8 @@ shows.
 - [Build a Rust program on Windows](../guides/rust-on-windows.md): pin
   nova-pkgs at a commit, so the build does not change when the set does, and
   build a Cargo project.
+- [Build a CMake project on Windows](../guides/cmake-on-windows.md): have
+  `nova-nix init` write the recipe of a C or C++ project.
 - [Adding a package](../../CONTRIBUTING.md#packages): a package in the
   set is a `package.nix` that is a function of the packages it needs, such as
   `{ stdenv, fetchurl }:`.

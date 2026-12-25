@@ -40,6 +40,8 @@ earlier commit.
   your `Path`.
 - [Build a Rust program on Windows](https://github.com/Novavero-AI/nova-pkgs/blob/main/docs/guides/rust-on-windows.md):
   build a Cargo project with the set's Rust toolchain.
+- [Build a CMake project on Windows](https://github.com/Novavero-AI/nova-pkgs/blob/main/docs/guides/cmake-on-windows.md):
+  build a C or C++ project with the set's GCC, CMake and libraries.
 - [Pin a package set in a project](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/use-in-a-project.md):
   pin a commit of the set.
 - [Bootstrap](https://github.com/Novavero-AI/nova-pkgs/blob/main/docs/bootstrap.md):
