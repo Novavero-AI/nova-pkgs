@@ -1,0 +1,12 @@
+[package]
+name = "found"
+version = "0.0.0"
+edition = "2021"
+
+[dependencies]
+libsqlite3-sys = "0.41"
+libz-sys = "1.1"
+openssl-sys = "0.9"
+
+[build-dependencies]
+nasm-rs = "0.3"

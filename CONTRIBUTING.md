@@ -53,9 +53,9 @@ list to update, and `nova-nix build . -A <name>` builds one.
 one, and [Bootstrap](docs/bootstrap.md) describes the toolchain underneath.
 
 A package also has its names in `pkgs/library-names.json`, which gives the
-package of each name a CMake project can use: under `cmake` what `find_package`
-takes, under `pkg-config` its modules, under `link` what the linker's `-l`
-takes, and under `program` what `find_program` looks for. The file is made from
+package of each name a CMake or a Cargo project can use: under `cmake` what
+`find_package` takes, under `pkg-config` its modules, under `link` what the
+linker's `-l` takes, and under `program` the programs it can run. The file is made from
 what the packages install. With a new library or program, make it again, on
 Windows:
 
