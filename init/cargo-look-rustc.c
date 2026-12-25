@@ -4,9 +4,9 @@
    a file in the directory UNITS, named CRATE@VERSION@TARGET, and for the rest
    does nothing and succeeds, which cargo takes for a compiled crate.  cargo runs
    each build script that it has compiled, so in place of one it leaves out, this
-   writes a copy of itself, which does nothing when it is run with no argument.
-   Each folder that rustc is to find libraries in goes to a file in the directory
-   FOLDERS, as cargo's own configuration may name some.  */
+   puts itself, which does nothing when it is run with no argument.  Each folder
+   that rustc is to find libraries in goes to a file in the directory FOLDERS, as
+   cargo's own configuration may name some.  */
 #include <io.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -95,8 +95,13 @@ main (int argc, char **argv)
   if (strncmp (target, "build_script_", strlen ("build_script_")))
     return 0;
   snprintf (file, sizeof file, "%s/%s.exe", folder, target);
+  /* A link, since Windows scans each new program before it first runs.  One that is
+     there is from the check before, and cannot be replaced while this runs.  A copy
+     serves where the file system has no links, or no more of them for one file.  */
   if (GetModuleFileNameA (NULL, self, sizeof self)
-      && CopyFileA (self, file, FALSE))
+      && (CreateHardLinkA (file, self, NULL)
+          || GetLastError () == ERROR_ALREADY_EXISTS
+          || CopyFileA (self, file, FALSE)))
     return 0;
   fprintf (stderr, "cannot write %s: error %lu\n", file, GetLastError ());
   return 1;

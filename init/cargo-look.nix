@@ -34,6 +34,7 @@ let
     rustcStandIn = ./cargo-look-rustc.c;
     neededUnits = ./cargo-look.awk;
     programs = builtins.attrNames names.program;
+    libraries = builtins.attrNames names.pkg-config;
     buildPhase = "source \"${./cargo-look.sh}\"\n" + old.buildPhase;
     installPhase = "cp -r \"$kept\" \"$out\"";
     doCheck = false;

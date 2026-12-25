@@ -69,9 +69,24 @@ cargo() {
   # A script may also end well, and have cargo stop with an error that it words.
   sed -n -e "s/^$stops \`\([^ ]*\) v\([^ \`]*\).*/\1$tab\2/p" \
     -e "s/^error: \([^ @]*\)@\([^ ]*\): .*/\1$tab\2/p" "$look/log" > "$look/needy"
-  if [[ -s $look/needy ]]; then
-    # The scripts that stop run again, with a stand-in for each program that the
-    # set has and the build has not.
+  # The libraries that the set has and the build has not.
+  tr ' ' '\n' <<< "$libraries" |
+    grep -vxF -f <("$real" --list-all | cut -d ' ' -f 1) > "$look/libraries"
+  # The scripts that stop run again, with a stand-in for each program that the set
+  # has and the build has not.  Where each of them asked pkg-config for one of those
+  # libraries, this look does without: there is a next one, which has the library,
+  # and a script that then stops for a program runs again there.
+  if cat "$look"/asked/* | awk -F "$tab" '
+    FILENAME == ARGV[1] { library[$1]; next }
+    FILENAME == ARGV[2] { again[$1, $2]; next }
+    $3 ~ /pkg-config[.]exe$/ {
+      for (i = 4; i <= NF; i++) {
+        sub(/[ <>=].*/, "", $i)
+        if ($i in library) delete again[$1, $2]
+      }
+    }
+    END { for (script in again) some = 1; exit !some }
+  ' "$look/libraries" "$look/needy" -; then
     for name in $programs; do
       type -P "$name.exe" > /dev/null || cp "$look/stand-in.exe" "$look/programs/$name.exe"
     done

@@ -10,3 +10,4 @@ openssl-sys = "0.9"
 
 [build-dependencies]
 nasm-rs = "0.3"
+pkg-config = "0.3"
