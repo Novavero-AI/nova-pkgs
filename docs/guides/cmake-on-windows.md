@@ -8,7 +8,7 @@ them.
 
 ## What you need
 
-- nova-nix 0.21.0.0 or later on Windows, installed as
+- nova-nix 0.22.0.0 or later on Windows, installed as
   [Get started on Windows](https://github.com/Novavero-AI/nova-nix/blob/main/docs/get-started/windows.md)
   describes.
 - A project with a `CMakeLists.txt`, in a folder of this PC and not on a
@@ -72,6 +72,9 @@ nova-nix build .
 own DLLs. The build is a Release build unless the recipe sets
 `cmakeBuildType`.
 
+`nova-nix bundle .` copies the programs to a folder that
+[runs on a PC without nova-nix](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/run-without-a-store.md).
+
 ## Set the project's options
 
 The project's `CMakeLists.txt` decides how it is compiled, warnings and
@@ -82,8 +85,13 @@ them on its command line:
   cmakeFlags = [ "-DMY_GAME_BUILD_TOOLS=OFF" ];
 ```
 
-An option can change what the project needs. Set its default in
-`CMakeLists.txt` and run `nova-nix init --force` to have the recipe follow.
+An option can change what the project needs. Give it to `init` to have the
+recipe follow, which then holds it in `cmakeFlags`:
+
+```powershell
+nova-nix init --force -DMY_GAME_BUILD_TOOLS=OFF
+```
+
 `--force` replaces `default.nix`, your edits included.
 
 ## When a warning stops the build

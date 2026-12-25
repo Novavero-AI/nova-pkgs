@@ -42,7 +42,7 @@ pkgs.rustPlatform.buildRustPackage {
   src = builtins.path {
     name = "my-program-source";
     path = ./.;
-    filter = path: type: !(baseNameOf path == ".git" || builtins.elem (baseNameOf path) [ "target" "result" ] && builtins.pathExists (dirOf path + "/Cargo.lock"));
+    filter = path: type: !(baseNameOf path == ".git" || builtins.elem (baseNameOf path) [ "target" "result" "result-bundle" "default.nix" ] && builtins.pathExists (dirOf path + "/Cargo.lock"));
   };
   cargoLock.lockFile = ./Cargo.lock;
 }
@@ -56,10 +56,10 @@ The file is yours to edit. The build stays the same when the set moves, until
 you [move the pin](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/use-in-a-project.md#move-the-pin).
 `pname` and `version` name the package. The program's file name comes from
 `Cargo.toml`, not from them. `src` is the project folder without `.git` and
-without the `target` and `result` beside a `Cargo.lock`, so a build with cargo
-of your own or the `result` link does not change the source. The `Cargo.lock`
-in `src` must have the content of the file `cargoLock.lockFile` names, or the
-build stops.
+without the `target`, `result`, `result-bundle` and `default.nix` beside a
+`Cargo.lock`, so a build with cargo of your own, a result or an edit of the
+recipe does not change the source. The `Cargo.lock` in `src` must have the
+content of the file `cargoLock.lockFile` names, or the build stops.
 
 ## Build and run
 
@@ -71,6 +71,9 @@ nova-nix build .
 The first build downloads the Rust toolchain and the crates, then compiles.
 `.\result` links the output, whose `bin` holds each program the package
 builds, with its debugging information stripped.
+
+From nova-nix 0.22.0.0 on, `nova-nix bundle .` copies the programs to a folder
+that [runs on a PC without nova-nix](https://github.com/Novavero-AI/nova-nix/blob/main/docs/guides/run-without-a-store.md).
 
 Each program also holds a list of the crates it depends on, with their
 versions, which
