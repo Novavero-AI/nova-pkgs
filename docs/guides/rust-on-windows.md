@@ -47,7 +47,7 @@ pkgs.rustPlatform.buildRustPackage {
 }
 ```
 
-Where the build would fail, for example on a crate from a git repository,
+Where the build would fail, for example with no `Cargo.lock`,
 `init` says why and writes nothing. It leaves a `default.nix` that is there
 as it is; `nova-nix init --force` replaces it.
 
