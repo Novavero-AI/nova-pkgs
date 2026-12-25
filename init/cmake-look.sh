@@ -1,19 +1,19 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2154
-# The look at a CMake project that init/cmake.nix reads: the configure phase of
-# the project's own recipe, which keeps what CMake says and does not fail when
-# CMake does.  A path in the project is written relative to the project's
-# folder, and in reply/, built and installed relative to its build folder.
+# The look of cmake-look.nix at a CMake project: the configure phase of the
+# project's own recipe, which keeps what CMake says and does not fail when CMake
+# does.  A path in the project is written relative to the project's folder, and
+# in reply/, built and installed relative to its build folder.
 #
 #   status      0 where CMake configures the project and ninja has a rule for
 #               every file that building it needs
 #   errors      what CMake or ninja says where one of them stops
-#   asked       the calls in the project's own files that ask for a library, a
-#               file or a download, from CMake's trace, a JSON object a line
+#   trace       the calls in the project's own files and in FetchContent.cmake,
+#               from CMake's trace, a JSON object a line
+#   asked       those of them that cmake.nix reads
 #   fetched     the names FetchContent would download
 #   not-found   the packages find_package did not find, as a CMake list
-#   cache       the lines of CMake's cache that name the project, and what it
-#               did not find
+#   cache       CMake's cache
 #
 # and of a build that neither stops:
 #
@@ -37,7 +37,7 @@ export kept=$top/kept
 rm -rf "$build/_deps"
 mkdir -p "$kept/reply" "$top/look" "$build/.cmake/api/v1/query"
 : > "$build/.cmake/api/v1/query/codemodel-v2"
-touch "$kept/not-found"
+touch "$kept/not-found" "$kept/cache"
 cat > "$top/look/find.cmake" << 'EOF'
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL get_property not_found GLOBAL PROPERTY PACKAGES_NOT_FOUND)
 cmake_language(DEFER DIRECTORY "${CMAKE_SOURCE_DIR}" CALL file WRITE "$ENV{kept}/not-found" "${not_found}")
@@ -82,13 +82,14 @@ errors=$(
 )
 echo "${errors:-$(tail -n 20 "$top/look/log" | inProject)}" | inUTF8 > "$kept/errors"
 
-calls='find_(package|library|program|path|file)|check_include_files?(_cxx)?|pkg_check_modules|pkg_search_module|externalproject_add|fetchcontent_(declare|populate|setpopulated)'
-grep -iE "\"cmd\":\"($calls)\"|\"args\":\[\"(DOWNLOAD\"|FETCHCONTENT_SOURCE_DIR_[^\"]*\",\"[^\"])" "$top/look/trace.json" | inProject | inUTF8 |
+grep -F -e "\"file\":\"$PWD/" -e '/FetchContent.cmake"' "$top/look/trace.json" | inProject | inUTF8 |
   sed 's|"file":"[^"]*/FetchContent\.cmake"|"file":"FetchContent.cmake"|' | grep -E '"file":"[^/:"][^:"]*(:[0-9]+:EVAL)*"' |
-  grep -v "\"file\":\"$cmakeBuildDir/CMakeFiles/" > "$kept/asked"
+  grep -v "\"file\":\"$cmakeBuildDir/CMakeFiles/" > "$kept/trace"
+calls='find_(package|library|program|path|file)|check_include_files?(_cxx)?|pkg_check_modules|pkg_search_module|externalproject_add|fetchcontent_(declare|populate|setpopulated)'
+grep -iE "\"cmd\":\"($calls)\"|\"args\":\[\"(DOWNLOAD\"|FETCHCONTENT_SOURCE_DIR_[^\"]*\",\"[^\"])" "$kept/trace" > "$kept/asked"
 grep -F ' to already be populated' "$top/look/trace.json" | inUTF8 |
   sed -n 's/.*source directory for dependency \([^ ]*\) to already.*/\1/p' > "$kept/fetched"
-grep -E '^CMAKE_PROJECT_(NAME|VERSION):|-NOTFOUND$|:INTERNAL=$' "$build/CMakeCache.txt" | inUTF8 > "$kept/cache"
+inUTF8 < "$build/CMakeCache.txt" > "$kept/cache"
 
 if [[ $(< "$kept/status") == 0 ]]; then
   for file in "$build"/.cmake/api/v1/reply/*.json; do

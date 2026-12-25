@@ -930,6 +930,11 @@ runTests {
     expected = map (name: "a CMake project, ${name}") [ "folder" "folder" "project" "project" ];
   };
 
+  "a look of a version that the set does not answer is refused" = {
+    expr = import ../../init/cmake-look.nix { version = 2; recipe = null; };
+    expected.refusal = "the package set answers version 1 of a look at a CMake project, and this nova-nix asks for version 2";
+  };
+
   "a project with nothing to package is refused" = {
     expr = refusal { targets = [ (target "STATIC_LIBRARY" "libx.a" { }) ]; };
     expected = "the project builds no program and no DLL and installs no file, so its package would be empty";
