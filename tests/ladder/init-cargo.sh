@@ -3,11 +3,12 @@
 # Windows, and compare what it says that the project's build scripts need.
 #
 #   found    has crates that take SQLite and OpenSSL from the build and one that
-#            builds a zlib of its own, and a build script that runs nasm.  cargo
-#            runs that one after OpenSSL's has passed, so the look that has the
-#            libraries is the first to name nasm.  With nasm too, a look names
-#            nothing, and the program runs from an empty directory with nothing
-#            but Windows' own directories on PATH.
+#            builds a zlib of its own, and a build script that asks for a library
+#            the set does not have, does without it, and runs nasm.  cargo runs that
+#            one after OpenSSL's has passed, so the look that has the libraries is
+#            the first to name nasm.  With nasm too, a look names nothing, and the
+#            program runs from an empty directory with nothing but Windows' own
+#            directories on PATH.
 #   named    has a crate that links two libraries by their names and looks for
 #            neither, so its build script runs where the crate is itself among the
 #            finders, and nowhere else
@@ -84,7 +85,8 @@ openssl-sys\t0.9.119\tpkg-config\topenssl' "$(look found "$tools" asked)"
 same "found stops at" "openssl-sys v0.9.119" "$(crates "$(look found "$tools" stopped)")"
 
 libraries='buildInputs = [ pkgs.openssl pkgs.sqlite ];'
-same "found needs, with its libraries" $'found\t0.0.0\tprogram\tnasm' "$(look found "$tools $libraries" asked)"
+same "found needs, with its libraries" $'found\t0.0.0\tpkg-config\tnova-absent
+found\t0.0.0\tprogram\tnasm' "$(look found "$tools $libraries" asked)"
 same "found stops at, with its libraries" "found v0.0.0" "$(crates "$(look found "$tools $libraries" stopped)")"
 
 inputs="nativeBuildInputs = [ pkgs.pkg-config pkgs.nasm ]; $libraries"

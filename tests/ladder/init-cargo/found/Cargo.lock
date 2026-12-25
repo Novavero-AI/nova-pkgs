@@ -26,6 +26,7 @@ dependencies = [
  "libz-sys",
  "nasm-rs",
  "openssl-sys",
+ "pkg-config",
 ]
 
 [[package]]
