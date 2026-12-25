@@ -172,9 +172,17 @@ pc() {
   refuse "pkgs.pc refuses $1" "builtins.toJSON ((import ./default.nix { }).pc { $2 })" "$3"
 }
 
-pc "a setting there is not, naming those there are" \
+pc "a setting there is not, naming the one that is near" \
   'explorer.showFileExtension = true;' \
-  "pkgs.pc: there is no setting explorer.showFileExtension, only fullContextMenu, openToThisPC, showFileExtensions, showHiddenFiles"
+  "pkgs.pc: there is no setting explorer.showFileExtension; did you mean showFileExtensions?"
+
+pc "a setting there is not, naming all there are where none is near" \
+  'explorer.icons = true;' \
+  "pkgs.pc: there is no setting explorer.icons, only fullContextMenu, openToThisPC, showFileExtensions, showHiddenFiles"
+
+pc "a setting there is not in an imported file, with its place" \
+  'imports = [ ./tests/lib/pc-misspelled.nix ];' \
+  "tests/lib/pc-misspelled.nix:3); did you mean environment?"
 
 pc "a value of another type, naming the setting" \
   'theme.dark = "yes";' \
