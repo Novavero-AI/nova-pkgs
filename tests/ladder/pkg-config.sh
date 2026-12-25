@@ -9,8 +9,8 @@
 #   cases     run only the cases, the check of zlib's own .pc file and zlib's
 #             program linked by gcc, which need no cmake: what the ladder's
 #             Stdenv job runs, which has no time to build cmake, curl and
-#             SDL2.  The public cache's workflow runs every check before it
-#             publishes the packages.
+#             SDL2.  CI's Packages job and the public cache's workflow run
+#             every check (.github/actions/packages).
 #
 # No set -e: a check that fails is the output, not a reason to stop before
 # the rest have run.

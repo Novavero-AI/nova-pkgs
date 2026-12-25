@@ -1,0 +1,54 @@
+name: Packages
+description: >-
+  Build the packages ci/packages.nix lists and check them.  Each build runs
+  the checks its package states, pkg-config.sh, vulkan.sh, find-package.sh
+  and init-cmake.sh build and run programs with cmake, ninja and the
+  libraries, and the last step runs what none of these covers.  It needs
+  nova-nix in the runner's temp directory, as the nova-nix action leaves it,
+  the public cache named as a substituter, and a store that holds the stdenv.
+runs:
+  using: composite
+  steps:
+    - name: Build the packages, substituting what the cache already has
+      shell: bash
+      run: bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/packages.nix
+
+    - name: Programs built with cmake, ninja and the libraries run
+      shell: bash
+      run: bash tests/ladder/pkg-config.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+    - name: Programs built against the Vulkan packages run
+      shell: bash
+      run: bash tests/ladder/vulkan.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+    - name: Programs that find the libraries with find_package run
+      shell: bash
+      run: bash tests/ladder/find-package.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+    - name: CMake projects build by the recipes that init/cmake.nix writes
+      shell: bash
+      run: bash tests/ladder/init-cmake.sh "$RUNNER_TEMP/bin/nova-nix.exe"
+
+    # The two CMake test programs, and lz4's, which no check of a package
+    # and nothing in the four scripts above runs.
+    - name: The CMake test programs and lz4 run
+      shell: bash
+      env:
+        LC_ALL: C
+      run: |
+        set -euo pipefail
+        outputOf() {
+          local out
+          out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$1" --no-out-link | tail -n 1)
+          cygpath -u "$out"
+        }
+        for package in tests.greeter-cmake tests.greeter-cmake-ninja; do
+          out=$(outputOf "$package")
+          got=$("$out/bin/greeter-cmake.exe" | tr -d '\r')
+          echo "$package: $got"
+          [[ $got == "Hello from libgreet-cmake"* ]] || { echo "unexpected $package output: $got" >&2; exit 1; }
+        done
+        lz4=$(outputOf lz4)/bin/lz4.exe
+        got=$(echo "round trip" | "$lz4" -c | "$lz4" -dc | tr -d '\r')
+        echo "lz4: $got"
+        [ "$got" = "round trip" ] || { echo "lz4 did not give back what it compressed" >&2; exit 1; }

@@ -175,10 +175,9 @@ jobs:
   # They are built on a stdenv the seed ladder has built, checked and
   # published: on a push that alters it, the cache lacks it, and the run
   # after the ladder's builds the packages.  The bytes pushed are this job's,
-  # so this job checks them first, and a failure publishes none of them.
-  # Each build runs the checks its package states, pkg-config.sh, vulkan.sh,
-  # find-package.sh and init-cmake.sh build and run programs with cmake, ninja
-  # and the libraries, and the step after them runs what none of these covers.
+  # so this job checks them first (.github/actions/packages), as ci.yml's
+  # Packages job checked them before the change was merged, and a failure
+  # publishes none of them.
   #
   # The timeout covers a run that builds them all.  cmake, which most of them
   # build with, takes about a quarter of an hour on twelve cores, so up to
@@ -217,55 +216,9 @@ jobs:
         shell: bash
         run: bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv defer
 
-      - name: Build the packages, substituting what the cache already has
+      - name: Build the packages and check them
         if: steps.stdenv.outputs.held == 'true'
-        shell: bash
-        run: bash .github/cache/realise-sources.sh "$RUNNER_TEMP/bin/nova-nix.exe" ci/packages.nix
-
-      - name: Programs built with cmake, ninja and the libraries run
-        if: steps.stdenv.outputs.held == 'true'
-        shell: bash
-        run: bash tests/ladder/pkg-config.sh "$RUNNER_TEMP/bin/nova-nix.exe"
-
-      - name: Programs built against the Vulkan packages run
-        if: steps.stdenv.outputs.held == 'true'
-        shell: bash
-        run: bash tests/ladder/vulkan.sh "$RUNNER_TEMP/bin/nova-nix.exe"
-
-      - name: Programs that find the libraries with find_package run
-        if: steps.stdenv.outputs.held == 'true'
-        shell: bash
-        run: bash tests/ladder/find-package.sh "$RUNNER_TEMP/bin/nova-nix.exe"
-
-      - name: CMake projects build by the recipes that init/cmake.nix writes
-        if: steps.stdenv.outputs.held == 'true'
-        shell: bash
-        run: bash tests/ladder/init-cmake.sh "$RUNNER_TEMP/bin/nova-nix.exe"
-
-      # The two CMake test programs, and lz4's, which no check of a package
-      # and nothing in the four scripts above runs.
-      - name: The CMake test programs and lz4 run
-        if: steps.stdenv.outputs.held == 'true'
-        shell: bash
-        env:
-          LC_ALL: C
-        run: |
-          set -euo pipefail
-          outputOf() {
-            local out
-            out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$1" --no-out-link | tail -n 1)
-            cygpath -u "$out"
-          }
-          for package in tests.greeter-cmake tests.greeter-cmake-ninja; do
-            out=$(outputOf "$package")
-            got=$("$out/bin/greeter-cmake.exe" | tr -d '\r')
-            echo "$package: $got"
-            [[ $got == "Hello from libgreet-cmake"* ]] || { echo "unexpected $package output: $got" >&2; exit 1; }
-          done
-          lz4=$(outputOf lz4)/bin/lz4.exe
-          got=$(echo "round trip" | "$lz4" -c | "$lz4" -dc | tr -d '\r')
-          echo "lz4: $got"
-          [ "$got" = "round trip" ] || { echo "lz4 did not give back what it compressed" >&2; exit 1; }
+        uses: ./.github/actions/packages
 
       - name: Publish the packages to the public cache
         if: steps.stdenv.outputs.held == 'true'
