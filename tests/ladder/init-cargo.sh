@@ -17,6 +17,8 @@
 #   refused  has a build script that asks for a library the set does not have and
 #            has cargo stop with an error, and a second package whose build script
 #            stops for a reason of its own
+#   broken   has a build script that does not compile, so nothing is asked for,
+#            and the look says that cargo fails
 #
 # Usage: init-cargo.sh NOVA_NIX
 #   NOVA_NIX  the nova-nix executable
@@ -110,5 +112,8 @@ same "refused says" $'error: failed to run custom build command for `other v0.0.
   a reason of its own
 error: failed to run custom build command for `refused v0.0.0`
   nova-absent is not here' "$(look refused "$tools" stopped)"
+
+same "broken needs" "" "$(look broken "$tools" asked)"
+same "broken fails" "error: could not compile" "$(look broken "$tools" stopped | grep -o '^error: could not compile')"
 
 exit "$status"
