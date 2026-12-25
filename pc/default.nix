@@ -136,7 +136,7 @@ let
       group:
       each (
         name:
-        { area, values }:
+        { values, ... }@setting:
         let
           isOn = chosen.${group}.${name};
         in
@@ -148,8 +148,8 @@ let
             {
               kind = "registry";
               option = "${group}.${name}";
-              inherit area;
             }
+            // removeAttrs setting [ "values" ]
             // value
           ) (values isOn)
       ) named.${group}
