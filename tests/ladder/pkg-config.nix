@@ -111,6 +111,7 @@ let
     [ "python3-embed" "3.14" pkgs.python3 ]
     [ "liblz4" pkgs.lz4.version pkgs.lz4 ]
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
+    [ "sqlite3" pkgs.sqlite.version pkgs.sqlite ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
     [ "glfw3" pkgs.glfw.version pkgs.glfw ]

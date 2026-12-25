@@ -67,6 +67,7 @@
     "python3.14": "python3",
     "raylib": "raylib",
     "shaderc_combined": "shaderc",
+    "sqlite3": "sqlite",
     "ssl": "openssl",
     "vulkan-1": "vulkan-loader",
     "winpthread": "mingw-w64-pthreads",
@@ -103,6 +104,7 @@
     "sdl2": "SDL2",
     "sdl3": "SDL3",
     "shaderc_combined": "shaderc",
+    "sqlite3": "sqlite",
     "vulkan": "vulkan-loader",
     "zlib": "zlib"
   },
@@ -155,6 +157,7 @@
     "spirv-opt": "spirv-tools",
     "spirv-reduce": "spirv-tools",
     "spirv-val": "spirv-tools",
+    "sqlite3": "sqlite",
     "wperl": "perl"
   }
 }
