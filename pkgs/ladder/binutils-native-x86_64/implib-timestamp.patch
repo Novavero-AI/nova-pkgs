@@ -1,0 +1,22 @@
+ld: --no-insert-timestamp leaves the time out of an import library too
+
+ld gives each member of the import library it writes, and the library's
+symbol index, the time of the link, which no option changes and
+SOURCE_DATE_EPOCH changes for the members alone.  Where the image gets no
+time stamp, neither does its import library: ld writes it as
+--enable-deterministic-archives has ar and ranlib write theirs.
+
+--- a/ld/pe-dll.c
++++ b/ld/pe-dll.c
+@@ -2934,6 +2934,11 @@
+   bfd_set_format (outarch, bfd_archive);
+   outarch->has_armap = 1;
+ 
++  /* --no-insert-timestamp keeps the time of the link out of the image, and
++     out of the image's import library too.  */
++  if (pe_data (info->output_bfd)->timestamp == 0)
++    outarch->flags |= BFD_DETERMINISTIC_OUTPUT;
++
+   /* Work out a reasonable size of things to put onto one line.  */
+   ar_head = make_head (outarch);
+ 

@@ -21,6 +21,10 @@
 # winpthreads or mcfgthreads, which is none, since gcc-x86_64 links the UCRT
 # and its libgcc and these tools' libraries are static.
 #
+# import-library has ld link one DLL twice, in different seconds, with
+# --no-insert-timestamp, and writes whether the two DLLs and the two import
+# libraries are the same.
+#
 # stamps lists every program and DLL binutils-native-x86_64 installs with
 # the TimeDateStamp of its COFF file header, as tests/ladder/gcc-latest.nix's
 # stamps does, and CI compares the lines with
@@ -91,11 +95,39 @@ let
     } | tr -d '\r' > "$out"
   '';
 
+  importLibraryScript = writeText "import-library.sh" ''
+    out=$1
+    bin=$2/bin
+    cat > answer.s <<'EOF'
+        .text
+        .globl answer
+    answer:
+        movl $42, %eax
+        ret
+    EOF
+    "$bin/as.exe" -o answer.o answer.s
+    link() {
+      "$bin/ld.exe" -shared --no-insert-timestamp -e 0 -o "$1/answer.dll" --out-implib "$1/libanswer.dll.a" answer.o
+    }
+    mkdir first second
+    link first
+    # An archive gives its members' times in whole seconds.
+    sleep 1
+    link second
+    for file in answer.dll libanswer.dll.a; do
+      cmp "first/$file" "second/$file" && echo "two links write the same $file"
+    done > "$out"
+  '';
+
   stampsScript = import ../lib/stamps.nix writeText;
 in
 {
   link = kaem.runCommand "binutils-native-x86_64-link" { } ''
     ${busybox-w32}/bin/busybox.exe sh ${linkScript} ''${out} ${binutils-native-x86_64}
+  '';
+
+  import-library = kaem.runCommand "binutils-native-x86_64-import-library" { } ''
+    ${busybox-w32}/bin/busybox.exe sh ${importLibraryScript} ''${out} ${binutils-native-x86_64}
   '';
 
   stamps = kaem.runCommand "binutils-native-x86_64-stamps" { } ''
