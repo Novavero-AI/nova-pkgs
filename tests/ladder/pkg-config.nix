@@ -119,6 +119,8 @@ let
     [ "catch2-with-main" pkgs.catch2.version pkgs.catch2 ]
     [ "nlohmann_json" pkgs.nlohmann_json.version pkgs.nlohmann_json ]
     [ "SPIRV-Headers" "1.202610.0" pkgs.spirv-headers ]
+    [ "SPIRV-Tools" "2026.5.1" pkgs.spirv-tools ]
+    [ "SPIRV-Tools-shared" "2026.5.1" pkgs.spirv-tools ]
   ];
 
   # Each of modules is a name, a version and the package that installs the file.
