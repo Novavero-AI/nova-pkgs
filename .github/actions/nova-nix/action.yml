@@ -22,7 +22,7 @@ inputs:
     description: >-
       The GHC the commit builds with, which its nova-nix.cabal names in
       tested-with
-    default: "9.14.1"
+    default: "9.14.2"
   save-store:
     description: >-
       Whether a build also saves its Cabal store, "true" or "false".  Only
