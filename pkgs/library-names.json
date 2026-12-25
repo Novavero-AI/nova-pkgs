@@ -4,6 +4,7 @@
     "Catch2": "catch2",
     "PNG": "libpng",
     "SDL2": "SDL2",
+    "SDL3": "SDL3",
     "VulkanHeaders": "vulkan-headers",
     "VulkanLoader": "vulkan-loader",
     "cJSON": "cjson",
@@ -21,6 +22,8 @@
     "SDL2": "SDL2",
     "SDL2_test": "SDL2",
     "SDL2main": "SDL2",
+    "SDL3": "SDL3",
+    "SDL3_test": "SDL3",
     "brotlicommon": "brotli",
     "brotlidec": "brotli",
     "brotlienc": "brotli",
@@ -58,6 +61,7 @@
     "pugixml": "pugixml",
     "raylib": "raylib",
     "sdl2": "SDL2",
+    "sdl3": "SDL3",
     "vulkan": "vulkan-loader",
     "zlib": "zlib"
   }

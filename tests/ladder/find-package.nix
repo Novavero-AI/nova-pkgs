@@ -27,6 +27,7 @@ let
     "glm"
     "nlohmann_json"
     "raylib"
+    "SDL3"
   ];
 in
 builtins.listToAttrs (

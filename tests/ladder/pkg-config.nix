@@ -98,6 +98,7 @@ let
     [ "libbrotlienc" pkgs.brotli.version pkgs.brotli ]
     [ "libcurl" pkgs.curl.version pkgs.curl ]
     [ "sdl2" pkgs.SDL2.version pkgs.SDL2 ]
+    [ "sdl3" pkgs.SDL3.version pkgs.SDL3 ]
     [ "liblz4" pkgs.lz4.version pkgs.lz4 ]
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
