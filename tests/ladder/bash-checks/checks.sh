@@ -266,7 +266,8 @@ done
 show_script "a program ended by Ctrl+C in a pipeline" ': | probe args -1073741510; echo "went on after $?"'
 
 # time gives seconds: for a loop of half a second, no less than the loop saw go
-# by and no more than went by around it, within the ticks of the clock.
+# by and no more than went by around it, within the ticks of the clock.  The loop
+# starts no copy of the shell, which could take time of a second processor.
 milliseconds () { echo "$((10#${1/[.,]/} / 1000))"; }
 clock_slack=50
 TIMEFORMAT='%R000 %U000 %S000'
@@ -274,7 +275,7 @@ before=$EPOCHREALTIME
 {
   time {
     first=$EPOCHREALTIME
-    while (($(milliseconds "$EPOCHREALTIME") - $(milliseconds "$first") < 500)); do :; done
+    while ((${EPOCHREALTIME/[.,]/} - ${first/[.,]/} < 500000)); do :; done
     last=$EPOCHREALTIME
   }
 } 2> time.txt
