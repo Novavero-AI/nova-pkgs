@@ -23,8 +23,10 @@ let
     concatMap
     concatStringsSep
     elem
+    elemAt
     filter
     foldl'
+    genList
     hasContext
     head
     isAttrs
@@ -36,6 +38,8 @@ let
     listToAttrs
     mapAttrs
     match
+    stringLength
+    substring
     tail
     typeOf
     unsafeGetAttrPos
@@ -98,6 +102,35 @@ let
   whereIs =
     { position, ... }:
     if position == null then "" else " (${position.file}:${toString position.line})";
+
+  # How many letters are put in, taken out or changed to make one name of
+  # another.
+  distance =
+    from: to:
+    let
+      size = stringLength to;
+      least = foldl' (a: b: if b < a then b else a);
+      # What it takes to make each beginning of to, given what it takes from one
+      # letter less of from.
+      withLetter =
+        before: letter:
+        foldl' (
+          row: i:
+          row
+          ++ [
+            (least (elemAt row i + 1) [
+              (elemAt before (i + 1) + 1)
+              (elemAt before i + (if substring i 1 to == letter then 0 else 1))
+            ])
+          ]
+        ) [ (head before + 1) ] (genList (i: i) size);
+      letters = genList (i: substring i 1 from) (stringLength from);
+    in
+    elemAt (foldl' withLetter (genList (i: i) (size + 1)) letters) size;
+
+  # The names that a misspelled one may stand for: at most a third of its
+  # letters are wrong.
+  near = name: filter (other: distance name other * 3 <= stringLength name);
 
   # The definitions of a name in the values of these.
   within =
@@ -177,17 +210,21 @@ let
     known: definitions:
     let
       sets = checked "a set" isAttrs definitions;
-      unknown = concatMap (
-        set: concatMap (name: if known ? ${name} then [ ] else within definitions name) (attrNames set)
-      ) sets;
-      wrong = head unknown;
+      unknown = concatMap (set: filter (name: !(known ? ${name})) (attrNames set)) sets;
+      wrong = head (within definitions (head unknown));
+      meant = near (head unknown) (attrNames known);
     in
     if unknown == [ ] then
       mapAttrs (
         name: type: (if isFunction type then type else group type) (within definitions name)
       ) known
     else
-      refuse "there is no setting ${wrong.setting}, only ${concatStringsSep ", " (attrNames known)}${whereIs wrong}";
+      refuse "there is no setting ${wrong.setting}${whereIs wrong}${
+        if meant == [ ] then
+          ", only ${concatStringsSep ", " (attrNames known)}"
+        else
+          "; did you mean ${concatStringsSep " or " meant}?"
+      }";
 
   # The sets that make up the settings, each after those it imports.  importers
   # has the files that led to these, the first one first.
