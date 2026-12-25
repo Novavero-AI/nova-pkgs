@@ -94,6 +94,9 @@ builds() {
   same "$1's files" "$3" "$(cd "$out/bin" && printf '%s, ' *)"
   got=$(cd "$work/empty" && PATH=$(cygpath -u "$SYSTEMROOT")/System32 "$out/bin/$4" 2>&1 || echo "exit $?")
   same "$1's program" "$5" "${got//$'\r'/}"
+  echo '# Edited.' >> "$work/$1/default.nix"
+  same "$1's package after an edit of its recipe" "$out" \
+    "$(cygpath -m "$("$nova_nix" build "$work/$1" --no-link 2> "$work/log" | tail -n 1)")"
 }
 
 builds copied "CMake does not find these, and configures the project without them: Doxygen
