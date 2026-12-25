@@ -121,6 +121,7 @@ let
     [ "SPIRV-Headers" "1.202610.0" pkgs.spirv-headers ]
     [ "SPIRV-Tools" "2026.5.1" pkgs.spirv-tools ]
     [ "SPIRV-Tools-shared" "2026.5.1" pkgs.spirv-tools ]
+    [ "shaderc_combined" "${pkgs.shaderc.version}.1" pkgs.shaderc ]
   ];
 
   # Each of modules is a name, a version and the package that installs the file.

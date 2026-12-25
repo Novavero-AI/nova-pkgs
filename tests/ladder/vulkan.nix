@@ -7,6 +7,8 @@
 # version they are of.  loader finds Vulkan with CMake's own FindVulkan, takes
 # the loader alone, whose headers come to it as a propagated input, and prints
 # the version of the loader it runs with and the file Windows loaded it from.
+# shaders finds glslc as a component of FindVulkan, compiles shaders with it, and
+# prints what SPIRV-Tools says of them.
 #
 # pkg-config links the loader's program with what vulkan.pc says.
 let
@@ -16,12 +18,13 @@ let
   program =
     name:
     {
+      src ? ./vulkan,
       buildInputs,
       ninja ? false,
     }:
     stdenv.mkDerivation {
       name = "vulkan-${name}${if ninja then "-ninja" else ""}";
-      src = ./vulkan;
+      inherit src;
       allowSubstitutes = false;
       nativeBuildInputs = [ pkgs.cmake ] ++ (if ninja then [ pkgs.ninja ] else [ ]);
       inherit buildInputs;
@@ -34,6 +37,14 @@ let
     };
     loader = {
       buildInputs = [ pkgs.vulkan-loader ];
+    };
+    shaders = {
+      src = ./init-cmake/shaders;
+      buildInputs = [
+        pkgs.shaderc
+        pkgs.spirv-tools
+        pkgs.vulkan-loader
+      ];
     };
   };
 in
