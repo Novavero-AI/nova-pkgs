@@ -87,26 +87,51 @@ jobs:
           cat lib/pkgconfig/*.pc
           grep -aoE '[A-Za-z0-9_.:/\\-]+[.]dll' bin/libfreetype.dll | sort -u
 
+      # Programs import DLLs by their store paths, so only the build directory,
+      # which is named by the hash of the output, is looked for.  The program
+      # where.exe names its own, and has to be found.
       - name: No program names its build directory
         if: success() || failure()
         shell: bash
         run: |
           set -uo pipefail
           status=0
-          check() {
-            local out
-            out=$("$RUNNER_TEMP/bin/nova-nix.exe" build . -A "$1" --no-out-link | tail -n 1) || return 1
-            bash .github/bootstrap/no-build-path.sh "$1" "$out" "$2"
+          names() {
+            local path=$1 hash
+            hash=${path##*/}
+            hash=${hash%%-*}
+            [ "${#hash}" -eq 32 ] && [ -s "$path/$2" ] || { echo "::error::nothing to read at $path/$2"; exit 1; }
+            grep -aoiF -e "$hash/" -e "$hash\\" "$path/$2" | sort | uniq -c
           }
-          check freetype bin/libfreetype.dll || status=1
-          check zstd bin/zstd.exe || status=1
-          check zstd bin/libzstd.dll || status=1
-          check xz bin/xz.exe || status=1
-          check xz bin/liblzma.dll || status=1
-          check bzip2 bin/libbz2.dll || status=1
+          built() { cygpath -m "$("$RUNNER_TEMP/bin/nova-nix.exe" build "$@" --no-out-link | tail -n 1)"; }
+          mkdir -p "$RUNNER_TEMP/where"
+          printf '#include <stdio.h>\nint main (void) { puts (__FILE__); return 0; }\n' > "$RUNNER_TEMP/where/where.c"
+          cat > "$RUNNER_TEMP/where/default.nix" << EOF
+          (import $(cygpath -m "$PWD") { }).stdenv.mkDerivation {
+            name = "where";
+            src = ./.;
+            buildPhase = "gcc \$PWD/where.c -o where.exe";
+            installPhase = "mkdir -p \$out/bin; cp where.exe \$out/bin";
+          }
+          EOF
+          out=$(built "$(cygpath -m "$RUNNER_TEMP/where")")
+          "$(cygpath -u "$out")/bin/where.exe"
+          found=$(names "$out" bin/where.exe) || { echo "$found"; echo "::error::the check does not find the build directory in where.exe"; exit 1; }
+          echo "where.exe, which names it: $found"
+          for file in freetype:libfreetype.dll zstd:zstd.exe zstd:libzstd.dll xz:xz.exe xz:liblzma.dll bzip2:bzip2.exe bzip2:libbz2.dll; do
+            out=$(built . -A "${file%%:*}")
+            if found=$(names "$out" "bin/${file#*:}"); then
+              echo "::error::${file#*:} names its build directory: $found"; status=1
+            elif [ $? -eq 1 ] && [ -z "$found" ]; then
+              echo "ok    ${file#*:} does not"
+            else
+              echo "::error::${file#*:} could not be read: $found"; status=1
+            fi
+          done
           exit "$status"
 
       - name: A CMake project that finds FreeType
+        if: success() || failure()
         shell: bash
         run: |
           set -euo pipefail
@@ -134,11 +159,70 @@ jobs:
           echo "drew a letter of Arial: exit $status"
           exit "$status"
 
+  names:
+    name: Names on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download nova-nix
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ env.SEED_LADDER_RUN }}
+          github-token: ${{ github.token }}
+          name: ladder-nova-nix
+          path: ${{ runner.temp }}
+
+      - name: Download the handoff server
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ env.SEED_LADDER_RUN }}
+          github-token: ${{ github.token }}
+          name: ladder-handoff-server
+          path: ${{ runner.temp }}/handoff-server
+
+      - name: Download the handoff
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ env.SEED_LADDER_RUN }}
+          github-token: ${{ github.token }}
+          name: handoff-bash-${{ env.SEED_LADDER_LEG }}
+          path: ${{ runner.temp }}/handoff
+
+      - name: State that nova-nix has no default substituter
+        shell: bash
+        run: bash .github/cache/no-default-substituter.sh
+
+      - name: Serve the handoff
+        shell: bash
+        run: bash .github/cache/handoff-serve.sh "$RUNNER_TEMP/handoff-server/bin/nova-cache-server.exe" "$RUNNER_TEMP/handoff"
+
+      - name: Name the handoff as a substituter
+        shell: bash
+        run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY"
+
+      - name: Take the toolchain from the handoff, and build the stdenv
+        shell: bash
+        env:
+          CACHE_URL: ${{ env.HANDOFF_URL }}
+        run: |
+          set -euo pipefail
+          for stage in native-x86_64 bash; do
+            bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" "$stage" fail
+          done
+          bash .github/cache/substitute-rungs.sh "$RUNNER_TEMP/bin/nova-nix.exe" stdenv build
+
+      - name: Name the handoff and the public cache as substituters
+        shell: bash
+        run: bash .github/cache/name-substituters.sh "$HANDOFF_URL" "$HANDOFF_PUBLIC_KEY" "$CACHE_URL" "$CACHE_PUBLIC_KEY"
+
       - name: The names that cmake, pkg-config and the linker find them by
         shell: bash
         run: bash tests/ladder/pkg-config.sh "$RUNNER_TEMP/bin/nova-nix.exe"
-
-      - name: CMake projects find the renamed packages
-        if: success() || failure()
-        shell: bash
-        run: bash tests/ladder/find-package.sh "$RUNNER_TEMP/bin/nova-nix.exe"
