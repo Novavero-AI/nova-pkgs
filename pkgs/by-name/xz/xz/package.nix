@@ -1,5 +1,6 @@
-# XZ Utils, the xz compressor and its library liblzma: liblzma.dll, and xz.exe,
-# xzdec.exe, lzmadec.exe and lzmainfo.exe, which import it.
+# XZ Utils, the xz compressor and its library liblzma: liblzma.dll, the static
+# library, and xz.exe, xzdec.exe, lzmadec.exe and lzmainfo.exe, which import the
+# DLL.
 #
 # It is built with CMake and not with its configure script, which is made for
 # the archive and is not in the project's repository, so that all that the
@@ -37,6 +38,19 @@ stdenv.mkDerivation {
 
   cmakeFlags = [ "-DBUILD_SHARED_LIBS=ON" ];
 
+  # The CMake project builds the DLL or the static library, so a second build
+  # directory has the static one.  A project that links statically looks for
+  # liblzma.a alone.
+  postBuild = ''
+    (
+      cd ..
+      cmakeBuildDir=static
+      cmakeFlags=-DBUILD_SHARED_LIBS=OFF
+      cmakeConfigurePhase
+      make -j"$NIX_BUILD_CORES" liblzma
+    )
+  '';
+
   # The scripts look for the programs by names without .exe.  Where there is no
   # xz they end with a status that ends the build, and an xzdec that they do not
   # find they leave untested.
@@ -54,6 +68,10 @@ stdenv.mkDerivation {
     for file in abc text random; do
       bash "$srcdir/test_compress.sh" "compress_generated_$file" .
     done
+  '';
+
+  postInstall = ''
+    cp ../static/liblzma.a "$prefix/lib"
   '';
 
   meta = {
