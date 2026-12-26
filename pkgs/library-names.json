@@ -21,6 +21,7 @@
     "glm": "glm",
     "glslang": "glslang",
     "libdeflate": "libdeflate",
+    "liblzma": "xz",
     "lz4": "lz4",
     "nlohmann_json": "nlohmann_json",
     "pugixml": "pugixml",
@@ -59,6 +60,7 @@
     "glslang": "glslang",
     "glslang-default-resource-limits": "glslang",
     "lz4": "lz4",
+    "lzma": "xz",
     "pkgconf": "pkg-config",
     "png": "libpng",
     "png16": "libpng",
@@ -92,6 +94,7 @@
     "libdeflate": "libdeflate",
     "libffi": "libffi",
     "liblz4": "lz4",
+    "liblzma": "xz",
     "libpkgconf": "pkg-config",
     "libpng": "libpng",
     "libpng16": "libpng",
@@ -133,6 +136,8 @@
     "libdeflate-gunzip": "libdeflate",
     "libdeflate-gzip": "libdeflate",
     "lz4": "lz4",
+    "lzmadec": "xz",
+    "lzmainfo": "xz",
     "nasm": "nasm",
     "ndisasm": "nasm",
     "ninja": "ninja",
@@ -165,6 +170,8 @@
     "spirv-reduce": "spirv-tools",
     "spirv-val": "spirv-tools",
     "sqlite3": "sqlite",
-    "wperl": "perl"
+    "wperl": "perl",
+    "xz": "xz",
+    "xzdec": "xz"
   }
 }
