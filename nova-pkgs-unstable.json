@@ -140,7 +140,7 @@
       "group": "Programs",
       "homepage": "https://github.com/Novavero-AI/nova-nix",
       "mainProgram": "nova-nix",
-      "version": "0.21.0.0"
+      "version": "0.22.0.0"
     },
     "openssl": {
       "description": "Cryptographic library that implements the SSL and TLS protocols",
@@ -234,7 +234,7 @@
       "version": "1.3.2"
     }
   },
-  "revision": "2cc5208a922115131a4ae1a328d0ebaf519d932b",
-  "sha256": "sha256-ZHgyiF0SDzeKqblXJZxVvgFt+O3noey9ffjGrgPSRUQ=",
+  "revision": "238a615dadd5e2fadaf6814a07de1a182f2d4f73",
+  "sha256": "sha256-7hBO1hntM8uFsuNKZwhD/eZHkC5IxGhovtYidZxBzBA=",
   "version": 1
 }
