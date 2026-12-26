@@ -25,7 +25,8 @@
     "lz4": "lz4",
     "nlohmann_json": "nlohmann_json",
     "pugixml": "pugixml",
-    "raylib": "raylib"
+    "raylib": "raylib",
+    "zstd": "zstd"
   },
   "link": {
     "Catch2": "catch2",
@@ -75,7 +76,8 @@
     "ssl": "openssl",
     "vulkan-1": "vulkan-loader",
     "winpthread": "mingw-w64-pthreads",
-    "z": "zlib"
+    "z": "zlib",
+    "zstd": "zstd"
   },
   "pkg-config": {
     "SPIRV-Headers": "spirv-headers",
@@ -99,6 +101,7 @@
     "libpng": "libpng",
     "libpng16": "libpng",
     "libssl": "openssl",
+    "libzstd": "zstd",
     "nlohmann_json": "nlohmann_json",
     "openssl": "openssl",
     "pugixml": "pugixml",
@@ -172,6 +175,7 @@
     "sqlite3": "sqlite",
     "wperl": "perl",
     "xz": "xz",
-    "xzdec": "xz"
+    "xzdec": "xz",
+    "zstd": "zstd"
   }
 }

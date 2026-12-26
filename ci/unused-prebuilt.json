@@ -263,5 +263,13 @@
       "raylib-6.2/tools/rexm/rexm.rc.data",
       "raylib-6.2/tools/rlparser/rlparser.rc.data"
     ]
+  },
+  {
+    "archive": "zstd-1.6.0.tar.gz",
+    "why": "The icon and version resources of zstd.exe, compiled for the project's makefiles. The CMake build does not read them.",
+    "paths": [
+      "zstd-1.6.0/programs/windres/zstd32.res",
+      "zstd-1.6.0/programs/windres/zstd64.res"
+    ]
   }
 ]

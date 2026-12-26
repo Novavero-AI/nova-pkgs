@@ -115,6 +115,7 @@ let
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
     [ "bzip2" pkgs.bzip2.version pkgs.bzip2 ]
     [ "liblzma" pkgs.xz.version pkgs.xz ]
+    [ "libzstd" pkgs.zstd.version pkgs.zstd ]
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
     [ "glfw3" pkgs.glfw.version pkgs.glfw ]
     [ "raylib" "${pkgs.raylib.version}.0" pkgs.raylib ]

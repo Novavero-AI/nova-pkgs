@@ -83,6 +83,7 @@ runTests {
       "nasm-3.02.tar.xz"
       "raylib-6.2.tar.gz"
       "stage0-pe32-bf8befe.tar.gz"
+      "zstd-1.6.0.tar.gz"
     ];
   };
 
