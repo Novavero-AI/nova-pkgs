@@ -10,7 +10,6 @@
 #   errors      what CMake or ninja says where one of them stops
 #   trace       the calls in the project's own files and in FetchContent.cmake,
 #               from CMake's trace, a JSON object a line
-#   asked       those of them that cmake.nix reads
 #   fetched     the names FetchContent would download
 #   not-found   the packages find_package did not find, as a CMake list
 #   cache       CMake's cache
@@ -85,8 +84,6 @@ echo "${errors:-$(tail -n 20 "$top/look/log" | inProject)}" | inUTF8 > "$kept/er
 grep -F -e "\"file\":\"$PWD/" -e '/FetchContent.cmake"' "$top/look/trace.json" | inProject | inUTF8 |
   sed 's|"file":"[^"]*/FetchContent\.cmake"|"file":"FetchContent.cmake"|' | grep -E '"file":"[^/:"][^:"]*(:[0-9]+:EVAL)*"' |
   grep -v "\"file\":\"$cmakeBuildDir/CMakeFiles/" > "$kept/trace"
-calls='find_(package|library|program|path|file)|check_include_files?(_cxx)?|pkg_check_modules|pkg_search_module|externalproject_add|fetchcontent_(declare|populate|setpopulated)'
-grep -iE "\"cmd\":\"($calls)\"|\"args\":\[\"(DOWNLOAD\"|FETCHCONTENT_SOURCE_DIR_[^\"]*\",\"[^\"])" "$kept/trace" > "$kept/asked"
 grep -F ' to already be populated' "$top/look/trace.json" | inUTF8 |
   sed -n 's/.*source directory for dependency \([^ ]*\) to already.*/\1/p' > "$kept/fetched"
 inUTF8 < "$build/CMakeCache.txt" > "$kept/cache"
