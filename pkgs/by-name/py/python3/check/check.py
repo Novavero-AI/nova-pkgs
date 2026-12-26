@@ -1,5 +1,7 @@
 """What a build that takes this Python relies on, asked of the installed one."""
 
+import bz2
+import contextlib
 import ctypes
 import datetime
 import glob
@@ -7,10 +9,12 @@ import hashlib
 import importlib.util
 import json
 import logging
+import lzma
 import multiprocessing
 import os
 import shutil
 import site
+import sqlite3
 import ssl
 import stat
 import struct
@@ -21,6 +25,7 @@ import tempfile
 import time
 import venv
 import zlib
+from compression import zstd
 
 
 def check(what, holds):
@@ -69,9 +74,20 @@ def main():
     # MSYSTEM, which package.nix sets, changes nothing.
     check(f"os.sep is {os.sep}", os.sep == "\\")
 
-    # The modules in C, with a library of the set each.
+    # The modules in C, with a library of the set each.  The build goes on without one
+    # whose library configure does not find, and then its import fails here.
     text = b"a text to pack" * 100
-    check("zlib does not unpack what it packed", zlib.decompress(zlib.compress(text)) == text)
+    for module in (bz2, lzma, zlib, zstd):
+        unpacked = module.decompress(module.compress(text))
+        check(f"{module.__name__} does not unpack what it packed", unpacked == text)
+    with contextlib.closing(sqlite3.connect(":memory:")) as database:
+        database.execute("CREATE VIRTUAL TABLE texts USING fts5(line)")
+        database.execute("INSERT INTO texts VALUES ('a text to find')")
+        found = database.execute("SELECT line FROM texts WHERE texts MATCH 'find'").fetchall()
+        check(f"sqlite3 finds {found}", found == [("a text to find",)])
+    # configure leaves these two out where it does not find them in the library.
+    for name in ("enable_load_extension", "serialize"):
+        check(f"sqlite3 has no {name}", hasattr(sqlite3.Connection, name))
     check("OpenSSL is not the set's", ssl.OPENSSL_VERSION.startswith("OpenSSL 3.5."))
     digest = hashlib.new("sha256", b"abc").hexdigest()
     check(f"the SHA-256 of abc is {digest}", digest.startswith("ba7816bf8f01cfea"))
