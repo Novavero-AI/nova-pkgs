@@ -1,0 +1,63 @@
+# Builds OpenTTD with a recipe that nova-nix init writes, and starts it on a
+# machine without nova-nix.
+name: openttd
+on:
+  push:
+    branches: [ci/openttd]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Build
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: OpenTTD/OpenTTD
+          ref: '16.0'
+          persist-credentials: false
+      - uses: Novavero-AI/install-nova-nix@9029566f159641c29f76ddf98dd542e8758bf877 # v1.9.1
+      - name: nova-nix init
+        shell: bash
+        run: nova-nix --version && time nova-nix init && cat default.nix
+      - name: nova-nix bundle
+        shell: bash
+        run: time nova-nix bundle . -o OpenTTD && find OpenTTD -maxdepth 2 | head -40 && du -sh OpenTTD
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: OpenTTD
+          path: OpenTTD
+          retention-days: 7
+  start:
+    name: Start it without nova-nix
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: OpenTTD
+          path: OpenTTD
+      - name: Open the window and take a picture
+        shell: powershell
+        run: |
+          $exe = Get-ChildItem OpenTTD -Recurse -Filter openttd.exe | Select-Object -First 1
+          $exe.FullName
+          $game = Start-Process $exe.FullName -PassThru -WorkingDirectory $exe.DirectoryName
+          Start-Sleep -Seconds 20
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD\screen.png")
+          $game.Refresh()
+          if ($game.HasExited) { throw "it ended by itself with $($game.ExitCode)" }
+          "it runs, window: $($game.MainWindowTitle)"
+          Stop-Process -Id $game.Id
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screen
+          path: screen.png
+          retention-days: 7
