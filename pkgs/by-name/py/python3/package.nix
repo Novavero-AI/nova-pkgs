@@ -21,21 +21,25 @@
 # The build needs no Python: it makes one with no modules in C first
 # (_bootstrap_python), which writes the frozen modules for the one it installs.
 #
-# Left out are pip, tkinter, IDLE, turtle, sqlite3, bz2, lzma and compression.zstd,
-# and the modules whose libraries are not in the set: dbm.gnu, dbm.ndbm, curses and
-# readline.  zoneinfo has no data of its own, and takes the tzdata package.
+# Left out are pip, tkinter, IDLE and turtle, and the modules whose libraries are
+# not in the set: dbm.gnu, dbm.ndbm, curses and readline.  zoneinfo has no data of
+# its own, and takes the tzdata package.
 #
 # Python's own tests are not installed.  A second build has them, and runs them.  A
-# change to this package, or to libffi or openssl, is the time for it:
+# change to this package, or to a library that it takes, is the time for it:
 #
 #   nova-nix build . -A python3.tests.suite
 {
   stdenv,
   fetchurl,
   pkg-config,
+  bzip2,
   libffi,
   openssl,
+  sqlite,
+  xz,
   zlib,
+  zstd,
 }:
 let
   version = "3.14.11";
@@ -76,7 +80,9 @@ let
     # Looks for the wheel postPatch removes.
     "test.test_tools.test_makefile.TestMakefile.test_makefile_test_folders"
 
-    # Moves the module of sqlite3, which is left out.
+    # Copy sqlite3.dll from beside the module of sqlite3, where python.org's Python
+    # has it.
+    "test.test_ctypes.test_loading.LoaderTest.test_load_dll_with_flags"
     "test.test_import.ImportTests.test_dll_dependency_import"
   ];
 
@@ -91,9 +97,13 @@ let
 
     nativeBuildInputs = [ pkg-config ];
     buildInputs = [
+      bzip2
       libffi
       openssl
+      sqlite
+      xz
       zlib
+      zstd
     ];
 
     # exe-targets.patch: make looks for the programs that build others by their names
@@ -143,6 +153,7 @@ let
 
     configureFlags = [
       "--enable-shared"
+      "--enable-loadable-sqlite-extensions" # as in python.org's Python for Windows
       "--without-ensurepip"
       "--with-tzpath=" # the default is /usr/share/zoneinfo and others like it
       "--disable-test-modules"
@@ -193,7 +204,8 @@ let
       licenses="$prefix/share/licenses/python3"
       mkdir -p "$licenses"
       cp Doc/license.rst "$licenses/LICENSE.incorporated.rst"
-      for file in Modules/{_hacl/Hacl_HMAC,_localemodule,_winapi}.c Python/getopt.c; do
+      for file in Modules/{_hacl/Hacl_HMAC,_localemodule,_winapi}.c \
+        Modules/_sqlite/{connection,microprotocols}.c Python/getopt.c; do
         sed '/\*\//q' "$file" > "$licenses/LICENSE.''${file##*/}"
         grep -i copyright "$licenses/LICENSE.''${file##*/}"
       done
