@@ -52,6 +52,9 @@ list to update, and `nova-nix build . -A <name>` builds one.
 [Write your first package](docs/get-started/first-package.md) walks through
 one, and [Bootstrap](docs/bootstrap.md) describes the toolchain underneath.
 
+A package that nixpkgs has too goes by its name there, such as `sdl3` and
+`catch2_3`, so that a recipe can take its packages from either set.
+
 A package also has its names in `pkgs/library-names.json`, which gives the
 package of each name a CMake or a Cargo project can use: under `cmake` what
 `find_package` takes, under `pkg-config` its modules, under `link` what the
