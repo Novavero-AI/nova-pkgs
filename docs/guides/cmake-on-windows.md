@@ -46,7 +46,7 @@ pkgs.stdenv.mkDerivation {
     # ...
   };
   nativeBuildInputs = [ pkgs.cmake pkgs.ninja ];
-  buildInputs = [ pkgs.SDL3 ];
+  buildInputs = [ pkgs.sdl3 ];
 }
 ```
 

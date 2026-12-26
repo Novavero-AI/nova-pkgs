@@ -54,7 +54,7 @@ let
   # Two more of the set's packages and two of its test programs, built
   # with the stdenv.
   packageRoots = map (name: "stdenv.${name}") [
-    "sed"
+    "gnused"
     "zlib"
     "libgreet"
     "greeter"
@@ -136,7 +136,7 @@ runTests (
       "stdenv-wrappers"
       "stdenv-windows"
       "stdenv-windows-tools"
-      "sed"
+      "gnused"
       "zlib"
       "libgreet"
       "greeter"
