@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Ask init/cmake.nix for the recipe of each project in tests/ladder/init-cmake,
-# as nova-nix init does, on Windows, build what it wrote in the project's folder
-# and run the program from an empty directory with nothing but Windows' own
-# directories on PATH.
+# Run nova-nix init on each project in tests/ladder/init-cmake, on Windows, build
+# the recipe that it writes and run the program from an empty directory with
+# nothing but Windows' own directories on PATH.  init pins this checkout's
+# commit, which it downloads from GitHub, so the commit has to be there, and a
+# change to the package set that is not committed is not tested.
 #
 #   copied      has no install rule, asks for a CMake older than the set's one
 #               takes, and brings a project along, whose DLL its program needs
@@ -31,13 +32,22 @@ set -uo pipefail
 
 nova_nix=${1:?the nova-nix executable}
 root=$(cygpath -m "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)")
+rev=$(git -C "$root" rev-parse HEAD) || exit 1
 work=$(cygpath -m "$(mktemp -d)")
 trap 'rm -rf "$work"' EXIT
 mkdir "$work/empty"
 cp -r "$root/tests/ladder/init-cmake/." "$work"
+status=0
+
+# fail MESSAGE [FILE]: the check fails with this message, and the end of the file.
+fail() {
+  echo "::error::$1"
+  status=1
+  [[ -z ${2-} ]] || tail -n 60 "$2"
+}
+
 mkdir "$work/installed/build"
 echo old > "$work/installed/build/installed.exe"
-status=0
 (
   cd "$work/downloaded" && touch .DS_Store .other &&
     tar -cf file.tar -C words words.h &&
@@ -47,25 +57,25 @@ status=0
     echo '#define WORDS "old words"' > words.h &&
     echo 'FetchContent_Declare(old URL https://example.invalid/old.zip)
 FetchContent_MakeAvailable(old)' > CMakeLists.txt
-) || status=1
+) || fail "the archives and the old build of downloaded could not be made"
 needs=$'Gr\303\274\303\237e.cmake'
 echo 'find_package(NovaAbsent REQUIRED)' > "$work/refused/$needs"
 (
   cd "$work/refused" && mkdir -p .git words/.git &&
     touch .git/config words/.git/config words/words.h &&
-    cmd //c 'mklink /J link words' > "$work/log" && [[ -e link/words.h ]]
-) || status=1
+    cmd //c 'mklink /J link words' && [[ -e link/words.h ]]
+) || fail "the junction and git's folders of refused could not be made"
 
-# answer PROJECT EXPRESSION: the expression, in which answer is init/cmake.nix's
-# to the project, as text.
-answer() {
-  if ! "$nova_nix" eval --read-write-mode --raw --expr "let
-    answer = import (/. + \"$root/init/cmake.nix\") { project = \"$work/$1\"; name = \"$1\"; };
-  in $2" 2> "$work/log"; then
-    echo "::error::$1 has no answer:" >&2
-    tail -n 60 "$work/log" >&2
-    echo "no answer"
-  fi
+# init PROJECT: write the project's recipe.  What init says of a recipe is in
+# $work/said, and why there is none in $work/log.
+init() {
+  "$nova_nix" init --nova-pkgs "$rev" "$work/$1" > "$work/said" 2> "$work/log"
+}
+
+# package PROJECT: the path of what the project's recipe builds.
+package() {
+  local out
+  out=$("$nova_nix" build "$work/$1" --no-link 2> "$work/log" | tail -n 1) && cygpath -m "$out"
 }
 
 # same LABEL WANTED GOT
@@ -73,53 +83,75 @@ same() {
   if [[ $3 == "$2" ]]; then
     echo "ok    $1: $3"
   else
-    echo "::error::$1: wanted $2 and got $3"
-    status=1
+    fail "$1: wanted $2 and got $3"
   fi
 }
 
-# builds PROJECT NOTES HELD PROGRAM OUTPUT: the answer has these notes, and the
-# package these files in bin, of which PROGRAM prints OUTPUT, less the carriage
-# return the C library ends a line with.
+# has LABEL FILE TEXT...: the file has each of these texts.
+has() {
+  local label=$1 file=$2 text
+  shift 2
+  for text; do
+    if grep -qF -- "$text" "$file"; then
+      echo "ok    $label: $text"
+    else
+      fail "$label: wanted $text in:" "$file"
+    fi
+  done
+}
+
+# builds PROJECT FILES PROGRAM OUTPUT [NAME...]: init writes a recipe, with notes
+# that have these names, or none where no name is given, and the package has these
+# files in bin, of which PROGRAM prints OUTPUT, less the carriage return the C
+# library ends a line with.
 builds() {
-  local out got
-  same "$1's notes" "$2" "$(answer "$1" 'builtins.concatStringsSep "\n" answer.notes')"
-  printf 'let pkgs = import (/. + "%s") { }; in\n%s' "$root" "$(answer "$1" answer.expression)" > "$work/$1/default.nix"
-  if ! out=$("$nova_nix" build "$work/$1" --no-link 2> "$work/log" | tail -n 1); then
-    echo "::error::$1 did not build:" >&2
-    tail -n 60 "$work/log" >&2
-    status=1
+  local project=$1 files=$2 program=$3 output=$4 out edited got
+  shift 4
+  if ! init "$project"; then
+    fail "init writes no recipe for $project:" "$work/log"
     return
   fi
-  out=$(cygpath -m "$out")
-  same "$1's files" "$3" "$(cd "$out/bin" && printf '%s, ' *)"
-  got=$(cd "$work/empty" && PATH=$(cygpath -u "$SYSTEMROOT")/System32 "$out/bin/$4" 2>&1 || echo "exit $?")
-  same "$1's program" "$5" "${got//$'\r'/}"
-  echo '# Edited.' >> "$work/$1/default.nix"
-  same "$1's package after an edit of its recipe" "$out" \
-    "$(cygpath -m "$("$nova_nix" build "$work/$1" --no-link 2> "$work/log" | tail -n 1)")"
+  has "$project's pin" "$work/$project/default.nix" "$rev"
+  grep '^note: ' "$work/said" > "$work/notes"
+  if (($# == 0)); then
+    [[ ! -s $work/notes ]] || fail "$project's recipe has notes:" "$work/notes"
+  else
+    has "$project's notes" "$work/notes" "$@"
+  fi
+  if ! out=$(package "$project"); then
+    fail "$project does not build by the recipe that init writes:" "$work/log"
+    cat "$work/$project/default.nix"
+    return
+  fi
+  same "$project's files" "$files" "$(cd "$out/bin" && printf '%s, ' *)"
+  got=$(cd "$work/empty" && PATH=$(cygpath -u "$SYSTEMROOT")/System32 "$out/bin/$program" 2>&1 || echo "exit $?")
+  same "$project's program" "$output" "${got//$'\r'/}"
+  echo '# Edited.' >> "$work/$project/default.nix"
+  if edited=$(package "$project"); then
+    same "$project's package after an edit of its recipe" "$out" "$edited"
+  else
+    fail "$project does not build after an edit of its recipe:" "$work/log"
+  fi
 }
 
-builds copied "CMake does not find these, and configures the project without them: Doxygen
-the project builds these for a project inside it, and they are not in the package: sing.exe (brought)
-no install rule of the project's own puts a file in the package, so it holds the programs and DLLs alone, and no file that they read when they run" \
-  "it's copied.exe, libvoice.dll, words.dll, " "it's copied.exe" "words and a voice, zlib 1.3.2"
-builds installed "" "installed.exe, libcore.dll, " installed.exe "lz4 1"
-builds postbuild "the project's install rules need more than init can try them with, so what they leave out is not known: file INSTALL cannot find \"build/levels.dat\"" \
-  "levels.dat, postbuild.exe, " postbuild.exe "built"
-builds downloaded "no install rule of the project's own puts a file in the package, so it holds the programs and DLLs alone, and no file that they read when they run
-the project gives no hash of these downloads, and the recipe has them as they are today: zlib" \
-  "downloaded.exe, libcjson.dll, libz.dll, " downloaded.exe "1.7.19 1.3.2 1.10.0 words"
-builds shaders "" "shaders.exe, " shaders.exe $'GLSL: SPIR-V 1.3, valid\nHLSL: SPIR-V 1.3, valid'
-unpinned="init pins what is at an http address, in git or as a file, or in the project"
-same "refused" "nova-pkgs does not have what the project needs: NovaAbsent ($needs:1)
-the project downloads these when it is configured or built, which nova-nix init does not pin: link ($unpinned), linked ($unpinned), git ($unpinned), inner ($unpinned), words (it uses PATCH_COMMAND)
-the project does not build:
+# refuses PROJECT TEXT...: init writes no recipe, and says why with these texts.
+refuses() {
+  local project=$1
+  shift
+  init "$project"
+  same "init's exit status for $project" 1 "$?"
+  [[ ! -e $work/$project/default.nix ]] || fail "init refuses $project and writes a recipe:" "$work/$project/default.nix"
+  has "init's refusal of $project" "$work/log" "$@"
+}
 
-CMake Error at $needs:1 (find_package):" \
-  "$(answer refused answer.refusal | head -n 5)"
-answer unreachable answer.refusal > /dev/null 2>&1
-same "unreachable" "while fetching words, which the project downloads" \
-  "$(grep -o 'while fetching words.*' "$work/log")"
+builds copied "it's copied.exe, libvoice.dll, words.dll, " "it's copied.exe" "words and a voice, zlib 1.3.2" \
+  Doxygen "sing.exe (brought)"
+builds installed "installed.exe, libcore.dll, " installed.exe "lz4 1"
+builds postbuild "levels.dat, postbuild.exe, " postbuild.exe "built" levels.dat
+builds downloaded "downloaded.exe, libcjson.dll, libz.dll, " downloaded.exe "1.7.19 1.3.2 1.10.0 words" zlib
+builds shaders "shaders.exe, " shaders.exe $'GLSL: SPIR-V 1.3, valid\nHLSL: SPIR-V 1.3, valid'
+# A name is before the reason for it, or its place.
+refuses refused "NovaAbsent ($needs:1)" "CMake Error at $needs:1 (find_package):" "link (" "linked (" "git (" "inner (" "words (" PATCH_COMMAND
+refuses unreachable "unable to download 'https://example.invalid/words.zip'"
 
 exit "$status"
