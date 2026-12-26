@@ -116,6 +116,7 @@ let
     [ "bzip2" pkgs.bzip2.version pkgs.bzip2 ]
     [ "liblzma" pkgs.xz.version pkgs.xz ]
     [ "libzstd" pkgs.zstd.version pkgs.zstd ]
+    [ "freetype2" "26.7.20" pkgs.freetype ]
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
     [ "glfw3" pkgs.glfw.version pkgs.glfw ]
     [ "raylib" "${pkgs.raylib.version}.0" pkgs.raylib ]
