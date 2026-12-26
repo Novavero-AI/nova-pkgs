@@ -1,0 +1,23 @@
+# Runs the demo by itself on a fresh Windows machine. It publishes nothing.
+name: demo
+on:
+  push:
+    branches: [ci/demo]
+permissions:
+  contents: read
+jobs:
+  demo:
+    name: ${{ matrix.length }}
+    strategy:
+      fail-fast: false
+      matrix:
+        length: [short, whole]
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The demo, in Windows PowerShell
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File demo.ps1 -Auto ${{ matrix.length == 'short' && '-Short' || '' }}
