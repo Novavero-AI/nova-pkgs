@@ -35,7 +35,7 @@
   fetchurl,
 }:
 let
-  version = "4.5.0";
+  version = "4.5.2";
 in
 stdenv.mkDerivation {
   pname = "cmake";
@@ -43,7 +43,7 @@ stdenv.mkDerivation {
 
   src = fetchurl {
     url = "https://cmake.org/files/v4.5/cmake-${version}.tar.gz";
-    sha256 = "424352d6133e8455e020da787008e8dc67abb18820af3532572ab35657e49213";
+    sha256 = "643d30d1e939eaf827a9a8c4f1ec3ff67c2f6df9f8b90dc523f2c37eb545a2a7";
   };
 
   patches = [
