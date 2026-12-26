@@ -3,6 +3,7 @@
 # finds these with a module of its own, Find<name>.cmake.
 {
   # The module looks for the package's program or library itself.
+  BZip2 = "bzip2";
   PkgConfig = "pkg-config";
   Python = "python3";
   Python3 = "python3";
