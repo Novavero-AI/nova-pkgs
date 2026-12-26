@@ -129,11 +129,16 @@ def main():
     with tempfile.TemporaryDirectory() as top:
         directory = os.path.join(top, "environment")
         venv.create(directory)
-        python = os.path.join(directory, "bin", "python")
-        prefix = run(python, "-c", "import sys; print(sys.prefix)")
-        check(f"the environment's prefix is {prefix}", os.path.samefile(prefix, directory))
         venv.create(directory, clear=True)
         shutil.rmtree(directory)
+
+    # One whose python runs, in the build's own directory: ARM64 Windows deletes
+    # no x64 program for a moment after it has run.
+    directory = os.path.abspath("environment")
+    venv.create(directory)
+    python = os.path.join(directory, "bin", "python")
+    prefix = run(python, "-c", "import sys; print(sys.prefix)")
+    check(f"the environment's prefix is {prefix}", os.path.samefile(prefix, directory))
 
 
 if __name__ == "__main__":
