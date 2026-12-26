@@ -70,6 +70,12 @@
       "mainProgram": "curl",
       "version": "8.24.0"
     },
+    "freetype": {
+      "description": "Font rendering engine",
+      "group": "Libraries",
+      "homepage": "https://freetype.org/",
+      "version": "2.15.0"
+    },
     "glfw": {
       "description": "Multi-platform library for creating OpenGL contexts and managing input, including keyboard, mouse, joystick and time",
       "group": "Games and graphics",
@@ -255,7 +261,7 @@
       "version": "1.6.0"
     }
   },
-  "revision": "1224f1bee48d8c51ccee4faf413c9878b3b6431a",
-  "sha256": "sha256-wzOwtCaURqgZwVtHq11f0/2I0JUL8xGoL2mrzM6g6/Y=",
+  "revision": "64995d47964b8c9da53f542001b887f357aa9315",
+  "sha256": "sha256-XPec1ou+9vI4YnsNZtdovVHxVExg4Y6AroO3teNfA5A=",
   "version": 1
 }
