@@ -1,12 +1,15 @@
 /* names files DIRECTORY prints the directory's file names, and names words
    WORD... its words, as Windows holds them: the hexadecimal UTF-16 units of
-   each, one name or word a line.  It reads them through Windows' wide
-   interfaces, so no code page is involved.  names long paths prints 1 where
-   the machine's LongPathsEnabled setting is on, which lets a program that
-   asks for it open a long path, and 0 where it is off or not set. */
+   each, one name or word a line.  names directory DIRECTORY UNIT... makes
+   DIRECTORY, and in it the directory whose name has those units.  All of them go
+   through Windows' wide interfaces, so no code page is involved.  names long
+   paths prints 1 where the machine's LongPathsEnabled setting is on, which lets
+   a program that asks for it open a long path, and 0 where it is off or not
+   set. */
 #include <fcntl.h>
 #include <io.h>
 #include <stdio.h>
+#include <wchar.h>
 #include <windows.h>
 #include <shellapi.h>
 
@@ -41,6 +44,21 @@ main (void)
       RegGetValueW (HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\FileSystem", L"LongPathsEnabled", RRF_RT_REG_DWORD, NULL, &enabled, &size);
       printf ("%d\n", enabled == 1);
       return 0;
+    }
+
+  if (words[1][0] == L'd')
+    {
+      wchar_t path[MAX_PATH];
+      int length;
+
+      if (lstrlenW (words[2]) + count > MAX_PATH)
+	return 2;
+      CreateDirectoryW (words[2], NULL);
+      length = wsprintfW (path, L"%s/", words[2]);
+      for (i = 3; i < count; i++)
+	path[length++] = (wchar_t) wcstoul (words[i], NULL, 16);
+      path[length] = L'\0';
+      return !CreateDirectoryW (path, NULL);
     }
 
   WIN32_FIND_DATAW found;

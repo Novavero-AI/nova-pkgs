@@ -72,6 +72,7 @@ if [[ "$(./names.exe long paths)" == 1 ]]; then
   mkdir -p "long/$deep"
   echo found > "long/$deep/file"
   check "bash writes and reads a file at a long path" found "$(< "long/$deep/file")"
+  check "a pattern finds a file in a long directory" "long/$deep/file" "$(echo "long/$deep"/*)"
   cp -r long longer
   check "cp -r copies a long path" found "$(cat "longer/$deep/file")"
   tar cf long.tar long

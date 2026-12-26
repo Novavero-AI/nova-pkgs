@@ -283,9 +283,15 @@ runTests {
     expected = configureFlags;
   };
 
-  "bash links the port's main, and no fixed image base" = {
-    expr = g.wordsOf "makeFlags" bash;
-    expected = [ "LOCAL_LIBS=win32/main.o" ];
+  "bash links the port's main and the stdenv's manifest, and no fixed image base" = {
+    expr = [
+      (g.wordsOf "makeFlags" bash)
+      (g.sourceName (builtins.baseNameOf (g.variable "manifest" bash)))
+    ];
+    expected = [
+      [ "LOCAL_LIBS=-Wl,win32/main.o,win32/manifest.o" ]
+      "utf-8-long-paths.manifest"
+    ];
   };
 
   "the checks run bash itself as the builder, with probe, gnumake-native, busybox's ls and the #! scripts, whose interpreters are bash and probe" = {

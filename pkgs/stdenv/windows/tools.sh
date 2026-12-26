@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # The builder of default.nix's tools: bash, busybox-w32's applets and make in
-# one directory, each with a manifest beside it, under the program's name and
-# .manifest.  Run by bash.
+# one directory, the applets and make each with a manifest beside it, under the
+# program's name and .manifest.  Run by bash.
 #
 # The three read file names, arguments and the environment through Windows'
 # byte interfaces, which give them in the system's code page, 1252 on most
@@ -10,8 +10,8 @@
 # Windows holds them, or as UTF-8, does not find the file.
 #
 # All three have it or none may: a program in one code page garbles what one
-# in another hands it.  Windows looks for the manifest beside the name a
-# program is started by, so each link to busybox.exe needs its own.
+# in another hands it.  bash.exe holds its own.  Windows looks for the manifest
+# beside the name a program is started by, so each link to busybox.exe needs one.
 #
 # The manifest of bash and the applets, utf-8-long-paths.manifest, also lets
 # them open long paths, a directory's of 248 characters or more and a file's
@@ -37,11 +37,11 @@ for applet in "$applets"/bin/*.exe; do
     *) ln -s busybox.exe "$out/bin/$name" ;;
   esac
 done
-# Copies, since bash starts itself again by its own path for a subshell.
-cp "$bash/bin/bash.exe" "$out/bin/bash.exe"
-cp "$make/bin/make.exe" "$out/bin/make.exe"
-
 for program in "$out"/bin/*.exe; do
   cp "$longPathsManifest" "$program.manifest"
 done
+
+# Copies, since bash starts itself again by its own path for a subshell.
+cp "$bash/bin/bash.exe" "$out/bin/bash.exe"
+cp "$make/bin/make.exe" "$out/bin/make.exe"
 cp "$manifest" "$out/bin/make.exe.manifest"

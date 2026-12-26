@@ -10,7 +10,8 @@
 # and to read the headers of bash.exe and fork-probe.exe, so that the checks
 # fail unless both ask for address randomisation; and fork-probe, which is
 # the port's fork.c and main.c in a program of its own, linked as bash is,
-# with the address randomisation the linker gives an image by default.
+# with the address randomisation the linker gives an image by default; and
+# names, the program of the stdenv's check of names.
 #
 # The make that runs recipes through bash is gnumake-native.  The TinyCC
 # build, gnumake, runs a recipe that needs a shell from a batch file whose
@@ -29,10 +30,12 @@ let
     name = "bash-probe";
     src = ./bash-checks;
     port = ../../pkgs/by-name/ba/bash/win32;
+    names = ./stdenv-names/names.c;
     dontConfigure = true;
     allowSubstitutes = false;
     buildPhase = ''
       $CC -O2 -o probe.exe probe.c
+      $CC -O2 -o names.exe "$names" -lshell32
       cp -r "$port" win32
       chmod -R u+w win32
       sources="win32/io.c win32/proc.c win32/signals.c win32/misc.c win32/fork.c win32/main.c fork-probe.c"
@@ -40,7 +43,7 @@ let
     '';
     installPhase = ''
       mkdir -p "$out/bin"
-      cp probe.exe fork-probe.exe "$out/bin"
+      cp probe.exe names.exe fork-probe.exe "$out/bin"
     '';
   };
 

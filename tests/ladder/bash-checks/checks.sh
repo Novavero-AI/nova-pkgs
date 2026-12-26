@@ -7,7 +7,7 @@
 #
 # PATH is two store directories spelled as the builder spells them, with
 # drive letters, joined with `:'.  The first is probe's, which holds the
-# programs probe and fork-probe.  The second is scripts',
+# programs probe, names and fork-probe.  The second is scripts',
 # which holds a #! script whose interpreter is this bash and one whose
 # interpreter is probe.
 #
@@ -620,6 +620,41 @@ for name in POSIX C.UTF-8 no-such-locale; do
     echo "$variable=$name: ${got//$'\n'/, }, exited $status"
   done
 done
+
+# Names are UTF-8 in every locale, as Windows holds them in UTF-16: a letter that
+# code page 1252 has, letters it has not, and a name of more than 260 bytes.  The
+# program names, which uses no code page, makes a directory with the name, and
+# says what the directory holds and what bash hands a program.
+use_name='
+  name=$1 units=$2
+  tell () { if "${@:2}" 2> /dev/null; then echo "$1"; else echo "not $1"; fi; }
+  make () { echo text > "$name" && [[ $(names files .) == "$units" ]]; }
+  find () { local files=(*); [[ ${files[*]} == "$name" ]]; }
+  read_back () { local text; read -r text < "$name" && [[ $text == text ]]; }
+  hand () { names words "$name" > ../words && [[ $(< ../words) == "$units" ]]; }
+  use () { tell found find; tell read read_back; tell there [ -f "$name" ]; tell handed hand; }
+  names directory "$LANG" $units
+  tell entered cd "$LANG/$name"
+  tell made make
+  use
+  echo "in a copy:"
+  (use)
+'
+japanese=$'\xe6\x97\xa5\xe6\x9c\xac'
+printf -v long "$japanese%.0s" {1..44}
+printf -v long_units '65e5 672c%.0s ' {1..44}
+for LANG in C en_US.UTF-8; do
+  export LANG
+  show_script "$LANG, 00e9" "$use_name" "$shell" "$accented" 00e9
+  show_script "$LANG, 65e5 672c" "$use_name" "$shell" "$japanese" "65e5 672c"
+  show_script "$LANG, a name of 264 bytes" "$use_name" "$shell" "$long" "${long_units% }"
+done
+unset LANG
+
+# Windows counts a command line in characters, 32766 at most, and not in the
+# bytes they take in UTF-8.
+show_script "20000 letters of two bytes" 'printf -v word "\303\251%.0s" {1..20000}
+  units=$(names words "$word") && echo "a program is handed $(((${#units} + 1) / 5))"'
 
 # command_not_found_handle runs in a copy.
 # shellcheck disable=SC2329 # bash calls it for a command it cannot find
