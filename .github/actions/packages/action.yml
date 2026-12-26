@@ -5,7 +5,8 @@ description: >-
   init-cmake.sh and init-cargo.sh build and run programs with cmake, ninja,
   cargo and the libraries, and the last step runs what none of these covers.  It needs
   nova-nix in the runner's temp directory, as the nova-nix action leaves it,
-  the public cache named as a substituter, and a store that holds the stdenv.
+  the public cache named as a substituter, a store that holds the stdenv, and a
+  checkout of a commit that GitHub has, which init-cmake.sh pins.
 runs:
   using: composite
   steps:
@@ -25,7 +26,7 @@ runs:
       shell: bash
       run: bash tests/ladder/find-package.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 
-    - name: CMake projects build by the recipes that init/cmake.nix writes
+    - name: CMake projects build by the recipes that nova-nix init writes
       shell: bash
       run: bash tests/ladder/init-cmake.sh "$RUNNER_TEMP/bin/nova-nix.exe"
 

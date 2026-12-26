@@ -64,9 +64,9 @@ $ cp "$(nova-nix build tests/ladder/pkg-config.nix -A names --no-out-link)" pkgs
 ```
 
 [`pkgs/find-module-names.nix`](pkgs/find-module-names.nix), written by hand, has
-the names that no package installs a file for, such as `ZLIB`.
-[`init/cmake.nix`](init/cmake.nix), which writes the recipe `nova-nix init`
-gives a CMake project, finds a library by the names in these two files alone.
+the names that no package installs a file for, such as `ZLIB`. `nova-nix init`
+finds the libraries of a CMake project by the names in these two files alone,
+which [`init/cmake-look.nix`](init/cmake-look.nix) gives it.
 
 A rung of the seed ladder is `pkgs/ladder/<name>/package.nix`, which the set
 finds the same way, and [`ci/rungs.nix`](ci/rungs.nix) lists it with its stage.
