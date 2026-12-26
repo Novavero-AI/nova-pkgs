@@ -21,6 +21,20 @@ jobs:
       - name: nova-nix init
         shell: bash
         run: nova-nix --version && time nova-nix init && cat default.nix
+      # The nova-pkgs that init pins has no xz yet.  OpenTTD's menu scene is
+      # packed with it.
+      - name: Add xz
+        shell: bash
+        run: |
+          cat > xz.txt <<'NIX'
+            xz = pkgs.callPackage (builtins.fetchurl {
+              url = "https://raw.githubusercontent.com/Novavero-AI/nova-pkgs/1224f1bee48d8c51ccee4faf413c9878b3b6431a/pkgs/by-name/xz/xz/package.nix";
+              sha256 = "323ea4263d5c7347981be98fd5ebc9a94c2594d70121866d221d0126e04cb16a";
+            }) { };
+          NIX
+          sed -i -e '/^  pkgs = import nova-pkgs { };/r xz.txt' -e 's/buildInputs = \[ pkgs.libpng pkgs.zlib \];/buildInputs = [ pkgs.libpng pkgs.zlib xz ];/' default.nix
+          rm xz.txt
+          grep -q 'pkgs.zlib xz' default.nix && head -16 default.nix
       - name: nova-nix bundle
         shell: bash
         run: time nova-nix bundle . -o OpenTTD && find OpenTTD -maxdepth 2 | head -40 && du -sh OpenTTD
@@ -39,25 +53,41 @@ jobs:
         with:
           name: OpenTTD
           path: OpenTTD
-      - name: Open the window and take a picture
+      - name: Add the free graphics OpenTTD would download
+        shell: bash
+        run: |
+          curl -sSfLo gfx.zip https://cdn.openttd.org/opengfx-releases/8.0/opengfx-8.0-all.zip
+          echo '43a0c1dabf39cb865394f3a6cc36d4da5c10ecfaaf55652043104806810903be  gfx.zip' | sha256sum -c
+          unzip -q gfx.zip -d "$(dirname "$(find OpenTTD -name openttd.exe | head -1)")/baseset"
+      - name: Open the menu, then a map, and take a picture of each
         shell: powershell
         run: |
-          $exe = Get-ChildItem OpenTTD -Recurse -Filter openttd.exe | Select-Object -First 1
-          $exe.FullName
-          $game = Start-Process $exe.FullName -PassThru -WorkingDirectory $exe.DirectoryName
-          Start-Sleep -Seconds 20
+          $ErrorActionPreference = 'Stop'
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
-          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
-          $picture.Save("$PWD\screen.png")
-          $game.Refresh()
-          if ($game.HasExited) { throw "it ended by itself with $($game.ExitCode)" }
-          "it runs, window: $($game.MainWindowTitle)"
-          Stop-Process -Id $game.Id
+          $exe = Get-ChildItem OpenTTD -Recurse -Filter openttd.exe | Select-Object -First 1
+          function Show-Game($name, $arguments) {
+            $start = @{ FilePath = $exe.FullName; PassThru = $true; WorkingDirectory = $exe.DirectoryName }
+            if ($arguments) { $start.ArgumentList = $arguments }
+            $game = Start-Process @start
+            $null = $game.Handle
+            Start-Sleep -Seconds 40
+            $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+            [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+            $picture.Save("$PWD\$name.png")
+            $game.Refresh()
+            if ($game.HasExited) { throw "$name ended by itself with $($game.ExitCode)" }
+            "$name runs, window: $($game.MainWindowTitle)"
+            Stop-Process -Id $game.Id
+            $game.WaitForExit()
+          }
+          Show-Game menu
+          Show-Game map '-g'
+          $crashes = @(Get-ChildItem "$HOME\Documents\OpenTTD", $exe.DirectoryName -Recurse -Filter 'crash*' -ErrorAction SilentlyContinue)
+          if ($crashes) { $crashes.FullName; throw 'it left a crash report' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: screen
-          path: screen.png
+          path: '*.png'
           retention-days: 7
