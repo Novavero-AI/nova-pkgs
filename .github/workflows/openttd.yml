@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: nova-nix --version && time nova-nix init && cat default.nix
       # The nova-pkgs that init pins has no xz yet.  OpenTTD's menu scene is
-      # packed with it.
+      # packed with it.  The game looks for static libraries alone, and xz is a DLL.
       - name: Add xz
         shell: bash
         run: |
@@ -32,12 +32,12 @@ jobs:
               sha256 = "323ea4263d5c7347981be98fd5ebc9a94c2594d70121866d221d0126e04cb16a";
             }) { };
           NIX
-          sed -i -e '/^  pkgs = import nova-pkgs { };/r xz.txt' -e 's/buildInputs = \[ pkgs.libpng pkgs.zlib \];/buildInputs = [ pkgs.libpng pkgs.zlib xz ];/' default.nix
+          sed -i -e '/^  pkgs = import nova-pkgs { };/r xz.txt' -e 's/buildInputs = \[ pkgs.libpng pkgs.zlib \];/buildInputs = [ pkgs.libpng pkgs.zlib xz ];\n  cmakeFlags = [ "-DLIBLZMA_LIBRARY_RELEASE=${xz}\/lib\/liblzma.dll.a" ];/' default.nix
           rm xz.txt
-          grep -q 'pkgs.zlib xz' default.nix && head -16 default.nix
+          grep -q 'LIBLZMA_LIBRARY_RELEASE' default.nix && cat default.nix
       - name: nova-nix bundle
         shell: bash
-        run: time nova-nix bundle . -o OpenTTD && find OpenTTD -maxdepth 2 | head -40 && du -sh OpenTTD
+        run: time nova-nix bundle . -o OpenTTD && find OpenTTD -maxdepth 2 | head -40 && du -sh OpenTTD && find OpenTTD -iname liblzma.dll | grep .
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: OpenTTD
@@ -58,7 +58,7 @@ jobs:
         run: |
           curl -sSfLo gfx.zip https://cdn.openttd.org/opengfx-releases/8.0/opengfx-8.0-all.zip
           echo '43a0c1dabf39cb865394f3a6cc36d4da5c10ecfaaf55652043104806810903be  gfx.zip' | sha256sum -c
-          unzip -q gfx.zip -d "$(dirname "$(find OpenTTD -name openttd.exe | head -1)")/baseset"
+          /c/Windows/System32/tar.exe -xf gfx.zip -C "$(dirname "$(find OpenTTD -name openttd.exe | head -1)")/baseset"
       - name: Open the menu, then a map, and take a picture of each
         shell: powershell
         run: |
