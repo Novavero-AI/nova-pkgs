@@ -94,5 +94,7 @@ for build in "" -ninja; do
 done
 run "libcurl.a, with --static's flags" static curl-static \
   "libcurl $number, Schannel, zlib $number, brotli/$number"
+run "the static libraries" static-libraries static-libraries \
+  "brotli [0-9a-f]+, bzip2 $number, [^,]*, cJSON $number, libpng $number, lz4 $number, sqlite $number, xz $number, zlib $number, zstd $number"
 
 exit "$status"

@@ -1,5 +1,6 @@
 # LZ4, a fast compression library and its lz4 program, built with CMake as
-# nixpkgs builds it: liblz4.dll, and lz4.exe, which holds the library itself.
+# nixpkgs builds it: liblz4.dll, the static library, and lz4.exe, which holds
+# the library itself.
 # The CMake project is in build/cmake of the source, so the build directory
 # is not named build.
 #
@@ -33,6 +34,8 @@ stdenv.mkDerivation {
 
   cmakeDir = "../build/cmake";
   cmakeBuildDir = "build-dist";
+
+  cmakeFlags = [ "-DBUILD_STATIC_LIBS=ON" ];
 
   # The top directory's LICENSE names the licenses of lib and of the program,
   # whose texts are beside their sources.  lz4file.c begins with its own.

@@ -1,5 +1,5 @@
 # cJSON, a JSON parser in C, built with CMake as nixpkgs builds it, as
-# libcjson.dll.
+# libcjson.dll and the static library.
 #
 # Its CMakeLists.txt takes nixpkgs' two edits: the C standard is C99, which
 # the sources use, and the CMake it asks for is 3.10, since CMake 4 refuses a
@@ -33,6 +33,8 @@ stdenv.mkDerivation {
   '';
 
   nativeBuildInputs = [ cmake ];
+
+  cmakeFlags = [ "-DBUILD_SHARED_AND_STATIC_LIBS=ON" ];
 
   doCheck = true;
   checkTarget = "test";
