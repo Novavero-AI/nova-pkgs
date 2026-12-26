@@ -259,7 +259,6 @@ environment_locale (void)
 char *
 w32_setlocale (int category, const char *locale)
 {
-  char *result;
   const char *current;
 
   if (locale != 0 && *locale == '\0')
@@ -270,16 +269,20 @@ w32_setlocale (int category, const char *locale)
     }
   else if (locale != 0 && strcmp (locale, "POSIX") == 0)
     locale = "C";
-  result = setlocale (category, locale);
-  if (result != 0 && locale != 0)
+  if (locale != 0)
     {
+      if (setlocale (category, locale) == 0)
+	return 0;
       current = setlocale (LC_ALL, 0);
       if (current != 0 && strlen (current) < sizeof (locale_name))
 	strcpy (locale_name, current);
       else
 	locale_name[0] = '\0';
     }
-  return result;
+
+  /* A call of setlocale can free the name that the call before it gave, so
+     the answer is the last call's. */
+  return setlocale (category, 0);
 }
 
 /* umask, which records the mask for the same reason. */

@@ -625,9 +625,15 @@ static int
 copy_has_umask_and_locale (void)
 {
   const char *locale;
+  int mask;
 
   locale = setlocale (LC_ALL, 0);
-  return umask (0) == UMASK_VALUE && locale != 0 && strcmp (locale, locale_in_parent) == 0 ? 0 : 1;
+  mask = umask (0);
+  if (mask == UMASK_VALUE && locale != 0 && strcmp (locale, locale_in_parent) == 0)
+    return 0;
+  detail ("the copy has umask %o and locale [%s], and its parent %o and [%s]", mask,
+	  locale ? locale : "nothing", UMASK_VALUE, locale_in_parent);
+  return 1;
 }
 
 static void
@@ -649,6 +655,52 @@ test_umask_and_locale (void)
   setlocale (LC_ALL, "C");
   umask (0);
   check (exited_with (status, 0), "the copy has the parent's umask and locale");
+}
+
+/* The UCRT keeps the name that setlocale gives in a block of the process's
+   heap, after a count of its users.  A block of that size takes any free place
+   once the heap has had many, so each round fills as many as this, which
+   overwrites the name if its block is free, and leaves them free for the round
+   after it. */
+#define NAME_BLOCK_BYTES (sizeof (long) + sizeof (LOCALE_NAME))
+#define NAME_BLOCKS 256
+#define NAME_ROUNDS 16
+
+/* Whether the name that setlocale gives stays as it is while the process's heap
+   is used. */
+static int
+name_stays (void)
+{
+  static void *blocks[NAME_BLOCKS];
+  const char *name;
+  int i, same;
+
+  name = setlocale (LC_ALL, LOCALE_NAME);
+  for (i = 0; i < NAME_BLOCKS; i++)
+    {
+      blocks[i] = HeapAlloc (GetProcessHeap (), 0, NAME_BLOCK_BYTES);
+      if (blocks[i] != 0)
+	memset (blocks[i], 'x', NAME_BLOCK_BYTES);
+    }
+  same = name != 0 && strncmp (name, LOCALE_NAME, sizeof (LOCALE_NAME)) == 0;
+  for (i = 0; i < NAME_BLOCKS; i++)
+    if (blocks[i] != 0)
+      HeapFree (GetProcessHeap (), 0, blocks[i]);
+  return same;
+}
+
+static void
+test_locale_name (void)
+{
+  int round, stayed;
+
+  stayed = 0;
+  for (round = 0; round < NAME_ROUNDS; round++)
+    stayed += name_stays ();
+  setlocale (LC_ALL, "C");
+  if (stayed != NAME_ROUNDS)
+    detail ("the name setlocale gave stayed as it was in %d rounds of %d", stayed, NAME_ROUNDS);
+  check (stayed == NAME_ROUNDS, "the name setlocale gives is not in memory that is freed");
 }
 
 static int
@@ -1284,6 +1336,7 @@ w32_bash_main (int argc, char **argv, char **envp)
   test_signal_handlers ();
   test_pending_signals ();
   test_umask_and_locale ();
+  test_locale_name ();
   test_environment ();
   test_no_children ();
   test_saved_registers ();
