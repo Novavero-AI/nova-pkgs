@@ -1,5 +1,6 @@
 # SQLite, an SQL database in one file of C: sqlite3.dll, by the name that
-# sqlite.org gives it, and sqlite3.exe, which holds the library itself.
+# sqlite.org gives it, the static library, and sqlite3.exe, which holds the
+# library itself.
 #
 # The parts of it that are left out unless asked for are those that nixpkgs asks
 # for, since a program that uses one, as rusqlite does for its features, fails to
@@ -52,6 +53,7 @@ stdenv.mkDerivation {
     runHook preBuild
     gcc -O2 $defines -c sqlite3.c
     gcc -shared sqlite3.o -o sqlite3.dll -Wl,--out-implib,libsqlite3.dll.a
+    "$AR" rcs libsqlite3.a sqlite3.o
     gcc -O2 $defines shell.c sqlite3.o -o sqlite3.exe
     sed -e "s|@prefix@|$prefix|; s|@PACKAGE_VERSION@|$version|" \
       -e 's|@exec_prefix@|''${prefix}|; s|@libdir@|''${prefix}/lib|; s|@includedir@|''${prefix}/include|' \
@@ -84,7 +86,7 @@ stdenv.mkDerivation {
     mkdir -p "$prefix"/{bin,include,lib/pkgconfig}
     cp sqlite3.exe sqlite3.dll "$prefix/bin"
     cp sqlite3.h sqlite3ext.h "$prefix/include"
-    cp libsqlite3.dll.a "$prefix/lib"
+    cp libsqlite3.a libsqlite3.dll.a "$prefix/lib"
     cp sqlite3.pc "$prefix/lib/pkgconfig"
     runHook postInstall
   '';

@@ -1,6 +1,7 @@
 # Brotli, Google's compression library and its brotli program, built with
 # CMake as nixpkgs builds it: brotli.exe, which imports libbrotlienc.dll and
-# libbrotlidec.dll, which both import libbrotlicommon.dll.
+# libbrotlidec.dll, which both import libbrotlicommon.dll, and the three as
+# static libraries.
 #
 # The check phase runs the project's tests, which compress and decompress
 # files with brotli.exe.  The archive holds fewer test files than the
@@ -27,6 +28,22 @@ stdenv.mkDerivation {
   };
 
   nativeBuildInputs = [ cmake ];
+
+  # BROTLI_BUILD_FOR_PACKAGE builds both kinds at once, and names the static
+  # libraries libbrotlienc-static.a and so on, where a project that links
+  # statically does not look.  A second build directory has them by their names.
+  postBuild = ''
+    (
+      cd ..
+      cmakeBuildDir=static
+      cmakeFlags=-DBUILD_SHARED_LIBS=OFF
+      cmakeConfigurePhase
+      make -j"$NIX_BUILD_CORES" brotlidec brotlienc
+    )
+  '';
+  postInstall = ''
+    cp ../static/libbrotli{common,dec,enc}.a "$prefix/lib"
+  '';
 
   doCheck = true;
   checkTarget = "test";

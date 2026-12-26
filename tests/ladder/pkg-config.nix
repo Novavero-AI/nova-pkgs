@@ -25,6 +25,9 @@
 #
 # static links libcurl.a in place of libcurl.dll with the flags
 # --static gives.
+#
+# static-libraries links the static libraries of ten packages that have DLLs too,
+# by the names that a project that links statically looks for.
 let
   pkgs = import ../.. { };
   inherit (pkgs) stdenv;
@@ -181,6 +184,29 @@ in
     installPhase = ''
       mkdir -p "$prefix/bin"
       cp curl-static.exe "$prefix/bin"
+    '';
+  };
+
+  static-libraries = check "static-libraries" {
+    buildInputs = [
+      pkgs.brotli
+      pkgs.bzip2
+      pkgs.cjson
+      pkgs.libdeflate
+      pkgs.libpng
+      pkgs.lz4
+      pkgs.sqlite
+      pkgs.xz
+      pkgs.zlib
+      pkgs.zstd
+    ];
+    buildPhase = ''
+      gcc $CPPFLAGS -o static-libraries.exe static-libraries.c $LDFLAGS \
+        -l:lib{brotlidec,brotlienc,brotlicommon,bz2,cjson,deflate,png16,lz4,sqlite3,lzma,z,zstd}.a
+    '';
+    installPhase = ''
+      mkdir -p "$prefix/bin"
+      cp static-libraries.exe "$prefix/bin"
     '';
   };
 }
