@@ -25,8 +25,8 @@ runTests {
     expr = builtins.filter (name: !(listed ? ${name})) [
       "cmake"
       "curl"
+      "gnused"
       "hello"
-      "sed"
       "zlib"
     ];
     expected = [ ];

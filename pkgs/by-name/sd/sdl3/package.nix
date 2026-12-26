@@ -15,7 +15,7 @@ let
   version = "3.4.22";
 in
 stdenv.mkDerivation {
-  pname = "SDL3";
+  pname = "sdl3";
   inherit version;
 
   src = fetchurl {
@@ -28,7 +28,7 @@ stdenv.mkDerivation {
   cmakeFlags = [ "-DSDL_TESTS=OFF" ];
 
   # The license texts of the code SDL3 holds from elsewhere, beside its own.
-  # MD5's is the head of its C file.
+  # MD5's is the head of its C file.  SDL installs its own to this directory.
   postInstall = ''
     licenses=$out/share/licenses/SDL3
     cp ../src/video/yuv2rgb/LICENSE "$licenses/LICENSE.yuv2rgb"

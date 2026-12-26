@@ -22,13 +22,13 @@ let
     };
 
   names = [
-    "catch2"
+    "catch2_3"
     "glfw"
     "glm"
     "nlohmann_json"
     "openssl"
     "raylib"
-    "SDL3"
+    "sdl3"
   ];
 in
 builtins.listToAttrs (

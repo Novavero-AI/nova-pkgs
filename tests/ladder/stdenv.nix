@@ -2,7 +2,7 @@
 # check forbids substitutes, as the checks kaem builds do (see check.nix),
 # so the stdenv builds it on every run.
 #
-# hello, sed and zlib are the package set's own, and libgreet and greeter,
+# hello, gnused and zlib are the package set's own, and libgreet and greeter,
 # which links it, its test programs, each called with that stdenv.  flags has
 # the stdenv's commands build the programs of stdenv-flags and writes what
 # flags.sh there says, which CI compares with stdenv-flags-answer.txt.  names
@@ -33,7 +33,7 @@ let
 in
 {
   hello = withStdenv "/by-name/he/hello/package.nix" { };
-  sed = withStdenv "/by-name/se/sed/package.nix" { };
+  gnused = withStdenv "/by-name/gn/gnused/package.nix" { };
   zlib = withStdenv "/by-name/zl/zlib/package.nix" { };
   inherit libgreet;
   greeter = withStdenv "/test/greeter/package.nix" { inherit libgreet; };
