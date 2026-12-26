@@ -25,6 +25,9 @@
 #
 # static links libcurl.a in place of libcurl.dll with the flags
 # --static gives.
+#
+# static-libraries links the static libraries of ten packages that have DLLs too,
+# by the names that a project that links statically looks for.
 let
   pkgs = import ../.. { };
   inherit (pkgs) stdenv;
@@ -113,6 +116,9 @@ let
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "sqlite3" pkgs.sqlite.version pkgs.sqlite ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
+    [ "bzip2" pkgs.bzip2.version pkgs.bzip2 ]
+    [ "liblzma" pkgs.xz.version pkgs.xz ]
+    [ "libzstd" pkgs.zstd.version pkgs.zstd ]
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
     [ "glfw3" pkgs.glfw.version pkgs.glfw ]
     [ "raylib" "${pkgs.raylib.version}.0" pkgs.raylib ]
@@ -122,6 +128,7 @@ let
     [ "SPIRV-Headers" "1.202610.0" pkgs.spirv-headers ]
     [ "SPIRV-Tools" "2026.5.1" pkgs.spirv-tools ]
     [ "SPIRV-Tools-shared" "2026.5.1" pkgs.spirv-tools ]
+    [ "shaderc" "${pkgs.shaderc.version}.1" pkgs.shaderc ]
     [ "shaderc_combined" "${pkgs.shaderc.version}.1" pkgs.shaderc ]
   ];
 
@@ -177,6 +184,29 @@ in
     installPhase = ''
       mkdir -p "$prefix/bin"
       cp curl-static.exe "$prefix/bin"
+    '';
+  };
+
+  static-libraries = check "static-libraries" {
+    buildInputs = [
+      pkgs.brotli
+      pkgs.bzip2
+      pkgs.cjson
+      pkgs.libdeflate
+      pkgs.libpng
+      pkgs.lz4
+      pkgs.sqlite
+      pkgs.xz
+      pkgs.zlib
+      pkgs.zstd
+    ];
+    buildPhase = ''
+      gcc $CPPFLAGS -o static-libraries.exe static-libraries.c $LDFLAGS \
+        -l:lib{brotlidec,brotlienc,brotlicommon,bz2,cjson,deflate,png16,lz4,sqlite3,lzma,z,zstd}.a
+    '';
+    installPhase = ''
+      mkdir -p "$prefix/bin"
+      cp static-libraries.exe "$prefix/bin"
     '';
   };
 }

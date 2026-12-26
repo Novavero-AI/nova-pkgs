@@ -1,0 +1,36 @@
+name: static
+on:
+  push:
+    branches: [ci/xz]
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: Novavero-AI/install-nova-nix@9029566f159641c29f76ddf98dd542e8758bf877 # v1.9.1
+      - name: One program with the ten static libraries
+        shell: bash
+        run: |
+          nova-nix build tests/ladder/pkg-config.nix -A static-libraries -o linked
+          ls linked/bin
+          mkdir empty && cd empty
+          PATH=/c/Windows/System32 ../linked/bin/static-libraries.exe
+          if grep -aiE '(liblz4|libcjson|sqlite3|libbrotli[a-z]*|liblzma|zlib1|libzstd|libbz2)\.dll' ../linked/bin/static-libraries.exe; then exit 1; fi
+      - name: What takes the DLLs still does
+        shell: bash
+        run: |
+          for package in brotli cjson lz4 sqlite xz; do
+            nova-nix build . -A "$package" -o "$package" 2> "$package.log" || { tail -40 "$package.log"; exit 1; }
+            ls "$package"/lib/*.a "$package"/bin
+          done
+          number='[0-9.]+'
+          nova-nix build tests/ladder/pkg-config.nix -A brotli -o program
+          grep -aqi 'libbrotlidec\.dll' program/bin/brotli.exe
+          program/bin/brotli.exe | tr -d '\r' | grep -xE "brotli $number"
+          grep -ail 'libbrotlidec\.dll' brotli/bin/brotli.exe
+          grep -ail 'liblzma\.dll' xz/bin/xz.exe
