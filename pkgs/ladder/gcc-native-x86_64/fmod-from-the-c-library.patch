@@ -1,0 +1,37 @@
+i386: call the C library for fmod and remainder where floats are SSE's
+
+GCC writes the x87's fprem and fprem1 in the place of a call to fmod or
+remainder of a float or a double, also where every other operation on them is
+SSE's.  Windows on ARM runs x86_64 programs with an x87 that computes in 64
+bits and not 80, and there the two instructions give wrong remainders, and NaN
+for operands that are far apart: fmod (0x1p64, 3) is 0 and not 1.  The C
+library's functions do not use the x87 there and are exact.
+
+The condition is the one that the patterns of sin, exp, log and the other
+functions of the x87 have in this file.  A long double is the x87's alone, so
+fmodl and remainderl stay as they are.
+
+--- a/gcc/config/i386/i386.md
++++ b/gcc/config/i386/i386.md
+@@ -24372,7 +24372,9 @@
+   [(use (match_operand:MODEF 0 "register_operand"))
+    (use (match_operand:MODEF 1 "general_operand"))
+    (use (match_operand:MODEF 2 "general_operand"))]
+-  "TARGET_USE_FANCY_MATH_387"
++  "TARGET_USE_FANCY_MATH_387
++   && (!(SSE_FLOAT_MODE_P (<MODE>mode) && TARGET_SSE_MATH)
++       || TARGET_MIX_SSE_I387)"
+ {
+   rtx (*gen_truncxf) (rtx, rtx);
+ 
+@@ -24445,7 +24447,9 @@
+   [(use (match_operand:MODEF 0 "register_operand"))
+    (use (match_operand:MODEF 1 "general_operand"))
+    (use (match_operand:MODEF 2 "general_operand"))]
+-  "TARGET_USE_FANCY_MATH_387"
++  "TARGET_USE_FANCY_MATH_387
++   && (!(SSE_FLOAT_MODE_P (<MODE>mode) && TARGET_SSE_MATH)
++       || TARGET_MIX_SSE_I387)"
+ {
+   rtx (*gen_truncxf) (rtx, rtx);
+ 
