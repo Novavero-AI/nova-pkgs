@@ -4,6 +4,7 @@
 {
   # The module looks for the package's program or library itself.
   BZip2 = "bzip2";
+  Freetype = "freetype";
   LibLZMA = "xz";
   PkgConfig = "pkg-config";
   Python = "python3";
