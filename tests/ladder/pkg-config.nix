@@ -113,6 +113,7 @@ let
     [ "libcjson" pkgs.cjson.version pkgs.cjson ]
     [ "sqlite3" pkgs.sqlite.version pkgs.sqlite ]
     [ "libdeflate" pkgs.libdeflate.version pkgs.libdeflate ]
+    [ "bzip2" pkgs.bzip2.version pkgs.bzip2 ]
     [ "pugixml" pkgs.pugixml.version pkgs.pugixml ]
     [ "glfw3" pkgs.glfw.version pkgs.glfw ]
     [ "raylib" "${pkgs.raylib.version}.0" pkgs.raylib ]
