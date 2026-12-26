@@ -134,6 +134,13 @@ LC_ALL=C.UTF-8: warning: setlocale: LC_ALL: cannot change locale (C.UTF-8), byte
 LANG=C.UTF-8: byte 0xE9 is other, exited 0
 LC_ALL=no-such-locale: warning: setlocale: LC_ALL: cannot change locale (no-such-locale), byte 0xE9 is other, exited 0
 LANG=no-such-locale: byte 0xE9 is other, exited 0
+C, 00e9: entered, made, found, read, there, handed, in a copy:, found, read, there, handed, exited 0
+C, 65e5 672c: entered, made, found, read, there, handed, in a copy:, found, read, there, handed, exited 0
+C, a name of 264 bytes: entered, made, found, read, there, handed, in a copy:, found, read, there, handed, exited 0
+en_US.UTF-8, 00e9: entered, made, found, read, there, handed, in a copy:, found, read, there, handed, exited 0
+en_US.UTF-8, 65e5 672c: entered, made, found, read, there, handed, in a copy:, found, read, there, handed, exited 0
+en_US.UTF-8, a name of 264 bytes: entered, made, found, read, there, handed, in a copy:, found, read, there, handed, exited 0
+20000 letters of two bytes: a program is handed 20000, exited 0
 command_not_found_handle: ran in a copy with [no-such-command one two words]
 command_not_found_handle: the command exited 127
 nested subshells: outermost>1>2>3>4>5 at level 5

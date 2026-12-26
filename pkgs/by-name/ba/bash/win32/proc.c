@@ -23,6 +23,7 @@
 /* Leaves out winsock, whose gethostname takes an int length. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <lmcons.h>
 #include <tlhelp32.h>
 
 #include <fcntl.h>
@@ -275,6 +276,13 @@ put_environment (struct buffer *b, char *const *envp)
 /* Spawning                                                               */
 /* ---------------------------------------------------------------------- */
 
+/* How many characters TEXT has as Windows counts them, in UTF-16 units. */
+static int
+windows_length (const char *text)
+{
+  return MultiByteToWideChar (CP_ACP, 0, text, -1, 0, 0) - 1;
+}
+
 /* PATH with backslashes, and .exe added where PATH names no file and has
    no extension of its own, as an interpreter line names a program. */
 static char *
@@ -445,7 +453,7 @@ w32_spawnve (const char *path, char *const *argv, char *const *envp,
   for (a = argv; a && *a; a++)
     if ((a != argv && put_char (&command, ' ') < 0) || put_argument (&command, *a) < 0)
       goto nomem;
-  if (command.len >= MAX_COMMAND_LINE)
+  if (windows_length (command.bytes) >= MAX_COMMAND_LINE)
     {
       free (command.bytes);
       errno = E2BIG;
@@ -486,7 +494,7 @@ w32_spawnve (const char *path, char *const *argv, char *const *envp,
 		       environment.bytes, 0, &si.StartupInfo, &pi);
   saved = ok ? 0 : w32_errno_from_error (GetLastError ());
   /* Windows says of a path too long for it that there is no such path. */
-  if (saved == ENOENT && strlen (app) >= MAX_PATH)
+  if (saved == ENOENT && windows_length (app) >= MAX_PATH)
     saved = ENAMETOOLONG;
 
   w32_launch_close (&launch);
@@ -776,7 +784,7 @@ w32_executable_path (void)
 pid_t
 getppid (void)
 {
-  PROCESSENTRY32 entry;
+  PROCESSENTRY32W entry;
   HANDLE snapshot;
   DWORD self;
   pid_t parent;
@@ -787,14 +795,14 @@ getppid (void)
   if (snapshot == INVALID_HANDLE_VALUE)
     return parent;
   entry.dwSize = sizeof (entry);
-  if (Process32First (snapshot, &entry))
+  if (Process32FirstW (snapshot, &entry))
     do
       if (entry.th32ProcessID == self)
 	{
 	  parent = (pid_t) entry.th32ParentProcessID;
 	  break;
 	}
-    while (Process32Next (snapshot, &entry));
+    while (Process32NextW (snapshot, &entry));
   CloseHandle (snapshot);
   return parent;
 }
@@ -852,7 +860,7 @@ getgroups (int size, gid_t *list)
 }
 
 static struct passwd user;
-static char user_name[256 + 1];
+static char user_name[3 * UNLEN + 1];
 static char user_home[MAX_PATH * 4];
 static char user_shell[MAX_PATH * 4];
 static int pwent_done;

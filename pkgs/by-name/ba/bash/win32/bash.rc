@@ -1,0 +1,5 @@
+/* bash.rc -- bash.exe's manifest, which package.nix copies here. */
+
+#include <windows.h>
+
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "utf-8-long-paths.manifest"
