@@ -224,6 +224,7 @@ fork-probe: waitpid reports a copy's exit code, and a signal that ended it as th
 fork-probe: a signal the parent ignores is ignored in the copy, and one it catches is caught: yes
 fork-probe: a signal pending in the parent is not pending in the copy, and the blocked mask is the same: yes
 fork-probe: the copy has the parent's umask and locale: yes
+fork-probe: the name setlocale gives is not in memory that is freed: yes
 fork-probe: an environment array in the heap, as bash's is, is the copy's environment too: yes
 fork-probe: a copy has no children, and waitpid says so while its parent has one: yes
 fork-probe: fork returns in the parent and in the copy with every register a function keeps as it was: yes
