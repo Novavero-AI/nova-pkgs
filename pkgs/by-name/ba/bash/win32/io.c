@@ -32,10 +32,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <wchar.h>
 /* Leaves out winsock, whose gethostname takes an int length. */
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+#include <dirent.h>
 #include <fcntl.h>
 #include <sys/select.h>
 #include <sys/stat.h>
@@ -677,6 +679,70 @@ w32_getcwd (char *buf, size_t size)
     }
   memcpy (buf, here, len);
   return buf;
+}
+
+/* An open directory: Windows' search of it, what the search has found, and
+   whether readdir has yet to give that. */
+struct w32_dir
+{
+  HANDLE search;
+  WIN32_FIND_DATAW found;
+  int pending;
+  struct dirent entry;
+};
+
+DIR *
+w32_opendir (const char *name)
+{
+  DIR *dir;
+  wchar_t *pattern, *end;
+  int units;
+
+  units = MultiByteToWideChar (CP_ACP, 0, name, -1, 0, 0);
+  dir = malloc (sizeof (*dir));
+  pattern = malloc (units * sizeof (*pattern) + sizeof (L"/*"));
+  if (dir == 0 || pattern == 0)
+    {
+      free (dir);
+      free (pattern);
+      errno = ENOMEM;
+      return 0;
+    }
+  MultiByteToWideChar (CP_ACP, 0, name, -1, pattern, units);
+  /* "//" would begin a server's name, and "C:/" is not the directory "C:". */
+  end = pattern + wcslen (pattern);
+  if (end > pattern && wcschr (L"/\\:", end[-1]) == 0)
+    *end++ = L'/';
+  wcscpy (end, L"*");
+  dir->search = FindFirstFileW (pattern, &dir->found);
+  dir->pending = 1;
+  if (dir->search == INVALID_HANDLE_VALUE)
+    {
+      errno = w32_errno_from_error (GetLastError ());
+      free (dir);
+      dir = 0;
+    }
+  free (pattern);
+  return dir;
+}
+
+struct dirent *
+w32_readdir (DIR *dir)
+{
+  if (!dir->pending && !FindNextFileW (dir->search, &dir->found))
+    return 0;
+  dir->pending = 0;
+  WideCharToMultiByte (CP_ACP, 0, dir->found.cFileName, -1,
+		       dir->entry.d_name, sizeof (dir->entry.d_name), 0, 0);
+  return &dir->entry;
+}
+
+int
+w32_closedir (DIR *dir)
+{
+  FindClose (dir->search);
+  free (dir);
+  return 0;
 }
 
 int

@@ -181,6 +181,7 @@ stdenv.mkDerivation {
   patches = map (patch: "${unifiedPatches}/${patch.name}.patch") officialPatches ++ [ ./win32.patch ];
 
   port = ./win32;
+  manifest = ../../../stdenv/windows/utf-8-long-paths.manifest;
 
   # The port's library, built before configure so that configure's link
   # tests find what it provides.  configure writes _FILE_OFFSET_BITS 64 into
@@ -191,20 +192,22 @@ stdenv.mkDerivation {
   # _assert.  regex.h alone goes to win32/include, where configure and bash
   # find it, and the library is compiled against the same copy.
   #
-  # BROKEN_DIRENT_D_INO makes bash take each entry readdir gives.  Without
-  # it, bash skips an entry whose d_ino is 0, and MinGW-w64's readdir gives 0
-  # for every entry, so no pattern would match a file.  bash's configure
-  # sets it for the other Windows hosts whose readdir does the same.
+  # bash.exe holds the manifest the stdenv puts beside its applets: Windows
+  # gives it names, arguments and the environment in UTF-8, and opens long paths
+  # for it where LongPathsEnabled is on.  Windows before version 1903 ignores the
+  # first, and bash reads and writes them in the machine's code page there.
   preConfigure = ''
     cp -r "$port" win32
     cp "$regex/regex.h" win32/include/regex.h
+    cp "$manifest" win32/utf-8-long-paths.manifest
     chmod -R u+w win32
     for file in io proc signals misc fork main; do
       $CC -O2 -D_FILE_OFFSET_BITS=64 -Iwin32/include -c win32/$file.c -o win32/$file.o
     done
     $CC -O2 -DNDEBUG -D_FILE_OFFSET_BITS=64 -Iwin32/include -c "$regex/regex.c" -o win32/regex.o
     $AR rcs win32/libw32.a win32/io.o win32/proc.o win32/signals.o win32/misc.o win32/fork.o win32/regex.o
-    export CPPFLAGS="$CPPFLAGS -I$PWD/win32/include -DBROKEN_DIRENT_D_INO" LIBS="$PWD/win32/libw32.a"
+    $WINDRES -Iwin32 win32/bash.rc win32/manifest.o
+    export CPPFLAGS="$CPPFLAGS -I$PWD/win32/include" LIBS="$PWD/win32/libw32.a"
   '';
 
   configureFlags = [
@@ -225,9 +228,10 @@ stdenv.mkDerivation {
   ];
 
   # What bash's link takes beyond configure's, through the Makefile's own
-  # variable for it: main.o, which libw32.a does not hold.
+  # variable for it: main.o, which libw32.a does not hold, and the manifest.
+  # They are one word, since makeFlags is split at spaces.
   makeFlags = [
-    "LOCAL_LIBS=win32/main.o"
+    "LOCAL_LIBS=-Wl,win32/main.o,win32/manifest.o"
   ];
 
   enableParallelBuilding = true;

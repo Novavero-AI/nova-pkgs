@@ -704,9 +704,11 @@ How this bash behaves:
 - The locale is the one `LC_ALL`, `LC_*` or `LANG` names, and C where none does,
   as on Linux. The region in Windows' settings has no part in it. `POSIX` is C,
   and so is a name that the C library does not know, `C.UTF-8` among them.
-- In a UTF-8 locale, such as the `LANG=en_US.UTF-8` that Git Bash sets, bash
-  lists file names in UTF-8 but opens them, and reads its arguments, in Windows'
-  ANSI code page, so a name outside ASCII that a pattern finds does not open.
+- File names, arguments and the environment are UTF-8 in every locale, whatever
+  Windows' ANSI code page is. In C a letter outside ASCII counts as its bytes, as
+  on Linux. Windows keeps all three in UTF-16, so bytes that are not UTF-8 do not
+  reach a program. Windows before version 1903 gives them in the ANSI code page,
+  so a UTF-8 locale there does not open a name outside ASCII that a pattern finds.
 
 ## Import paths
 
