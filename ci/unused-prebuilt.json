@@ -38,20 +38,20 @@
     ]
   },
   {
-    "archive": "cmake-4.5.0.tar.gz",
+    "archive": "cmake-4.5.2.tar.gz",
     "why": "Object files and ELF images that CMake's own tests and fuzzers read. The build leaves BUILD_TESTING off.",
     "paths": [
-      "cmake-4.5.0/Tests/Fuzzing/corpus/elf/minimal32.elf",
-      "cmake-4.5.0/Tests/Fuzzing/corpus/elf/minimal64.elf",
-      "cmake-4.5.0/Tests/Fuzzing/corpus/elf/oom.elf",
-      "cmake-4.5.0/Tests/ObjectLibrary/dummy.obj",
-      "cmake-4.5.0/Tests/RunCMake/AutoExportDll/CreateDef/fixture-i386.obj",
-      "cmake-4.5.0/Tests/RunCMake/AutoExportDll/CreateDef/fixture-x86_64.obj",
-      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf32lsb.bin",
-      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf32msb.bin",
-      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf64lsb-static.bin",
-      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf64lsb.bin",
-      "cmake-4.5.0/Tests/RunCMake/file-RPATH/ELF/elf64msb.bin"
+      "cmake-4.5.2/Tests/Fuzzing/corpus/elf/minimal32.elf",
+      "cmake-4.5.2/Tests/Fuzzing/corpus/elf/minimal64.elf",
+      "cmake-4.5.2/Tests/Fuzzing/corpus/elf/oom.elf",
+      "cmake-4.5.2/Tests/ObjectLibrary/dummy.obj",
+      "cmake-4.5.2/Tests/RunCMake/AutoExportDll/CreateDef/fixture-i386.obj",
+      "cmake-4.5.2/Tests/RunCMake/AutoExportDll/CreateDef/fixture-x86_64.obj",
+      "cmake-4.5.2/Tests/RunCMake/file-RPATH/ELF/elf32lsb.bin",
+      "cmake-4.5.2/Tests/RunCMake/file-RPATH/ELF/elf32msb.bin",
+      "cmake-4.5.2/Tests/RunCMake/file-RPATH/ELF/elf64lsb-static.bin",
+      "cmake-4.5.2/Tests/RunCMake/file-RPATH/ELF/elf64lsb.bin",
+      "cmake-4.5.2/Tests/RunCMake/file-RPATH/ELF/elf64msb.bin"
     ]
   },
   {

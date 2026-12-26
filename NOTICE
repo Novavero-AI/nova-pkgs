@@ -165,7 +165,7 @@ Patch files under pkgs/
     version 3 or later.
   - pkgs/by-name/cm/cmake/bootstrap-mingw.patch and
     remove-impure-search-paths.patch change bootstrap and
-    Modules/Platform/WindowsPaths.cmake of CMake 4.5.0, under the BSD
+    Modules/Platform/WindowsPaths.cmake of CMake 4.5.2, under the BSD
     3-Clause License (see LICENSES/BSD-3-Clause.txt).
   - pkgs/by-name/lz/lz4/cve-2025-62813.patch is the change to lib/lz4frame.c of
     commit f64efec011c058bd70348576438abac222fe6c82 of LZ4

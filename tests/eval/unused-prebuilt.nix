@@ -76,7 +76,7 @@ runTests {
       "Vulkan-Loader-1.4.370.0.tar.gz"
       "binutils-2.41.tar.xz"
       "binutils-with-gold-2.46.tar.bz2"
-      "cmake-4.5.0.tar.gz"
+      "cmake-4.5.2.tar.gz"
       "gcc-10.4.0.tar.xz"
       "gcc-16.2.0.tar.xz"
       "gcc-core-4.6.4.tar.gz"
