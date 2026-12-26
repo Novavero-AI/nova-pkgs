@@ -2410,7 +2410,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for package in sed zlib libgreet greeter; do
+          for package in gnused zlib libgreet greeter; do
             start=$SECONDS
             "$RUNNER_TEMP/bin/nova-nix.exe" build tests/ladder/stdenv.nix -A "$package"
             echo "== $package built in $((SECONDS - start)) s"
@@ -2457,7 +2457,7 @@ jobs:
               status=1
             fi
           }
-          sed=$(outputOf sed) || exit 1
+          sed=$(outputOf gnused) || exit 1
           printf 'abc\n' | "$sed/bin/sed.exe" s/b/x/ | prints "sed s/b/x/ of abc" axc
           # The first line of --version names the program as it was run,
           # here by its path, then the package and its version.
