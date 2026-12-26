@@ -3,8 +3,9 @@
 # closure of gcc-x86_64 and binutils-native-x86_64, which build it and
 # assemble and link for it.  It fetches nothing: its four archives are
 # gcc-latest's, so it adds no leaf, and it reads no input source but the
-# stdenv's own files, what evaluation writes as text, and its patch, which
-# takes /usr/local/include out of its search.  Its configure is told
+# stdenv's own files, what evaluation writes as text, and its patches, which
+# take /usr/local/include out of its search and leave fmod and remainder to
+# the C library.  Its configure is told
 # x86_64-w64-mingw32 as the host and the target, where its target's headers
 # are at build time, since a compiler whose host is its target takes no
 # --with-headers or --with-libs, and which assembler and linker it runs, so
@@ -15,15 +16,18 @@
 # model, its other flags are gcc-x86_64's, and its install copies the
 # target's headers and runtime where the installed driver finds them.
 #
-# The patch's effect is checked by tests/ladder/gcc-native-x86_64.nix's
+# The patches' effects are checked by tests/ladder/gcc-native-x86_64.nix's
 # hello-c, which counts the lines of the driver's -v that name
-# /usr/local/include.
+# /usr/local/include, and c-library, which asks for both functions.
 { dump }:
 let
   runTests = import ../lib/run-tests.nix;
   g = import ../lib/graph.nix { inherit dump; };
 
-  patch = "no-local-include-dir.patch";
+  patches = [
+    "no-local-include-dir.patch"
+    "fmod-from-the-c-library.patch"
+  ];
   target = "x86_64-w64-mingw32";
 
   # The target of gcc-latest and binutils, the build machine's compilers and
@@ -109,7 +113,7 @@ runTests (
       names = "derivations added";
       platform = "every derivation it adds but the fetches is i686-windows";
       leaves = "it adds no leaf, fetching nothing gcc-latest does not";
-      copied = "it reads no input source but what evaluation writes as text, the stdenv's files and its patch";
+      copied = "it reads no input source but what evaluation writes as text, the stdenv's files and its patches";
     };
     names =
       [
@@ -136,13 +140,13 @@ runTests (
       "config.site"
       "include"
       "setup.sh"
-      patch
-    ];
+    ]
+    ++ patches;
     texts = [ "write-text.kaem" ];
     once = true;
   }
   // {
-    "gcc-native-x86_64 names gcc-latest's four archives where setup.sh and preConfigure read them, with gcc-latest, binutils, gcc-x86_64 and binutils-x86_64 as its build inputs and its patch" = {
+    "gcc-native-x86_64 names gcc-latest's four archives where setup.sh and preConfigure read them, with gcc-latest, binutils, gcc-x86_64 and binutils-x86_64 as its build inputs and its patches" = {
       expr = [
         (map (name: g.wordsOf name gccNative) archiveVariables)
         (g.wordsOf "buildInputs" gccNative)
@@ -156,7 +160,7 @@ runTests (
           (g.outputOf gccX8664Root)
           (g.outputOf binutilsX8664Root)
         ]
-        (g.sourcesNamed patch gccNative)
+        (builtins.concatMap (patch: g.sourcesNamed patch gccNative) patches)
       ];
     };
 

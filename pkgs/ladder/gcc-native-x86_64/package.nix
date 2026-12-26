@@ -62,8 +62,17 @@ seedStdenv.mkDerivation {
   ];
 
   # A compiler whose host is its target searches /usr/local/include, which on
-  # Windows is that directory of the current drive.  The patch takes it out.
-  patches = [ ./no-local-include-dir.patch ];
+  # Windows is that directory of the current drive.  The first patch takes it
+  # out.  The second has a program call the C library for fmod and remainder of
+  # a float and a double, whose x87 instructions Windows on ARM computes
+  # wrongly.  MinGW-w64's fmodl and remainderl are those instructions too, so
+  # they stay wrong there.  gcc-core-x86_64 and gcc-x86_64 go without the
+  # patch: of what they compile, MinGW-w64's sinpi, cospi and tanpi alone call
+  # either, and divide by 2, which the instructions get right.
+  patches = [
+    ./no-local-include-dir.patch
+    ./fmod-from-the-c-library.patch
+  ];
 
   # gcc-latest gives the reasons for the flag, and for setting this here and
   # not in configureFlags.

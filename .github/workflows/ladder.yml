@@ -1958,8 +1958,9 @@ jobs:
       # driver's and the compiler proper's own PE headers, the Windows DLLs
       # every MinGW-w64 program imports among those the two import, and how
       # many they import of msvcrt.dll, GCC's or winpthreads'.  c-library has
-      # a program ask the C library for what msvcrt.dll answers wrongly, and
-      # writes whether each answer is right.  dll-exit runs a program that
+      # a program ask the C library for what msvcrt.dll answers wrongly, and for
+      # two remainders the x87 of ARM64 Windows gets wrong, and writes whether
+      # each answer is right.  dll-exit runs a program that
       # loads a C++ DLL which overwrites what it frees, and writes its exit
       # status.  stamps writes every
       # program and DLL the rung installs with the time stamp its PE header

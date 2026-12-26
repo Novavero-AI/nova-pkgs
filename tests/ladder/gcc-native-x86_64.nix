@@ -26,8 +26,11 @@
 # them, has the UCRT, static libraries and the win32 thread model.
 #
 # c-library has gcc compile gcc-native-x86_64/c-library.c, which asks the C
-# library for what msvcrt.dll answers wrongly and says of each answer whether
-# it is right.
+# library for what msvcrt.dll answers wrongly, and for two remainders that the
+# x87's instructions get wrong on ARM64 Windows, and says of each answer whether
+# it is right.  It then writes how many of those instructions the compiler puts
+# into the same program with -ffast-math: none, as fmod-from-the-c-library.patch
+# has it.
 #
 # dll-exit has g++ link gcc-native-x86_64/dll-exit.cc into a DLL that
 # overwrites what it frees, and gcc link dll-exit.c, a program that calls it.
@@ -132,11 +135,13 @@ let
     cat > c-library.c <<'EOF'
     ${builtins.readFile ./gcc-native-x86_64/c-library.c}EOF
     "$gcc" -O2 -o c-library.exe c-library.c
+    "$gcc" -O2 -ffast-math -S -o c-library.s c-library.c
     status=0
     ./c-library.exe > run.txt || status=$?
     {
       cat run.txt
       echo "c-library.exe exits $status"
+      echo "fprem and fprem1 with -ffast-math: $(grep -c fprem c-library.s)"
     } | tr -d '\r' > "$out"
   '';
 
