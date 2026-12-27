@@ -44,9 +44,15 @@ permissions:
 # cache one run behind until the next run completes.  One still waiting
 # when a newer run arrives, from a push or from the seed ladder's run, is
 # cancelled, as GitHub cancels a group's pending run, and the newer run
-# publishes the tip of main, a tree that holds every change before it.
+# publishes the tip of main, a tree that holds every change before it.  A run
+# that publishes nothing, as after a cancelled run of the seed ladder, is in a
+# group of its own, so that it cancels none: this is the publish job's
+# condition.
 concurrency:
-  group: public-cache-${{ github.ref }}
+  group: >-
+    public-cache-${{ (github.event_name == 'push' ||
+    (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
+    && github.ref || github.run_id }}
   cancel-in-progress: false
 
 # The public cache's address and signing key, as ci.yml and
