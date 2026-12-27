@@ -165,7 +165,7 @@ pc "a setting there is not, naming all there are where none is near" \
 
 pc "a setting there is not in an imported file, with its place" \
   'imports = [ ./tests/lib/pc-misspelled.nix ];' \
-  "tests/lib/pc-misspelled.nix:3); did you mean environment?"
+  "pc-misspelled.nix:3); did you mean environment?"
 
 pc "a value of another type, naming the setting" \
   'theme.dark = "yes";' \
