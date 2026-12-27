@@ -111,8 +111,7 @@ env:
 # ARM64 leg, which is the slower one: it runs the builds under emulators.
 jobs:
   # ---------------------------------------------------------------------------
-  # Mes, the first stage: GNU Mes 0.28 on the Windows stage0 tools, as
-  # nixpkgs' minimal-bootstrap/mes builds 0.27.1: mes-m2 from
+  # Mes, the first stage: GNU Mes 0.28 on the Windows stage0 tools: mes-m2 from
   # kaem.windows.run, the Mes C library compiled by MesCC running on mes-m2,
   # and mes.exe compiled by MesCC.  tests/ladder/mes.nix runs mes-m2 and mes
   # with --version in a build, as nixpkgs' get-version test does, and hello,
