@@ -5,6 +5,8 @@
     "OpenSSL": "openssl",
     "PNG": "libpng",
     "SDL2": "SDL2",
+    "SDL2_mixer": "SDL2_mixer",
+    "SDL2_net": "SDL2_net",
     "SDL3": "sdl3",
     "SPIRV-Headers": "spirv-headers",
     "SPIRV-Tools": "spirv-tools",
@@ -36,6 +38,8 @@
     "MachineIndependent": "glslang",
     "OSDependent": "glslang",
     "SDL2": "SDL2",
+    "SDL2_mixer": "SDL2_mixer",
+    "SDL2_net": "SDL2_net",
     "SDL2_test": "SDL2",
     "SDL2main": "SDL2",
     "SDL3": "sdl3",
@@ -82,6 +86,8 @@
     "zstd": "zstd"
   },
   "pkg-config": {
+    "SDL2_mixer": "SDL2_mixer",
+    "SDL2_net": "SDL2_net",
     "SPIRV-Headers": "spirv-headers",
     "SPIRV-Tools": "spirv-tools",
     "SPIRV-Tools-shared": "spirv-tools",
