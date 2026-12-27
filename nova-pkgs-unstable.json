@@ -69,12 +69,26 @@
       "mainProgram": "cmd-sh",
       "version": "1.0"
     },
+    "crispy-doom": {
+      "description": "Limit-removing enhanced-resolution Doom source port based on Chocolate Doom",
+      "group": "Programs",
+      "homepage": "https://fabiangreffrath.github.io/crispy-homepage",
+      "mainProgram": "crispy-doom",
+      "version": "7.2"
+    },
     "curl": {
       "description": "Command line tool for transferring files with URL syntax",
       "group": "Libraries",
       "homepage": "https://curl.se/",
       "mainProgram": "curl",
       "version": "8.24.0"
+    },
+    "freedoom": {
+      "description": "Game based on the Doom engine",
+      "group": "Programs",
+      "homepage": "https://freedoom.github.io",
+      "mainProgram": "freedoom1",
+      "version": "0.13.0"
     },
     "freetype": {
       "description": "Font rendering engine",
@@ -291,7 +305,7 @@
       "version": "1.6.0"
     }
   },
-  "revision": "b5abac059a7727fe9f1397e9ef76c3ccf1139cbf",
-  "sha256": "sha256-PEJWI4ceKWzskvheM6V+cZI8l5OeHL5nbCIpLdx2pl8=",
+  "revision": "d1ec398fdfb84f38b81b1baad5952a105464f1ac",
+  "sha256": "sha256-XjX4CfhssYJl4uJtVT/CLIEum9E3U8i+2g48eArd02Y=",
   "version": 1
 }
