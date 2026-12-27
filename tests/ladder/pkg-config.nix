@@ -105,6 +105,8 @@ let
     [ "libbrotlienc" pkgs.brotli.version pkgs.brotli ]
     [ "libcurl" pkgs.curl.version pkgs.curl ]
     [ "sdl2" pkgs.SDL2.version pkgs.SDL2 ]
+    [ "SDL2_mixer" pkgs.SDL2_mixer.version pkgs.SDL2_mixer ]
+    [ "SDL2_net" pkgs.SDL2_net.version pkgs.SDL2_net ]
     [ "sdl3" pkgs.sdl3.version pkgs.sdl3 ]
     [ "openssl" pkgs.openssl.version pkgs.openssl ]
     [ "libssl" pkgs.openssl.version pkgs.openssl ]
