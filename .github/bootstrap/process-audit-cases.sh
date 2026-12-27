@@ -21,26 +21,27 @@ readonly CP='C:\nix\store\0123456789abcdfghijklmnpqrsvwxyz-mescc-tools-extra\bin
 readonly NOVA='C:\a\_temp\bin\nova-nix.exe'
 readonly CMD='C:\Windows\System32\cmd.exe'
 readonly CONHOST='C:\Windows\System32\conhost.exe'
+readonly WERFAULT='C:\Windows\SysWOW64\WerFault.exe'
 readonly CONHOST_COMMAND='\??\C:\Windows\system32\conhost.exe 0xffffffff -ForceV1'
 
-# event PARENT CHILD COMMAND: a process creation as the Security log
-# renders it.
+# event PARENT CHILD COMMAND [ID PARENT_ID TIME]: a process creation as the
+# Security log renders it.
 event() {
-  printf '<Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><EventID>4688</EventID><EventRecordID>7</EventRecordID></System>'
-  printf "<EventData><Data Name='NewProcessId'>0x1</Data><Data Name='NewProcessName'>%s</Data><Data Name='CommandLine'>%s</Data><Data Name='ParentProcessName'>%s</Data></EventData></Event>" "$2" "$3" "$1"
+  printf "<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><EventID>4688</EventID><TimeCreated SystemTime='%s'/><EventRecordID>7</EventRecordID></System>" "${6:-2026-01-01T00:00:00.0000000Z}"
+  printf "<EventData><Data Name='NewProcessId'>%s</Data><Data Name='NewProcessName'>%s</Data><Data Name='ProcessId'>%s</Data><Data Name='CommandLine'>%s</Data><Data Name='ParentProcessName'>%s</Data></EventData></Event>" "${4:-0x1}" "$2" "${5:-0x2}" "$3" "$1"
 }
 
 # expect STATUS TEXT LABEL: process-audit.sh's scan of the events written
-# to $work/events exits STATUS and prints a line holding TEXT.
+# to $work/events exits STATUS and prints TEXT.
 expect() {
   local out got
   checked=$((checked + 1))
   out=$(bash "$script" scan "$work/events" 2>&1)
   got=$?
-  if [ "$got" = "$1" ] && grep -qF -- "$2" <<< "$out"; then
+  if [ "$got" = "$1" ] && [[ $out == *"$2"* ]]; then
     printf 'ok    %s\n' "$3"
   else
-    printf 'FAIL  %s: exited %s, wanted %s and a line holding %s, printed:\n' "$3" "$got" "$1" "$2"
+    printf 'FAIL  %s: exited %s, wanted %s and %s, printed:\n' "$3" "$got" "$1" "$2"
     printf '%s\n' "$out" | sed 's/^/      /'
     failures=$((failures + 1))
   fi
@@ -72,6 +73,18 @@ expect 1 "::error::$KAEM started $CONHOST, which is not in the store: conhost.ex
 
 event "$KAEM" 'C:\Windows\System32\cmd.exe' "$CONHOST_COMMAND" > "$work/events"
 expect 1 "which is not in the store" "another program with the console host's command line fails"
+
+# The crash of cp.exe, whose ID 0x30 another process had before it.
+{
+  event "$NOVA" "$KAEM" "kaem.exe --file build.kaem" 0x20 0x10 T1
+  event "$KAEM" "$CP" "cp.exe first" 0x30 0x20 T2
+  event "$KAEM" "$CP" "cp.exe second" 0x30 0x20 T3
+  event "$CP" "$WERFAULT" "WerFault.exe -u -p 48 -s 136" 0x40 0x30 T4
+} > "$work/events"
+expect 1 "  started at T4
+  by $CP, started at T3: cp.exe second
+  by $KAEM, started at T1: kaem.exe --file build.kaem
+4 processes started" "the crash reporter fails, with the command that crashed and what started it"
 
 event "$NOVA" "$KAEM" "kaem.exe" > "$work/events"
 expect 1 "the audit recorded none of the stage's builds" "an audit that holds no process a store program started fails"
