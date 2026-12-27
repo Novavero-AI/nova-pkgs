@@ -11,12 +11,6 @@
       "homepage": "https://www.libsdl.org/",
       "version": "2.32.10"
     },
-    "SDL3": {
-      "description": "Cross-platform development library",
-      "group": "Games and graphics",
-      "homepage": "https://www.libsdl.org/",
-      "version": "3.4.22"
-    },
     "brotli": {
       "description": "General-purpose lossless compression library with CLI",
       "group": "Libraries",
@@ -38,7 +32,7 @@
       "mainProgram": "cargo-auditable",
       "version": "0.7.8"
     },
-    "catch2": {
+    "catch2_3": {
       "description": "Modern, C++-native, test framework for unit-tests",
       "group": "Libraries",
       "homepage": "https://github.com/catchorg/Catch2",
@@ -94,6 +88,13 @@
       "homepage": "https://github.com/KhronosGroup/glslang",
       "mainProgram": "glslang",
       "version": "16.7.0"
+    },
+    "gnused": {
+      "description": "GNU stream editor",
+      "group": "Build tools",
+      "homepage": "https://www.gnu.org/software/sed/",
+      "mainProgram": "sed",
+      "version": "4.10"
     },
     "hello": {
       "description": "Program that prints a friendly greeting",
@@ -195,12 +196,11 @@
       "homepage": "https://www.raylib.com/",
       "version": "6.2"
     },
-    "sed": {
-      "description": "GNU stream editor",
-      "group": "Build tools",
-      "homepage": "https://www.gnu.org/software/sed/",
-      "mainProgram": "sed",
-      "version": "4.10"
+    "sdl3": {
+      "description": "Cross-platform development library",
+      "group": "Games and graphics",
+      "homepage": "https://www.libsdl.org/",
+      "version": "3.4.22"
     },
     "shaderc": {
       "description": "Collection of tools and libraries for shader compilation",
@@ -261,7 +261,7 @@
       "version": "1.6.0"
     }
   },
-  "revision": "9a5d14ccbe09d9fd6cc342b62c702942ab4bdd75",
-  "sha256": "sha256-XtbmaxoxubrASbjlo283h94cT+PPQDQtdnvB3xUa6Uw=",
+  "revision": "7093839abeb4f0bc232d9363a45a6388a771a305",
+  "sha256": "sha256-VtiehoJXLP1gm6+pyLjXvzjVb2SOxRyHEa0LrzApH5E=",
   "version": 1
 }
