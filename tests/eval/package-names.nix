@@ -1,11 +1,13 @@
 # The names pkgs/by-name and pkgs/ladder give the package set, against
 # ci/package-names.nix, the packages the public cache's workflow publishes,
-# and ci/rungs.nix, the rungs the seed ladder builds and publishes.
+# ci/source-built.nix, those the ladder's trust check reads, and ci/rungs.nix,
+# the rungs the seed ladder builds and publishes.
 let
   runTests = import ../lib/run-tests.nix;
 
   pkgs = import ../.. { };
   published = import ../../ci/package-names.nix;
+  checked = map (package: package.name) (import ../../ci/source-built.nix);
   rungs = builtins.concatLists (builtins.attrValues (import ../../ci/rungs.nix));
 
   overlays = import ../../pkgs/top-level/directory-overlays.nix;
@@ -25,6 +27,14 @@ runTests {
   "curl is published by the workflow, so a reading that finds no package does not pass" = {
     expr = builtins.elem "curl" published;
     expected = true;
+  };
+
+  "the ladder's trust check reads each of those packages but these two" = {
+    expr = builtins.filter (name: !(builtins.elem pkgs.${name}.name checked)) published;
+    expected = [
+      "cargo-auditable"
+      "nova-nix"
+    ];
   };
 
   "no name is in both pkgs/by-name and pkgs/ladder, where the ladder's would hide the other" = {
