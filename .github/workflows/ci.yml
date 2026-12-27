@@ -268,7 +268,7 @@ jobs:
   # job below builds and evaluates the package set with, on Windows x64 and
   # on Linux.  The first run of a pin builds it and saves it under a key that
   # names the commit, and the runs after it restore it
-  # (.github/actions/nova-nix).  The Windows build goes to the jobs that run
+  # (.github/actions/nova-nix).  The Windows build goes to the jobs that build
   # on Windows as an artifact, the ARM64 ones included, since the ARM64 image
   # has no GHC: ARM64 Windows runs the x64 build under its x64 emulator.
   # ---------------------------------------------------------------------------
@@ -310,16 +310,17 @@ jobs:
           retention-days: 30
 
   # ---------------------------------------------------------------------------
-  # Eval tests (Linux): the package set evaluated by the pinned nova-nix on
-  # Linux, where every derivation instantiates whatever system it names.
+  # Eval tests: the package set evaluated by the pinned nova-nix on Linux and
+  # on Windows, where every derivation instantiates whatever system it names.
   # tests/run.sh runs the set's Nix-level tests: tests/eval holds those of
   # the package set and of the files beside it, and tests/graph reads the
   # derivation graph nova-nix prints for the set (tests/graph/dump.sh) for
   # the tests of what its derivations hold.  The pinned nova-nix has to have
-  # `derivation show --recursive`, which the graph tests read.
+  # `derivation show --recursive`, which the graph tests read.  nova-nix's CI
+  # runs them on both too.
   # ---------------------------------------------------------------------------
-  eval-linux:
-    name: Eval tests (Linux)
+  eval-tests:
+    name: Eval tests (${{ matrix.name }})
     needs: [nova-nix]
     # Skipped on a push by the merge queue, on a draft (the comment above
     # ASCII source) and unless nova-nix (pinned) succeeded, as on a light
@@ -327,7 +328,15 @@ jobs:
     # event but a pull request, which skips every job after it unless the job
     # states a status function and the result it needs.
     if: ${{ !cancelled() && needs.nova-nix.result == 'success' && !(github.event_name == 'push' && github.actor == 'github-merge-queue[bot]') && !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+          - os: ubuntu-latest
+            name: Linux
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -335,8 +344,11 @@ jobs:
       - name: Restore the pinned nova-nix
         uses: ./.github/actions/nova-nix
 
+      # tests/run.sh takes the executable by its POSIX path, and RUNNER_TEMP
+      # is a Windows one on Windows.
       - name: The set's tests pass
-        run: bash tests/run.sh "$RUNNER_TEMP/bin/nova-nix"
+        shell: bash
+        run: bash tests/run.sh "$(cd "$RUNNER_TEMP/bin" && pwd)/nova-nix"
 
   # ---------------------------------------------------------------------------
   # Parity (Linux): the evaluator's reading of the package set against
@@ -353,7 +365,7 @@ jobs:
     needs: [nova-nix]
     # Skipped on a push by the merge queue, on a draft (the comment above
     # ASCII source) and unless nova-nix (pinned) succeeded, as on a light
-    # pull request, as Eval tests (Linux) is.
+    # pull request, as Eval tests is.
     if: ${{ !cancelled() && needs.nova-nix.result == 'success' && !(github.event_name == 'push' && github.actor == 'github-merge-queue[bot]') && !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -846,7 +858,7 @@ jobs:
   # The merge queue's verdict is no need of it: it runs on a push alone.
   ci-passed:
     name: CI passed
-    needs: [ascii, actionlint, shell-cases, tier, nova-nix, eval-linux, parity, stage0-windows, e2e-hello, e2e-tinycc, packages, rust-windows]
+    needs: [ascii, actionlint, shell-cases, tier, nova-nix, eval-tests, parity, stage0-windows, e2e-hello, e2e-tinycc, packages, rust-windows]
     # Skipped with the jobs on a push by the merge queue, where always()
     # would otherwise run it and fail it on jobs that never ran.  Not skipped
     # on a draft (the comment above ASCII source), where a required check
