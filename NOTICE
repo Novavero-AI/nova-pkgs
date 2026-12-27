@@ -144,6 +144,9 @@ Patch files under pkgs/
     nixcloud/binutils-gdb (https://github.com/nixcloud/binutils-gdb/tree/ld-fixpath),
     commit 40bde53ef9bc979214eb00772d31df9e826c0c6c, copyright Joachim
     Schiele, under the same license.
+  - pkgs/ladder/binutils-native-x86_64/implib-timestamp.patch changes
+    ld/pe-dll.c of GNU Binutils 2.46, under the GNU General Public License,
+    version 3 or later.
   - pkgs/ladder/gcc10/libcpp-configure-ar.patch is the libcpp half of
     GCC commit 731c4ce0e93065fb70db5faa2bd6c9c6bad56738, from GCC 11, applied
     to GCC 10.4.0. It changes libcpp/Makefile.in, libcpp/configure and
@@ -163,8 +166,16 @@ Patch files under pkgs/
   - pkgs/ladder/gcc-native-x86_64/no-local-include-dir.patch changes
     gcc/cppdefault.cc of GCC 16.2.0, under the GNU General Public License,
     version 3 or later.
-  - pkgs/by-name/cm/cmake/bootstrap-mingw.patch and
-    remove-impure-search-paths.patch change bootstrap and
+  - pkgs/ladder/gcc-native-x86_64/fmod-from-the-c-library.patch changes
+    gcc/config/i386/i386.md of GCC 16.2.0, under the GNU General Public License,
+    version 3 or later.
+  - pkgs/ladder/mingw-w64-crt-x86_64/tls-key-null.patch and
+    pkgs/ladder/mingw-w64-headers-x86_64/long-double-stdio.patch change
+    mingw-w64-crt/crt/tlsthrd.c and mingw-w64-headers/crt/_mingw.h.in of
+    MinGW-w64 v14.0.0, which their authors place in the public domain.
+  - pkgs/by-name/cm/cmake/bootstrap-mingw.patch, no-registry-search.patch and
+    remove-impure-search-paths.patch change bootstrap,
+    Source/cmSystemTools.cxx, Source/cmWindowsRegistry.cxx and
     Modules/Platform/WindowsPaths.cmake of CMake 4.5.2, under the BSD
     3-Clause License (see LICENSES/BSD-3-Clause.txt).
   - pkgs/by-name/lz/lz4/cve-2025-62813.patch is the change to lib/lz4frame.c of
