@@ -5,9 +5,9 @@
 { fetchurl, kaem }:
 let
   pname = "nyacc";
-  # Mes 0.27.1's interpreter cannot parse the block comments outside top
-  # level that NYACC 1.09.2 and later have, so this is the version before.
-  # Mes 0.28 asks for 0.99 or later (configure).
+  # Mes 0.28 asks for 0.99 or later (configure) and says 3.00.0 works too
+  # (INSTALL).  Another version moves the store path of mes, and so of the rungs
+  # after it.
   version = "1.09.1";
 
   src = fetchurl {
