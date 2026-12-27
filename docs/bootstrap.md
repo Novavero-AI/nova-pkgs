@@ -77,10 +77,11 @@ phase removes the files its `unusedPrebuilt` names, and `builtin:unpack` leaves
 out those its derivation's `omit` names in stage0-pe32's trees. The report still
 finds them, since it scans the fetched archives.
 
-The Stdenv stage's CI job runs `nova-nix trust --json` on `hello`, whose closure
-is the whole ladder, and on each package whose archive the list names. It checks
-the report with [`prebuilt-code.sh`][prebuilt-code], which lists each rule and
-fails unless:
+The Stdenv stage's CI job runs `nova-nix trust --json` on the packages in
+[`ci/source-built.nix`][source-built], whose closures hold the whole ladder:
+every package but `nova-nix` and `cargo-auditable`, which upstream's `cargo`
+builds. It checks the report with [`prebuilt-code.sh`][prebuilt-code], which
+lists each rule and fails unless:
 
 - the inputs a build runs as its builder are the seed and hex0, which has the
   seed's hash
@@ -883,6 +884,7 @@ a change to a rung under the native x86_64 GCC is shown to still link Rust.
 [seed-stdenv]: ../pkgs/stdenv/windows/seed/default.nix
 [seed-yml]: ../.github/workflows/seed.yml
 [setup-hooks]: ../pkgs/stdenv/windows/setup-hooks
+[source-built]: ../ci/source-built.nix
 [sources]: ../ci/sources.nix
 [stage0]: ../pkgs/ladder/stage0-pe32/package.nix
 [stage0-check]: ../tests/stage0-windows.sh

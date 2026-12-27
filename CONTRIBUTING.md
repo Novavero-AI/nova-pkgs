@@ -55,6 +55,12 @@ one, and [Bootstrap](docs/bootstrap.md) describes the toolchain underneath.
 A package that nixpkgs has too goes by its name there, such as `sdl3` and
 `catch2_3`, so that a recipe can take its packages from either set.
 
+A source archive can hold prebuilt programs and libraries.
+[`ci/unused-prebuilt.json`](ci/unused-prebuilt.json) lists each with why no build
+uses it, and the build removes it. The seed ladder's Stdenv job fails on one the
+list lacks. It also fails on a package that prebuilt programs build, which
+[`ci/source-built.nix`](ci/source-built.nix) has to leave out.
+
 A package also has its names in `pkgs/library-names.json`, which gives the
 package of each name a CMake or a Cargo project can use: under `cmake` what
 `find_package` takes, under `pkg-config` its modules, under `link` what the

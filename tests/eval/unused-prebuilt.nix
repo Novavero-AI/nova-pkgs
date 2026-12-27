@@ -73,6 +73,10 @@ runTests {
   "it lists files of these archives" = {
     expr = archives;
     expected = [
+      "SDL2_mixer-2.8.2.tar.gz"
+      "SDL2_net-2.4.0.tar.gz"
+      "SDL3_image-3.4.10.tar.gz"
+      "SDL3_mixer-3.2.6.tar.gz"
       "Vulkan-Loader-1.4.370.0.tar.gz"
       "binutils-2.41.tar.xz"
       "binutils-with-gold-2.46.tar.bz2"

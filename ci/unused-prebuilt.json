@@ -271,5 +271,77 @@
       "zstd-1.6.0/programs/windres/zstd32.res",
       "zstd-1.6.0/programs/windres/zstd64.res"
     ]
+  },
+  {
+    "archive": "SDL2_mixer-2.8.2.tar.gz",
+    "why": "Libraries the Visual Studio project puts beside SDL2_mixer.dll, which loads one to read a format that needs it. The CMake build reads none of them.",
+    "paths": [
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x64/libgme.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x64/libogg-0.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x64/libopus-0.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x64/libopusfile-0.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x64/libwavpack-1.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x64/libxmp.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x86/libgme.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x86/libogg-0.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x86/libopus-0.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x86/libopusfile-0.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x86/libwavpack-1.dll",
+      "SDL2_mixer-2.8.2/VisualC/external/optional/x86/libxmp.dll"
+    ]
+  },
+  {
+    "archive": "SDL2_mixer-2.8.2.tar.gz",
+    "why": "SDL2 for macOS, iOS and tvOS, which the Xcode projects link. The CMake build reads none of them.",
+    "paths": [
+      "SDL2_mixer-2.8.2/Xcode/iOS/SDL2.framework/SDL2",
+      "SDL2_mixer-2.8.2/Xcode/macOS/SDL2.framework/Versions/A/SDL2",
+      "SDL2_mixer-2.8.2/Xcode/tvOS/SDL2.framework/SDL2"
+    ]
+  },
+  {
+    "archive": "SDL2_net-2.4.0.tar.gz",
+    "why": "SDL2 for macOS, iOS and tvOS, which the Xcode projects link. The CMake build reads none of them.",
+    "paths": [
+      "SDL2_net-2.4.0/Xcode/iOS/SDL2.framework/SDL2",
+      "SDL2_net-2.4.0/Xcode/macOS/SDL2.framework/Versions/A/SDL2",
+      "SDL2_net-2.4.0/Xcode/tvOS/SDL2.framework/SDL2"
+    ]
+  },
+  {
+    "archive": "SDL3_image-3.4.10.tar.gz",
+    "why": "Libraries the Visual Studio project puts beside SDL3_image.dll, which loads one to read a format that needs it. The CMake build reads none of them.",
+    "paths": [
+      "SDL3_image-3.4.10/VisualC/external/optional/x64/libavif-16.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x64/libpng16-16.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x64/libtiff-6.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x64/libwebp-7.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x64/libwebpdemux-2.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x64/libwebpmux-3.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x86/libavif-16.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x86/libpng16-16.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x86/libtiff-6.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x86/libwebp-7.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x86/libwebpdemux-2.dll",
+      "SDL3_image-3.4.10/VisualC/external/optional/x86/libwebpmux-3.dll"
+    ]
+  },
+  {
+    "archive": "SDL3_mixer-3.2.6.tar.gz",
+    "why": "Libraries the Visual Studio project puts beside SDL3_mixer.dll, which loads one to read a format that needs it. The CMake build reads none of them.",
+    "paths": [
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x64/libgme.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x64/libogg-0.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x64/libopus-0.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x64/libopusfile-0.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x64/libwavpack-1.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x64/libxmp.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x86/libgme.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x86/libogg-0.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x86/libopus-0.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x86/libopusfile-0.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x86/libwavpack-1.dll",
+      "SDL3_mixer-3.2.6/VisualC/external/optional/x86/libxmp.dll"
+    ]
   }
 ]
