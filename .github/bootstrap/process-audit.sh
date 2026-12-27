@@ -10,18 +10,19 @@
 #   start  turns the audit of process creation on, by its subcategory's
 #          GUID, which no language of the runner renames, with command
 #          lines; makes the Security log large enough to hold the stage's
-#          events; turns Windows Error Reporting off, whose WerFault.exe a
-#          program that crashes would start; and appends the log's newest
-#          record to GITHUB_ENV as AUDIT_FIRST_RECORD, the stage's events
-#          being the ones after it.
+#          events; and appends the log's newest record to GITHUB_ENV as
+#          AUDIT_FIRST_RECORD, the stage's events being the ones after it.
 #   check  reads the process creations since AUDIT_FIRST_RECORD and fails
 #          on each whose creator's image is in the store and whose own is
-#          not, naming both and its command line, but for the console host
-#          Windows starts for a console program that has no console:
+#          not, naming both and its command line.  Under it is when it
+#          started and each process that led to it, back to the first the
+#          log holds: WerFault.exe, which a program that crashes starts,
+#          does not name that program's command.  The console host Windows
+#          starts for a console program that has no console passes:
 #          conhost.exe, which the log names as that program's child, with
 #          the command line CONSOLE_HOST_COMMAND.  It runs no build's code,
-#          and the program does not choose it.  It fails as well if the
-#          log no longer holds every event since then, since a log that
+#          and the program does not choose it.  The check fails as well if
+#          the log no longer holds every event since then, since a log that
 #          overwrote some cannot say what they were, and if no process a
 #          store program started is among them, since every stage's job
 #          builds a program that starts another, so the audit recorded
@@ -48,7 +49,6 @@ export MSYS2_ARG_CONV_EXCL='*'
 readonly PROCESS_CREATION='{0CCE922B-69AE-11D9-BED3-505054503030}'
 readonly PROCESS_CREATION_EVENT=4688
 readonly AUDIT_KEY='HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System\Audit'
-readonly WER_KEY='HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting'
 # The largest size the Security log takes, in bytes, a multiple of 64 KB:
 # a GCC stage can start some hundreds of thousands of processes, each event
 # a kilobyte or two.
@@ -77,8 +77,11 @@ record_at() {
 }
 
 # The verdict on a file of events: each process creation a store program
-# started whose image is outside the store, as an error line, then the
-# counts.  Exits 1 on any, or when no store program started one.
+# started whose image is outside the store, as an error line and the lines
+# of what led to it, then the counts.  Exits 1 on any, or when no store
+# program started one.  The events are in the order they happened, so the
+# creator of a process is the last one started under its ID, which Windows
+# gives to another process once the creator has ended.
 scan() {
   # The command line holds backslashes, which an awk -v assignment would
   # read as escapes, so it reaches awk through the environment.
@@ -102,17 +105,30 @@ scan() {
     function inStore(image) {
       return index(folded(image), prefix) == 1
     }
+    function startTime(    text) {
+      if (!match($0, /SystemTime=.[^\047"]*/)) return "a time the log does not give"
+      text = substr($0, RSTART, RLENGTH)
+      return substr(text, length("SystemTime=.") + 1)
+    }
     /<EventID[ >]/ {
       events++
       parent = field("ParentProcessName")
       child = field("NewProcessName")
+      creator[events] = latest[field("ProcessId")]
+      latest[field("NewProcessId")] = events
+      images[events] = child
+      commands[events] = field("CommandLine")
+      times[events] = startTime()
       if (!inStore(parent)) next
       fromStore++
       if (inStore(child)) next
-      command = field("CommandLine")
+      command = commands[events]
       if (folded(child) == host && command == hostCommand) { consoles++; next }
       outside++
       print "::error::" parent " started " child ", which is not in the store: " command
+      print "  started at " times[events]
+      for (process = creator[events]; process; process = creator[process])
+        print "  by " images[process] ", started at " times[process] ": " commands[process]
     }
     END {
       print events + 0 " processes started, " fromStore + 0 " of them by a program in the store, " consoles + 0 " of those console hosts, " outside + 0 " from outside the store"
@@ -130,7 +146,6 @@ case ${1:-} in
     : "${GITHUB_ENV:?}"
     auditpol /set "/subcategory:$PROCESS_CREATION" /success:enable > /dev/null
     reg add "$AUDIT_KEY" /v ProcessCreationIncludeCmdLine_Enabled /t REG_DWORD /d 1 /f > /dev/null
-    reg add "$WER_KEY" /v Disabled /t REG_DWORD /d 1 /f > /dev/null
     wevtutil sl Security "/ms:$LOG_BYTES"
     first=$(record_at true)
     echo "AUDIT_FIRST_RECORD=${first:-0}" >> "$GITHUB_ENV"

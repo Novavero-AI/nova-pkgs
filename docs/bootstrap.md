@@ -605,8 +605,8 @@ The job object every Windows builder runs in has
 `JOB_OBJECT_LIMIT_DIE_ON_UNHANDLED_EXCEPTION`. Such a process therefore ends
 with the exception's code as its exit status, and no reporter starts
 ([`src/Nix/Builder/Job.hs`][job]). The limit is set a moment after the builder
-starts. The audit also turns Windows Error Reporting off in the runner's
-registry, which covers that moment on CI.
+starts, so a crash within that moment does start the reporter, and the audit
+fails and names the command that crashed.
 
 ## How CI runs the ladder
 
