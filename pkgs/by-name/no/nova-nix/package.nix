@@ -10,11 +10,11 @@
 { stdenv, fetchzip }:
 stdenv.mkDerivation rec {
   pname = "nova-nix";
-  version = "0.24.0.0";
+  version = "0.25.0.0";
 
   src = fetchzip {
     url = "https://github.com/Novavero-AI/nova-nix/releases/download/v${version}/nova-nix-windows-x64.zip";
-    hash = "sha256-71bX3ekR3EdocakZ+S2mC470hgFcnDMz2wa6IJKBrRg=";
+    hash = "sha256-e0BRYmIgbP0mPecukN2/eSXB9MWD8SUK+JcVv+X1VpI=";
   };
 
   dontConfigure = true;
