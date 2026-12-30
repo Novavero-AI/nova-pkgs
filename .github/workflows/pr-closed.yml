@@ -26,6 +26,7 @@ jobs:
   cancel:
     name: Cancel the pull request's CI and ladder runs
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     # seed-ladder.yml's group for the same pull request, ladder-<event>-<ref>.
     # A workflow joins one group, so the job joins the second.
     concurrency:

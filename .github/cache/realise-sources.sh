@@ -42,6 +42,10 @@ readonly SOURCES="import ./$list"
 
 # The executable ends its lines as the platform does.
 count=$("$nova_nix" eval --expr "builtins.length ($SOURCES)" | tr -d '\r')
+if ((count == 0)); then
+  echo "$list holds nothing to realise" >&2
+  exit 1
+fi
 
 for ((index = 0; index < count; index++)); do
   "$nova_nix" build --expr "builtins.elemAt ($SOURCES) $index" --no-out-link \
