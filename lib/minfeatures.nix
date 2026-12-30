@@ -16,9 +16,11 @@ let
 
   all = map builtin [
     "concatMap"
+    "fetchGit"
     "fromJSON"
     "fromTOML"
     "functionArgs"
+    "groupBy"
     "intersectAttrs"
     "mapAttrs"
     "match"
