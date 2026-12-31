@@ -8,7 +8,7 @@
 # without any input of the derivation naming it.  This lists each one it
 # finds and fails.
 #
-# Usage: sh ancestor-cargo-config.sh DIRECTORY
+# Usage: bash ancestor-cargo-config.sh DIRECTORY
 #   DIRECTORY  the build's directory, whose own .cargo is the build's, so
 #              only the directories above it are searched
 set -u

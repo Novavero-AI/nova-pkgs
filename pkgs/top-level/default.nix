@@ -62,6 +62,9 @@ let
 
   core = final: _prev: {
     inherit lib config;
+    # The whole set, for a package that hands it on, as systemw does to the
+    # modules of a configuration.
+    pkgs = final;
     callPackage = lib.callPackageWith final;
 
     stdenv = final.callPackage ../stdenv/windows { };

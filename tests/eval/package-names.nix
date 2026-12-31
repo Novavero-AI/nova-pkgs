@@ -29,11 +29,12 @@ runTests {
     expected = true;
   };
 
-  "the ladder's trust check reads each of those packages but these two" = {
+  "the ladder's trust check reads each of those packages but these three" = {
     expr = builtins.filter (name: !(builtins.elem pkgs.${name}.name checked)) published;
     expected = [
       "cargo-auditable"
       "nova-nix"
+      "systemw"
     ];
   };
 

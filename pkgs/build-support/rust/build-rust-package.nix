@@ -236,7 +236,7 @@ let
     ];
 
     buildPhase = ''
-      sh "$ancestorCheck" "$NIX_BUILD_TOP" || exit 1
+      bash "$ancestorCheck" "$NIX_BUILD_TOP" || exit 1
       # Spelled with no backslash, which a shell that reads the flags below
       # takes for an escape: a configure script's, or the one make runs for a
       # crate that builds with cmake.
