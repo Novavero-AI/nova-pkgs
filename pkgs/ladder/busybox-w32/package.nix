@@ -145,7 +145,7 @@ let
     490e66386b77139b814feff086ae7a2fe3d0eb53ec3356828c5a64f45d0d0710  libbb/lineedit.c
     40f35b269f0eae19bea4b6e3a633fc14bb38be72375b8a8e4a55c086ebd8788e  win32/dirname.c
     f435aebacf417af560d38b1b562ba0347341cd0da137237626c2d954e58cecf6  libbb/appletlib.c
-    43edcd5ea5d1afa3fed0d5e79db8d1d107539344c26e0e0432c539bbc89e1c3a  win32/mingw.c
+    74fdaf3cef874141d452c0fbdaf987f8a4af321d8a01f23cc61b73ff317c5543  win32/mingw.c
     33b148b9dd17340c641c85f827093c3d4f01b934fdfa82b3752a4586c17a7a9e  win32/winansi.c
   '';
 
@@ -598,6 +598,49 @@ kaem.runCommand "${pname}-${version}"
     #endif
 
     smallint bb_got_signal;"
+
+    # Windows lets a build in nova-nix's sandbox, a less privileged
+    # AppContainer, open what a symbolic link leads to, and refuses to let it
+    # read the link.  busybox follows the link an applet was started by before
+    # it starts itself again, as sh does for a subshell.  Where a link may not
+    # be read, the edits have stat and realpath take the path of what Windows
+    # opens through it.  Where that is missing, stat says so, and realpath says
+    # that the link cannot be read: told that nothing is there, it would answer
+    # with the path of the link.
+    replace --file win32/mingw.c --output win32/mingw.c --match-on "static int do_lstat(int follow, const char *file_name, struct mingw_stat *buf)" --replace-with "static char *follow_link(const char *path);
+
+    static int do_lstat(int follow, const char *file_name, struct mingw_stat *buf)"
+    replace --file win32/mingw.c --output win32/mingw.c --match-on "lname = xmalloc_follow_symlinks(file_name);" --replace-with "lname = follow_link(file_name);"
+    replace --file win32/mingw.c --output win32/mingw.c --match-on "resolve = xmalloc_follow_symlinks(path);" --replace-with "resolve = follow_link(path);
+        if (!resolve && errno == ENOENT)
+          errno = EACCES;"
+    replace --file win32/mingw.c --output win32/mingw.c --match-on "static char *resolve_symlinks(char *path)" --replace-with "static char *follow_link(const char *path)
+    {
+      HANDLE h;
+      DWORD length;
+      char target[PATH_MAX];
+      char *followed = xmalloc_follow_symlinks(path);
+      DECLARE_PROC_ADDR(DWORD, GetFinalPathNameByHandleA, HANDLE, LPSTR, DWORD, DWORD);
+
+      if (followed || errno != EACCES || !INIT_PROC_ADDR(kernel32.dll, GetFinalPathNameByHandleA))
+        return followed;
+      h = CreateFileA(path, 0, 0, NULL, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, NULL);
+      if (h == INVALID_HANDLE_VALUE) {
+        errno = err_win_to_posix();
+        return NULL;
+      }
+      length = GetFinalPathNameByHandleA(h, target, PATH_MAX, FILE_NAME_NORMALIZED | VOLUME_NAME_DOS);
+      if (length == 0)
+        errno = err_win_to_posix();
+      else if (length >= PATH_MAX)
+        errno = ENAMETOOLONG;
+      else
+        followed = xstrdup(normalize_ntpathA(target));
+      CloseHandle(h);
+      return followed;
+    }
+
+    static char *resolve_symlinks(char *path)"
 
     # printf clears errno before each directive and exits 1 if the directive
     # leaves it set, taking it for a conversion's error.  On MinGW it

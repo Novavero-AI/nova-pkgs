@@ -2,15 +2,16 @@ name: nova-nix
 description: >-
   Restore the nova-nix at one commit, or else build it from that commit and
   save it, so that a commit is built once per runner and every job after the
-  first takes it from the cache.  The commit is the one ci/nova-nix.json
-  pins, or the one the rev input names.  It leaves nova-nix and
-  nova-cache-server in the runner's temp directory as a release archive lays
-  them out: bin/ beside share/nova-nix/nix/fetchurl.nix, the data directory
-  nova-nix finds relative to its executable.  The workspace holds this
-  repository's checkout, which has the pin; the build checks nova-nix out
-  into nova-nix-src beside it.  The Windows ARM64 image has no GHC, so a job
-  there takes the x64 build from an artifact and runs it under the x64
-  emulator instead of calling this action.
+  first takes it from the cache.  The commit is the one ci/nova-nix.json pins,
+  or the one the rev input names.  It leaves nova-nix and nova-cache-server in
+  the runner's temp directory as a release archive lays them out: bin/ beside
+  share/nova-nix/nix/fetchurl.nix, the data directory nova-nix finds relative
+  to its executable.  On Windows bin/ also holds nova-nix-sandbox, which
+  nova-nix's service starts each build with.  The workspace holds this
+  repository's checkout, which has the pin; the build checks nova-nix out into
+  nova-nix-src beside it.  The Windows ARM64 image has no GHC, so a job there
+  takes the x64 build from an artifact and runs it under the x64 emulator
+  instead of calling this action.
 inputs:
   rev:
     description: >-
@@ -55,8 +56,8 @@ runs:
         fi
         echo "rev=$rev" >> "$GITHUB_OUTPUT"
 
-    # The key names what decides the bytes: the commit, the runner's OS and
-    # architecture, and the compiler.
+    # The key names what decides the bytes: the commit, the programs built
+    # from it, the runner's OS and architecture, and the compiler.
     - name: Restore nova-nix
       id: restore
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -64,7 +65,7 @@ runs:
         path: |
           ${{ runner.temp }}/bin
           ${{ runner.temp }}/share/nova-nix
-        key: nova-nix-${{ steps.commit.outputs.rev }}-${{ runner.os }}-${{ runner.arch }}-ghc-${{ inputs.ghc-version }}
+        key: nova-nix-${{ steps.commit.outputs.rev }}${{ runner.os == 'Windows' && '-sandbox' || '' }}-${{ runner.os }}-${{ runner.arch }}-ghc-${{ inputs.ghc-version }}
 
     - name: Check out nova-nix at the commit
       if: steps.restore.outputs.cache-hit != 'true'
@@ -105,7 +106,7 @@ runs:
       working-directory: nova-nix-src
       run: |
         set -euo pipefail
-        cabal build exe:nova-nix --dry-run
+        cabal build exe:nova-nix ${{ runner.os == 'Windows' && 'exe:nova-nix-sandbox' || '' }} --dry-run
         hash=$(cat dist-newstyle/cache/plan.json cabal.project | sha256sum | cut -d ' ' -f 1)
         echo "hash=$hash" >> "$GITHUB_OUTPUT"
 
@@ -131,7 +132,7 @@ runs:
       working-directory: nova-nix-src
       run: |
         set -euo pipefail
-        cabal install exe:nova-nix --install-method=copy --installdir="$RUNNER_TEMP/bin" --overwrite-policy=always
+        cabal install exe:nova-nix ${{ runner.os == 'Windows' && 'exe:nova-nix-sandbox' || '' }} --install-method=copy --installdir="$RUNNER_TEMP/bin" --overwrite-policy=always
         cabal install nova-cache -f server --install-method=copy --installdir="$RUNNER_TEMP/bin" --overwrite-policy=always
         mkdir -p "$RUNNER_TEMP/share/nova-nix/nix"
         cp data/nix/fetchurl.nix "$RUNNER_TEMP/share/nova-nix/nix/"

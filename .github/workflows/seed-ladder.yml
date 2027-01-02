@@ -165,11 +165,11 @@ jobs:
           } | tee -a "$GITHUB_OUTPUT"
 
   # ---------------------------------------------------------------------------
-  # Ladder (nova-nix and handoff server): the two programs every stage job
-  # runs, the nova-nix that ci/nova-nix.json pins, or the commit a caller
-  # names, and the nova-cache-server built with it, on x64 Windows, since the
-  # ARM64 image has no GHC; ARM64 Windows runs both through its x64 emulator.
-  # A commit is built once and restored after that
+  # Ladder (nova-nix and handoff server): the programs the stage jobs run,
+  # the nova-nix that ci/nova-nix.json pins, or the commit a caller names,
+  # its sandbox helper and the nova-cache-server built with it, on x64
+  # Windows, since the ARM64 image has no GHC; ARM64 Windows runs them through
+  # its x64 emulator.  A commit is built once and restored after that
   # (.github/actions/nova-nix), and uploaded here because an artifact belongs
   # to the run that uploads it.  nova-cache-server serves each stage's handoff
   # (ladder.yml).
@@ -197,7 +197,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p staged/nova-nix/bin staged/handoff-server/bin
-          cp "$RUNNER_TEMP/bin/nova-nix.exe" staged/nova-nix/bin/
+          cp "$RUNNER_TEMP/bin/nova-nix.exe" "$RUNNER_TEMP/bin/nova-nix-sandbox.exe" staged/nova-nix/bin/
           cp -R "$RUNNER_TEMP/share" staged/nova-nix/share
           cp "$RUNNER_TEMP/bin/nova-cache-server.exe" staged/handoff-server/bin/
 
