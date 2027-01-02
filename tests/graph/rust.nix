@@ -389,7 +389,7 @@ runTests {
     ];
     expected = [
       "ancestor-cargo-config.sh"
-      "sh \"$ancestorCheck\" \"$NIX_BUILD_TOP\" || exit 1"
+      "bash \"$ancestorCheck\" \"$NIX_BUILD_TOP\" || exit 1"
     ];
   };
 

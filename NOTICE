@@ -48,6 +48,14 @@ pkgs/stdenv/windows/source-stdenv.sh and default-builder.sh
   nixpkgs at commit 5eb598da22ce76bc18ec85ecc1de66ca838b3514, under the MIT
   License.
 
+lib/modules.nix, options.nix, types.nix and module-helpers.nix
+  Adapted from lib in nixpkgs at commit
+  5e2f6c8787701ec105f86fce837f4e1d85cd36fc, under the MIT License: modules.nix,
+  options.nix and types.nix from the files of those names, and
+  module-helpers.nix from trivial.nix, lists.nix, attrsets.nix, strings.nix and
+  generators.nix.  The functions are copied, and those that the module system
+  does not need are left out.
+
 lib/default.nix, tests/lib/run-tests.nix,
 pkgs/stdenv/windows/stdenv-builder.sh,
 pkgs/stdenv/windows/setup-hooks/unpack.sh and configure.sh and
