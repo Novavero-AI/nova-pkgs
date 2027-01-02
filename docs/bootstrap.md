@@ -250,8 +250,9 @@ a file of hexadecimal digit pairs, with comments, and writes the bytes they
 spell. It imports nothing: it finds ntdll through the process environment
 block and looks up the routines it calls in ntdll's export table.
 stage0-pe32 also holds its source, `x86/hex0_x86.hex0`, the same bytes
-written as commented hex. The seed enters the store as a fetch pinned by its
-own hash ([`stage0-pe32/sources.nix`][stage0-sources]):
+written as commented hex. [The seed's page][seed-page] on novavero.ai shows
+what each byte is for. The seed enters the store as a fetch pinned by its own
+hash ([`stage0-pe32/sources.nix`][stage0-sources]):
 
 ```nix
 seed = fetchurl {
@@ -881,6 +882,7 @@ a change to a rung under the native x86_64 GCC is shown to still link Rust.
 [run-tests]: ../tests/run.sh
 [rust]: ../pkgs/build-support/rust
 [seed-ladder]: ../.github/workflows/seed-ladder.yml
+[seed-page]: https://novavero.ai/seed
 [seed-stdenv]: ../pkgs/stdenv/windows/seed/default.nix
 [seed-yml]: ../.github/workflows/seed.yml
 [setup-hooks]: ../pkgs/stdenv/windows/setup-hooks
