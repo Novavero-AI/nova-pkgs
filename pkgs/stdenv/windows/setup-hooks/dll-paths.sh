@@ -150,9 +150,7 @@ dllPaths() {
   done
 
   # bash reads the MZ every PE file starts with, so that dllPathsIsPe starts
-  # od for few files.  find does not run grep for it, since in nova-nix's
-  # Windows sandbox no applet of busybox started by a link can start a
-  # program.
+  # od for few files.
   for file in "${outputs[@]}"; do
     [[ -n $file ]] || continue
     magic=

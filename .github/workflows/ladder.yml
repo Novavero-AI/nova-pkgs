@@ -2596,4 +2596,35 @@ jobs:
       - *stop-handoff-server
       - *check-process-audit
       - *publish-stage
+
+      # zlib's makefile starts subshells, and an applet of the stdenv's that
+      # starts itself again first follows the link it was started by, which
+      # Windows lets no build in nova-nix's sandbox read.  nova-nix sandboxes a
+      # build on Windows only where its service runs it, so the step installs
+      # the service, from a folder that administrators alone can change.  The
+      # service reads nix.conf only from a folder that the install makes, so
+      # the step removes the one there and puts the file back after.  The
+      # install hands the store to the service, so the step comes after every
+      # step that writes or publishes the store: on main a stage that fails
+      # here is in the public cache.  It runs on x64 alone, which nova-nix's
+      # Windows releases are for.
+      - name: zlib builds in nova-nix's sandbox
+        if: runner.arch == 'X64'
+        shell: pwsh
+        env:
+          NIX_CONFIG: ""
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $folder = Join-Path $env:ProgramFiles 'nova-nix'
+          $settings = Join-Path $env:ProgramData 'nix'
+          New-Item -ItemType Directory $folder | Out-Null
+          Copy-Item -Recurse "$env:RUNNER_TEMP\bin", "$env:RUNNER_TEMP\share" $folder
+          icacls $folder /setowner '*S-1-5-32-544' /T /Q
+          $conf = Get-Content "$settings\nix.conf"
+          Remove-Item -Recurse $settings
+          & "$folder\bin\nova-nix.exe" daemon install --build-accounts 1 --fixed-output-accounts 1
+          Set-Content "$settings\nix.conf" $conf
+          Start-Service nova-nix
+          & "$folder\bin\nova-nix.exe" build tests/ladder/stdenv.nix -A zlib --check --sandbox
+
       - *upload-config-logs

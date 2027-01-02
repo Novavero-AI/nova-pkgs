@@ -65,9 +65,8 @@ statedWorkspace() {
 # the link: a crate's licence is often a link to its repository's, and its
 # sources can be links too.
 #
-# A sandboxed build on Windows may not ask where a link leads, which cp does to
-# copy what is there, so a link is opened like a file, and one that does not open
-# as one is listed as a directory.
+# A link is opened like a file, and one that does not open as one is listed as a
+# directory.
 copyCrate() {
   mkdir -p "$2"
   (cd "$1" && find . -type f) > "$PWD/crate-files"
